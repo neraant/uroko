@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(pnpm check)",
+      "Bash(pnpm e2e)",
+      "Bash(pnpm e2e *)",
+      "Bash(pnpm format)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm test)",
+      "Bash(pnpm --filter @workspace/server test)",
+      "Bash(pnpm --filter @workspace/server test *)",
+      "Bash(pnpm knip)",
+      "Bash(pnpm db:start)",
+      "Bash(pnpm db:generate)",
+      "Bash(pnpm db:generate *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.local)",
+      "Edit(/eslint.config.mjs)",
+      "Edit(/eslint/**)",
+      "Edit(/tsconfig.base.json)",
+      "Edit(/apps/*/tsconfig*.json)",
+      "Edit(/packages/*/tsconfig*.json)",
+      "Edit(/knip.json)",
+      "Edit(/turbo.json)",
+      "Edit(/lefthook.yml)",
+      "Edit(/.prettierrc)",
+      "Edit(/commitlint.config.mjs)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.github/workflows/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

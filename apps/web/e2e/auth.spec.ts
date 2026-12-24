@@ -1,0 +1,82 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { fillSignUp, PASSWORD, signUp, waitForForm } from "./helpers";
+
+test("a new user signs up, signs out and signs in again", async ({ page }) => {
+  await page.goto("/sign-up");
+  await expect(page).toHaveTitle("Sign up | Uroko");
+
+  const { name, email } = await signUp(page);
+  await expect(page).toHaveTitle("Home | Uroko");
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page).toHaveTitle("Sign in | Uroko");
+  await waitForForm(page);
+
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+});
+
+test("an anonymous visitor is sent to sign in, and wrong credentials show an error", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL("/sign-in");
+  await waitForForm(page);
+
+  await page.getByLabel("Email").fill(`nobody-${randomUUID()}@example.com`);
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.getByText("Wrong email or password.")).toBeVisible();
+  await expect(page).toHaveURL("/sign-in");
+});
+
+test("sign-in submitted before hydration keeps the password out of the URL", async ({ page }) => {
+  await page.route("**/_next/static/**/*.js*", (route) => route.abort());
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill("ada@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+
+  const submitted = page.waitForRequest((request) => request.isNavigationRequest());
+  await page.locator("button[type=submit]").click();
+
+  expect((await submitted).method()).toBe("POST");
+  await page.waitForLoadState();
+  expect(page.url()).not.toContain(PASSWORD);
+});
+
+test("after sign-out neither Back nor the next user shows the previous user", async ({ page }) => {
+  const first = await signUp(page, "Ada Lovelace");
+  await page.evaluate(() => window.history.pushState(null, "", "/?second-entry"));
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
+
+  await page.goBack();
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByText(first.email)).toBeHidden();
+
+  await page.getByRole("link", { name: "Sign up" }).click();
+  const second = await fillSignUp(page, "Grace Hopper");
+  await expect(page.getByText(second.email)).toBeVisible();
+  await expect(page.getByText(first.email)).toBeHidden();
+});
+
+test("an expired session sends the user to sign in", async ({ page, context }) => {
+  await page.clock.install();
+  await signUp(page);
+
+  const cookies = await context.cookies();
+  const response = await page.request.post("/api/auth/sign-out", { headers: { origin: new URL(page.url()).origin } });
+  expect(response.ok()).toBe(true);
+  await context.addCookies(cookies);
+
+  await page.clock.fastForward("01:00");
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+});

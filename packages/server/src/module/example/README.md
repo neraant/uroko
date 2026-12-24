@@ -1,0 +1,87 @@
+# Example module (TEMPLATE-EXAMPLE)
+
+Three procedures and the page `/examples` that show the patterns a real feature needs. They have no product value: delete
+them once the project has its first real module.
+
+| Procedure                               | Shows                                              |
+| --------------------------------------- | -------------------------------------------------- |
+| `example.create` `POST /examples`       | Unique constraint under parallel requests          |
+| `example.rename` `PATCH /examples/{id}` | Transaction, row lock, permission by owner         |
+| `example.list` `GET /examples`          | Read without an entity, scoped to the actor, pages |
+
+## Request flow
+
+1. `src/app/orpc.handler.ts` matches the URL to a procedure of the contract.
+2. `src/shared/orpc/orpc.middleware.ts` adds a request logger and loads the actor, or answers 401. Then oRPC validates
+   the input with the contract schema.
+3. `transport/example.router.ts` calls the use case with the actor and the input.
+4. `application/create-example.use-case.ts` creates the entity and calls the port.
+5. `infrastructure/example.drizzle.repository.ts` implements the port. A unique violation becomes a domain error.
+6. `application/mapper/example.mapper.ts` turns the entity into the DTO.
+7. If something throws, `src/shared/orpc/orpc.error.ts` turns the `AppError` into the HTTP error from the contract. The
+   client picks a text by the domain code from `example.error-code.ts`.
+
+## Layers
+
+`shared` is `packages/server/src/shared`, `contract` is `packages/contract`. ESLint enforces this table
+(`eslint/boundaries.mjs`).
+
+| Layer             | Responsibility                                   | May import                                                        |
+| ----------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| `domain/`         | Entity, business rules, domain errors            | shared, contract                                                  |
+| `application/`    | Use cases, ports, mappers, permission checks     | domain, shared, contract                                          |
+| `infrastructure/` | Port implementations: Drizzle, external services | domain, application, shared, contract, database, libraries        |
+| `transport/`      | Contract procedure to use case                   | application, shared, contract, `@orpc/server`                     |
+| `example.api.ts`  | Wires the module; the only file others import    | all layers of this module, `*.api.ts` of others, shared, database |
+| `src/app/`        | Wires modules together                           | `*.api.ts` of modules, shared, database, contract                 |
+
+Web (`apps/web/src`): `app/` has the routes and is the only layer that may call the server, `module/<feature>/` has the
+UI and imports only itself, `shared/`, the design system and the contract.
+
+## Recipes
+
+- **Transaction.** The use case gets `transaction` instead of a repository (`rename-example.use-case.ts`), and
+  `createExampleTransaction` builds the repositories on `tx`. Load what you change with `FOR UPDATE`.
+- **Ownership.** Check `canEdit<Feature>(actor, entity)` after loading. "Does not exist" and "not yours" give the same
+  `NOT_FOUND`, so nobody can probe ids.
+- **List and read.** Scope the query to the actor and select DTO fields, without the entity. Order by `(createdAt, id)`,
+  index both after the owner, give `createdAt` `precision: 3`, and use `src/shared/pagination`.
+- **Entity.** Start with a plain type, as here. Make it a class once it has rules of its own to protect.
+- **Call another module.** Module B returns `{ api, router }` from its factory, as `auth` does. The container passes
+  `b.api` into the factory of A, and A's `application/port` declares the small type it needs.
+- **One transaction across modules.** B's factory accepts `DbClientType`, so A can build B on its `tx`. If two modules
+  need each other, merge them or move the orchestration into one of them.
+- **External services** (email, payments) are called after the commit, never inside a transaction: a rollback cannot
+  unsend an email, and a slow call holds the locks.
+- **Public procedure.** Leave out `authedMiddleware` and add the path to `PUBLIC_PROCEDURES` in
+  `src/app/app.container.test.ts`. If only some procedures are public, put `authedMiddleware` before the input:
+  `const authed = os.use(authedMiddleware)`.
+
+## Copy it for a real feature
+
+1. Contract: `packages/contract/src/<feature>/` with schema, permission, error codes and contract. Add it to
+   `app.contract.ts`.
+2. Database: `packages/database/src/schema/<feature>.schema.ts`, then `pnpm db:generate --name <feature>` and
+   `pnpm db:migrate`.
+3. Server: copy this folder to `src/module/<feature>/`, and rename.
+4. Wire `create<Feature>Module` in `src/app/app.container.ts`.
+5. Write the use case test first. Put every rule that must survive parallel requests into a database constraint.
+6. UI: copy `apps/web/src/module/example/` and `apps/web/src/app/(app)/examples/` (`page.tsx` and `layout.tsx`). Give every error code a text in
+   `const/texts.const.ts`, and send the errors a user can fix in a field to that field (`utils/example-form.error.ts`).
+7. E2E: copy the flows you need from `apps/web/e2e/example.spec.ts`, run `pnpm e2e` and look at the screenshots.
+
+## Delete it
+
+- [ ] `packages/server/src/module/example/` (this folder)
+- [ ] The marked lines in `packages/server/src/app/app.container.ts`
+- [ ] `apps/web/src/module/example/`, `apps/web/src/app/(app)/examples/` and `apps/web/e2e/example.spec.ts`. The helpers in
+      `apps/web/src/shared` and `apps/web/e2e` stay: auth uses them.
+- [ ] `packages/contract/src/example/` and the two marked lines in `packages/contract/src/app.contract.ts`
+- [ ] `packages/database/scripts/seed-example.ts` and the two marked lines in `packages/database/scripts/seed.ts`
+- [ ] `packages/database/src/schema/example.schema.ts`, then `pnpm db:generate --name drop-example` and
+      `pnpm db:migrate`. Keep the old migration files.
+- [ ] Keep `packages/contract/src/shared` and `packages/server/src/shared`: your next module needs the pagination
+      and unique violation helpers.
+- [ ] `grep -rn TEMPLATE-EXAMPLE . --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=.git` lists anything
+      left, including other packages and docs
+- [ ] `pnpm check`

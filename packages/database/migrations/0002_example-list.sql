@@ -1,0 +1,2 @@
+ALTER TABLE "example" ALTER COLUMN "created_at" SET DATA TYPE timestamp (3) with time zone;--> statement-breakpoint
+CREATE INDEX "example_owner_created_idx" ON "example" USING btree ("owner_id","created_at","id");
