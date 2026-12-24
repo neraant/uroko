@@ -18,6 +18,6 @@ export function createServices(env: EnvType, logger: LoggerType) {
     video: createVideo(env),
     google: createGoogle(env),
     job: createJob(env, logger),
-    analytics: createAnalytics(env),
+    analytics: createAnalytics(env, logger),
   };
 }
