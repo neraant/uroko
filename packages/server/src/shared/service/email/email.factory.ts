@@ -1,11 +1,14 @@
 import type { EnvType } from "@workspace/contract/shared/env.schema";
-import { createDevEmail } from "#src/shared/service/email/email.dev.adapter";
+import { createBrevoEmail } from "#src/shared/service/email/email.brevo.adapter";
+import { createDevEmail, type DevEmailType } from "#src/shared/service/email/email.dev.adapter";
 import type { EmailPortType } from "#src/shared/service/email/email.port";
-import { AdapterNotReadyError } from "#src/shared/service/service.error";
 
-export function createEmail(env: EnvType): EmailPortType {
-  if (env.EXTERNAL_SERVICES === "live") {
-    throw new AdapterNotReadyError("email");
+type EmailServiceType = DevEmailType | (EmailPortType & { mailbox: null });
+
+export function createEmail(env: EnvType): EmailServiceType {
+  if (env.EXTERNAL_SERVICES === "dev") {
+    return createDevEmail({ dataDir: env.DEV_DATA_DIR, baseUrl: env.BETTER_AUTH_URL });
   }
-  return createDevEmail(env.DEV_DATA_DIR);
+  const brevo = createBrevoEmail({ apiKey: env.BREVO_API_KEY, from: env.EMAIL_FROM, replyTo: env.SUPPORT_EMAIL });
+  return { ...brevo, mailbox: null };
 }
