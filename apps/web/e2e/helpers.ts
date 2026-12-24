@@ -22,9 +22,23 @@ export async function fillSignUp(page: Page, name: string) {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign up" }).click();
 
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page).toHaveURL("/dashboard");
+  await expect(page.getByRole("button", { name })).toBeVisible();
   return { name, email };
+}
+
+export async function signIn(page: Page, email: string): Promise<void> {
+  await page.goto("/sign-in");
+  await waitForForm(page);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+export async function signOut(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL("/sign-in");
 }
 
 type MailFilterType = { to: string; subject: string; afterId?: string };

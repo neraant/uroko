@@ -53,8 +53,10 @@ type SidebarLayoutProps = PropsWithChildren<{
   items: SidebarItemType[];
   pathname: string;
   user: SidebarUserType;
+  accountMenu?: ReactNode;
   signOutLabel: string;
   onSignOut: VoidFunction;
+  homeHref: string;
   linkAs?: ElementType;
 }>;
 
@@ -69,24 +71,105 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function findActiveHref(pathname: string, items: SidebarItemType[]) {
+  const matches = items.map((item) => item.href).filter((href) => isActivePath(pathname, href));
+  return matches.sort((first, second) => second.length - first.length)[0];
+}
+
+function SidebarBrand({
+  title,
+  logo,
+  homeHref,
+  linkAs: LinkComponent,
+}: {
+  title: string;
+  logo?: ReactNode;
+  homeHref: string;
+  linkAs: ElementType;
+}) {
+  const { setOpenMobile } = useSidebar();
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="lg"
+          variant="ghost"
+          className="[&_svg]:size-7"
+          render={createElement(LinkComponent, { href: homeHref, onClick: () => setOpenMobile(false) })}
+          aria-label={title}
+        >
+          <Avatar variant="brand">
+            <AvatarFallback>{logo ?? getInitials(title)}</AvatarFallback>
+          </Avatar>
+          <Typography as="span" variant="heading-sm" color="inherit" truncate>
+            {title}
+          </Typography>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+function SidebarNavigation({
+  items,
+  pathname,
+  linkAs: LinkComponent,
+}: {
+  items: SidebarItemType[];
+  pathname: string;
+  linkAs: ElementType;
+}) {
+  const { setOpenMobile } = useSidebar();
+  const activeHref = findActiveHref(pathname, items);
+
+  return (
+    <SidebarMenu>
+      {items.map((item) => {
+        const Icon = item.icon;
+        const isActive = item.href === activeHref;
+
+        return (
+          <SidebarMenuItem key={item.href}>
+            <SidebarMenuButton
+              render={createElement(LinkComponent, {
+                href: item.href,
+                "aria-current": isActive ? "page" : undefined,
+                onClick: () => setOpenMobile(false),
+              })}
+              isActive={isActive}
+              tooltip={item.label}
+              aria-label={item.label}
+            >
+              <Icon />
+              <Typography as="span" variant="text-sm" color="inherit">
+                {item.label}
+              </Typography>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  );
+}
+
 function SidebarAccountMenu({
   user,
+  children,
   signOutLabel,
   onSignOut,
-}: {
+}: PropsWithChildren<{
   user: SidebarUserType;
   signOutLabel: string;
   onSignOut: VoidFunction;
-}) {
+}>) {
   const { isMobile } = useSidebar();
   const { labels } = useLabels();
   const { theme, setTheme } = useTheme();
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<SidebarMenuButton variant="ghost" tooltip={user.name} aria-label={labels.moreOptions} />}
-      >
+      <DropdownMenuTrigger render={<SidebarMenuButton variant="ghost" tooltip={user.name} aria-label={user.name} />}>
         <UserAvatar name={user.name} image={user.image} />
         <Typography
           as="span"
@@ -115,6 +198,12 @@ function SidebarAccountMenu({
             })}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
+        {children && (
+          <>
+            <DropdownMenuSeparator />
+            {children}
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={onSignOut}>
           <LogOutIcon />
@@ -131,6 +220,8 @@ export function SidebarLayout({
   items,
   pathname,
   user,
+  accountMenu,
+  homeHref,
   linkAs,
   signOutLabel,
   onSignOut,
@@ -143,60 +234,21 @@ export function SidebarLayout({
     <SidebarProvider defaultOpen={true}>
       <Sidebar collapsible="icon">
         <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                size="lg"
-                variant="ghost"
-                className="[&_svg]:size-7"
-                render={<div />}
-                aria-label={title}
-              >
-                <Avatar variant="brand">
-                  <AvatarFallback>{logo ?? getInitials(title)}</AvatarFallback>
-                </Avatar>
-                <Typography as="span" variant="heading-sm" color="inherit" truncate>
-                  {title}
-                </Typography>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+          <SidebarBrand title={title} logo={logo} homeHref={homeHref} linkAs={LinkComponent} />
         </SidebarHeader>
         <SidebarContent role="navigation" aria-label={labels.mainNavigation}>
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu>
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isActivePath(pathname, item.href);
-
-                  return (
-                    <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton
-                        render={createElement(LinkComponent, {
-                          href: item.href,
-                          "aria-current": isActive ? "page" : undefined,
-                        })}
-                        isActive={isActive}
-                        tooltip={item.label}
-                        aria-label={item.label}
-                      >
-                        <Icon />
-                        <Typography as="span" variant="text-sm" color="inherit">
-                          {item.label}
-                        </Typography>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
+              <SidebarNavigation items={items} pathname={pathname} linkAs={LinkComponent} />
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarAccountMenu user={user} signOutLabel={signOutLabel} onSignOut={onSignOut} />
+              <SidebarAccountMenu user={user} signOutLabel={signOutLabel} onSignOut={onSignOut}>
+                {accountMenu}
+              </SidebarAccountMenu>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>

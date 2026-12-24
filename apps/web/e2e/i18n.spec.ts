@@ -22,15 +22,15 @@ test.describe("a visitor with a Russian browser", () => {
 
     await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Зарегистрироваться" }).click();
-    await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "Ада Лавлейс" })).toBeVisible();
+    await expect(page).toHaveURL("/dashboard");
+    await expect(page.getByRole("button", { name: "Ада Лавлейс" })).toBeVisible();
 
     // TEMPLATE-EXAMPLE: move this step to the first real feature.
     const created = await page.request.post("/api/v1/examples", { data: { title: "Урок" } });
     expect(created.status()).toBe(201);
     await page.goto("/examples");
     await waitForForm(page);
-    await expect(page.getByRole("listitem")).toContainText(
+    await expect(page.getByRole("main").getByRole("listitem")).toContainText(
       new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeZone: "UTC" }).format(new Date()),
     );
     await page.getByLabel("Название", { exact: true }).fill("Урок");
@@ -41,16 +41,18 @@ test.describe("a visitor with a Russian browser", () => {
     await expect(page.getByRole("alert").filter({ hasText: "Нет связи" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("examples-ru.png"), fullPage: true });
 
-    await page.goto("/");
-    await page.getByRole("button", { name: "English" }).click();
-    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ада Лавлейс" })).toBeVisible();
-    await expect(page).toHaveTitle("Home | Uroko");
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Ада Лавлейс" }).click();
+    await page.screenshot({ path: testInfo.outputPath("account-menu-ru.png") });
+    await page.getByRole("menuitemradio", { name: "English" }).click();
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ада Лавлейс" })).toBeVisible();
+    await expect(page).toHaveTitle("Dashboard | Uroko");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await page.screenshot({ path: testInfo.outputPath("home-en.png"), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("dashboard-en.png"), fullPage: true });
 
     await page.reload();
-    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   });
 });
 

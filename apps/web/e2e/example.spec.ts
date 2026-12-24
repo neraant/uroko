@@ -36,7 +36,7 @@ test("a created example is listed and stays after a reload", async ({ page }, te
   await page.screenshot({ path: testInfo.outputPath("created.png"), fullPage: true });
 
   await page.reload();
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "First" })).toBeVisible();
 });
 
@@ -53,7 +53,7 @@ test("a taken title shows an error on the field and creates nothing", async ({ p
   await page.screenshot({ path: testInfo.outputPath("title-taken.png"), fullPage: true });
 
   await page.reload();
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
 });
 
 test("an example is renamed, but not to a taken title", async ({ page }, testInfo) => {
@@ -62,7 +62,12 @@ test("an example is renamed, but not to a taken title", async ({ page }, testInf
   await createByApi(page, "Draft");
   await openExamples(page);
 
-  await page.getByRole("listitem").filter({ hasText: "Draft" }).getByRole("button", { name: "Rename" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "Draft" })
+    .getByRole("button", { name: "Rename" })
+    .click();
   const newTitle = page.getByLabel("New title");
   await newTitle.fill("Taken");
   await page.getByRole("button", { name: "Save" }).click();
@@ -84,18 +89,18 @@ test("load more adds the next page, and a failure can be retried", async ({ page
     await createByApi(page, `Example ${number}`);
   }
   await openExamples(page);
-  await expect(page.getByRole("listitem")).toHaveCount(PAGE_SIZE);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(PAGE_SIZE);
   await expect(page.getByRole("heading", { name: "Example 1", exact: true })).toBeHidden();
 
   await page.route(LIST_RPC, (route) => route.fulfill({ status: 500, json: {} }));
   await page.getByRole("button", { name: "Load more" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
-  await expect(page.getByRole("listitem")).toHaveCount(PAGE_SIZE);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(PAGE_SIZE);
   await page.screenshot({ path: testInfo.outputPath("list-error.png"), fullPage: true });
 
   await page.unroute(LIST_RPC);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(PAGE_SIZE + 1);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(PAGE_SIZE + 1);
   await expect(page.getByRole("heading", { name: "Example 1", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Load more" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
