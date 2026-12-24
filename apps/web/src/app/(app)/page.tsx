@@ -11,19 +11,11 @@ export default function Page() {
   const t = useTranslations("common.home");
 
   return (
-    <PageContainer
-      title={t("title")}
-      description={t("description")}
-      actions={
-        <>
-          <LocaleSwitcher />
-          <SignOutButton />
-        </>
-      }
-    >
+    <PageContainer title={t("title")} description={t("description")} actions={<SignOutButton />}>
       <Suspense fallback={<CurrentUser.Skeleton />}>
         <CurrentUser />
       </Suspense>
+      <LocaleSwitcher />
     </PageContainer>
   );
 }
