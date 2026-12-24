@@ -25,7 +25,7 @@ const LIVE = {
   GOOGLE_CLIENT_SECRET: "secret",
   INNGEST_EVENT_KEY: "key",
   INNGEST_SIGNING_KEY: "key",
-  POSTHOG_KEY: "key",
+  POSTHOG_KEY: "phc_key",
   POSTHOG_HOST: "https://eu.i.posthog.com",
 };
 
@@ -79,6 +79,14 @@ describe("parseEnv", () => {
     expect(readProblems({ ...LIVE, AUTH_RATE_LIMIT: "off" })).toEqual([
       "- AUTH_RATE_LIMIT: cannot be turned off with live services",
     ]);
+  });
+
+  it("refuses a personal PostHog key, which would silently turn analytics off", () => {
+    const problems = readProblems({ ...LIVE, POSTHOG_KEY: "phx_hunter2" });
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("POSTHOG_KEY");
+    expect(problems[0]).not.toContain("hunter2");
   });
 
   it("does not print a rejected value", () => {

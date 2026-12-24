@@ -12,7 +12,7 @@ Stack: Next.js 16, oRPC, zod, Better Auth, Drizzle, Postgres, Playwright, Turbor
 
 ## Run it
 
-You need Node 22.13+, pnpm 10 and Docker.
+You need Node 22.22+, pnpm 10 and Docker.
 
 ```bash
 pnpm bootstrap # dependencies, .env.local, Postgres on port 54329, migrations, seeds
