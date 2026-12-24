@@ -4,6 +4,7 @@ import { z } from "zod";
 import { readDevJson, toFileName, writeDevFile } from "#src/shared/service/dev.file";
 import {
   GoogleAccessLostError,
+  GoogleCalendarNotGrantedError,
   type GoogleMeetType,
   type GooglePortType,
   type GooglePurposeType,
@@ -15,12 +16,21 @@ const CALENDARS = [
   { id: "lessons", name: "Lessons", isPrimary: false },
 ];
 
-const codeSchema = z.object({ email: z.email(), purpose: z.enum(["sign-in", "calendar"]) });
+const codeSchema = z.object({
+  email: z.email(),
+  purpose: z.enum(["sign-in", "calendar"]),
+  isCalendarGranted: z.boolean(),
+});
 const accountSchema = z.object({ hasAccess: z.boolean() });
+// Google accepts only these characters.
+const eventIdSchema = z.string().regex(/^[0-9a-v]{5,1024}$/);
 const eventSchema = z.object({ meetUrl: z.string().nullable() });
 
-/** The consent page at `/dev/google` sends this back as `code`. */
-export function createDevGoogleCode(consent: { email: string; purpose: GooglePurposeType }): string {
+export function createDevGoogleCode(consent: {
+  email: string;
+  purpose: GooglePurposeType;
+  isCalendarGranted: boolean;
+}): string {
   return Buffer.from(JSON.stringify(consent)).toString("base64url");
 }
 
@@ -39,7 +49,6 @@ export function createDevGoogle({ dataDir, baseUrl }: { dataDir: string; baseUrl
       toFileName(eventId, "json"),
     );
 
-  // Both tokens are the email, so an account needs no token table.
   async function requireAccess(email: string): Promise<void> {
     const account = accountSchema.nullable().parse(await readDevJson(accountPath(email)));
     if (!account?.hasAccess) {
@@ -65,7 +74,10 @@ export function createDevGoogle({ dataDir, baseUrl }: { dataDir: string; baseUrl
     },
 
     exchangeCode: async ({ code }) => {
-      const { email, purpose } = readCode(code);
+      const { email, purpose, isCalendarGranted } = readCode(code);
+      if (purpose === "calendar" && !isCalendarGranted) {
+        throw new GoogleCalendarNotGrantedError();
+      }
       if (purpose === "calendar") {
         await writeDevFile(accountPath(email), JSON.stringify({ hasAccess: true }));
       }
@@ -83,16 +95,16 @@ export function createDevGoogle({ dataDir, baseUrl }: { dataDir: string; baseUrl
 
     revoke: (email) => writeDevFile(accountPath(email), JSON.stringify({ hasAccess: false })),
 
-    listCalendars: async (email) => {
+    listWritableCalendars: async (email) => {
       await requireAccess(email);
       return CALENDARS;
     },
 
     saveEvent: async ({ accessToken: email, calendarId, event }) => {
       await requireAccess(email);
-      const path = eventPath(email, calendarId, event.id);
+      const path = eventPath(email, calendarId, eventIdSchema.parse(event.id));
       const current = await readMeet(path);
-      const newUrl = event.hasMeet ? `https://meet.google.com/dev-${event.id}` : null;
+      const newUrl = event.shouldCreateMeet ? `https://meet.google.com/dev-${event.id}` : null;
       const meetUrl = current.status === "ready" ? current.url : newUrl;
       await writeDevFile(path, JSON.stringify({ ...event, meetUrl }, null, 2));
       return readMeet(path);
@@ -108,7 +120,7 @@ export function createDevGoogle({ dataDir, baseUrl }: { dataDir: string; baseUrl
       await rm(eventPath(email, calendarId, eventId), { force: true });
     },
 
-    listBusyTimes: async ({ accessToken: email }) => {
+    listExternalBusyTimes: async ({ accessToken: email }) => {
       await requireAccess(email);
       return [];
     },

@@ -25,12 +25,14 @@ export function createDevRealtime(logger: LoggerType): RealtimePortType {
       }
       return Promise.resolve();
     },
-    subscribe: (channels, listener) => {
-      const subscription = { channels: new Set(channels), listener };
+    subscribe: ({ channels, onEvent }) => {
+      const subscription = { channels: new Set(channels), listener: onEvent };
       subscriptions.add(subscription);
-      return Promise.resolve(() => {
-        subscriptions.delete(subscription);
-        return Promise.resolve();
+      return Promise.resolve({
+        unsubscribe: () => {
+          subscriptions.delete(subscription);
+          return Promise.resolve();
+        },
       });
     },
   };

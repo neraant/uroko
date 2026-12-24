@@ -37,8 +37,12 @@ export function createDevStorage({ dataDir, baseUrl }: { dataDir: string; baseUr
   }
 
   return {
-    createUploadUrl: ({ key, contentType, expiresInSeconds }) =>
-      Promise.resolve(createUrl(key, expiresInSeconds, { contentType })),
+    createUploadRequest: ({ key, contentType, expiresInSeconds }) =>
+      Promise.resolve({
+        method: "PUT",
+        url: createUrl(key, expiresInSeconds, { contentType }),
+        headers: { "content-type": contentType },
+      }),
     createDownloadUrl: ({ key, fileName, disposition, expiresInSeconds }) =>
       Promise.resolve(createUrl(key, expiresInSeconds, { fileName, disposition })),
 

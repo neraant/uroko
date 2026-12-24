@@ -44,7 +44,6 @@ describe("parseEnv", () => {
   it("uses live services in production and dev services elsewhere", () => {
     expect(parseEnv(LIVE).EXTERNAL_SERVICES).toBe("live");
     expect(parseEnv({ ...BASE, NODE_ENV: "development" }).EXTERNAL_SERVICES).toBe("dev");
-    expect(parseEnv({ ...BASE, NODE_ENV: "production", EXTERNAL_SERVICES: "dev" }).EXTERNAL_SERVICES).toBe("dev");
   });
 
   it("names every variable that live services miss", () => {
@@ -60,6 +59,20 @@ describe("parseEnv", () => {
 
   it("refuses dev services on Vercel", () => {
     expect(() => parseEnv({ ...BASE, VERCEL: "1", EXTERNAL_SERVICES: "dev" })).toThrow("not allowed on Vercel");
+  });
+
+  it("allows dev services in production only on localhost", () => {
+    const env = { ...BASE, NODE_ENV: "production", EXTERNAL_SERVICES: "dev" };
+
+    expect(parseEnv({ ...env, BETTER_AUTH_URL: "http://localhost:3107" }).EXTERNAL_SERVICES).toBe("dev");
+    expect(() => parseEnv(env)).toThrow("only if BETTER_AUTH_URL is on localhost");
+  });
+
+  it("refuses an unencrypted public address with live services", () => {
+    expect(
+      readProblems({ ...LIVE, BETTER_AUTH_URL: "http://uroko.example.com", LIVEKIT_URL: "ws://live.example.com" }),
+    ).toEqual(["- BETTER_AUTH_URL: must start with https://", "- LIVEKIT_URL: must start with wss://"]);
+    expect(readProblems({ ...LIVE, BETTER_AUTH_URL: "http://localhost:3000" })).toEqual([]);
   });
 
   it("refuses to turn off the rate limit with live services", () => {

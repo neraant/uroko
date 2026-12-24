@@ -27,17 +27,27 @@ export function createLiveKitVideo({ url, apiKey, apiSecret }: LiveKitConfigType
   return {
     serverUrl: url,
 
-    createRoom: async ({ name, maxParticipants, emptyTimeoutSeconds }) => {
-      await rooms.createRoom({ name, maxParticipants, emptyTimeout: emptyTimeoutSeconds });
+    ensureRoom: async ({ name, maxParticipants, emptyTimeoutSeconds }) => {
+      await rooms.createRoom({
+        name,
+        maxParticipants,
+        emptyTimeout: emptyTimeoutSeconds,
+        departureTimeout: emptyTimeoutSeconds,
+      });
     },
 
     closeRoom: (room) => orIfMissing(rooms.deleteRoom(room), undefined),
 
     createToken: ({ room, identity, name, expiresInSeconds }) => {
+      if (expiresInSeconds <= 0) {
+        throw new RangeError("A token must live longer than 0 seconds");
+      }
       const token = new AccessToken(apiKey, apiSecret, { identity, name, ttl: expiresInSeconds });
-      token.addGrant({ roomJoin: true, room, canUpdateOwnMetadata: true });
+      token.addGrant({ roomJoin: true, room });
       return token.toJwt();
     },
+
+    listRooms: async () => (await rooms.listRooms()).map(({ name }) => name),
 
     listParticipants: async (room) => {
       const participants = await orIfMissing(rooms.listParticipants(room), []);
@@ -52,18 +62,25 @@ export function createLiveKitVideo({ url, apiKey, apiSecret }: LiveKitConfigType
       );
     },
 
-    removeParticipant: ({ room, identity }) => orIfMissing(rooms.removeParticipant(room, identity), undefined),
+    setAttributes: async ({ room, identity, attributes }) => {
+      await orIfMissing(rooms.updateParticipant(room, identity, { attributes }), null);
+    },
+
+    removeParticipant: ({ room, identity }) => {
+      const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000));
+      return orIfMissing(rooms.removeParticipant(room, identity, { revokeTokenTs }), undefined);
+    },
 
     readWebhook: async ({ body, authorization }) => {
       const { event, room, participant } = await webhooks.receive(body, authorization);
       if (!room) {
-        return null;
+        return { type: "ignored" };
       }
       if (event === "room_finished") {
         return { type: "roomFinished", room: room.name };
       }
       if (!participant) {
-        return null;
+        return { type: "ignored" };
       }
       if (event === "participant_joined") {
         return { type: "participantJoined", room: room.name, identity: participant.identity };
@@ -71,7 +88,7 @@ export function createLiveKitVideo({ url, apiKey, apiSecret }: LiveKitConfigType
       if (event === "participant_left" || event === "participant_connection_aborted") {
         return { type: "participantLeft", room: room.name, identity: participant.identity };
       }
-      return null;
+      return { type: "ignored" };
     },
   };
 }

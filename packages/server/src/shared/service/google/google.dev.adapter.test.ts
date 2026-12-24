@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDevGoogle, createDevGoogleCode } from "#src/shared/service/google/google.dev.adapter";
-import { GoogleAccessLostError, type GooglePortType } from "#src/shared/service/google/google.port";
+import {
+  GoogleAccessLostError,
+  GoogleCalendarNotGrantedError,
+  type GooglePortType,
+} from "#src/shared/service/google/google.port";
 
 const EVENT = {
   id: "0a1b2c",
@@ -12,7 +16,7 @@ const EVENT = {
   startsAt: new Date("2027-01-10T10:00:00Z"),
   endsAt: new Date("2027-01-10T11:00:00Z"),
   timeZone: "Europe/Warsaw",
-  hasMeet: true,
+  shouldCreateMeet: true,
 };
 
 describe("dev Google", () => {
@@ -28,9 +32,9 @@ describe("dev Google", () => {
     await rm(dataDir, { recursive: true });
   });
 
-  const connect = () =>
+  const connect = (isCalendarGranted = true) =>
     google.exchangeCode({
-      code: createDevGoogleCode({ email: "ada@example.com", purpose: "calendar" }),
+      code: createDevGoogleCode({ email: "ada@example.com", purpose: "calendar", isCalendarGranted }),
       redirectUri: "http://localhost:3000/callback",
     });
 
@@ -43,14 +47,19 @@ describe("dev Google", () => {
     expect(await google.saveEvent({ accessToken, calendarId: "primary", event: moved })).toEqual(created);
   });
 
+  it("does not connect when the user leaves out the calendar permission", async () => {
+    await expect(connect(false)).rejects.toThrow(GoogleCalendarNotGrantedError);
+    await expect(google.refreshAccess("ada@example.com")).rejects.toThrow(GoogleAccessLostError);
+  });
+
   it("reports lost access after a revoke until the next connection", async () => {
     const { accessToken, refreshToken } = await connect();
     await google.revoke(refreshToken ?? "");
 
     await expect(google.refreshAccess(refreshToken ?? "")).rejects.toThrow(GoogleAccessLostError);
-    await expect(google.listCalendars(accessToken)).rejects.toThrow(GoogleAccessLostError);
+    await expect(google.listWritableCalendars(accessToken)).rejects.toThrow(GoogleAccessLostError);
 
     await connect();
-    expect(await google.listCalendars(accessToken)).not.toEqual([]);
+    expect(await google.listWritableCalendars(accessToken)).not.toEqual([]);
   });
 });

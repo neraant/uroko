@@ -5,6 +5,7 @@ import { JobTask } from "#src/shared/service/job/job.port";
 
 describe("dev job", () => {
   const outbox = vi.fn<() => Promise<void>>();
+  const longOutbox = vi.fn<() => Promise<void>>();
   const sweep = vi.fn<() => Promise<void>>();
   let job: ReturnType<typeof createDevJob>;
   let stop: () => void;
@@ -12,9 +13,10 @@ describe("dev job", () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     outbox.mockReset().mockResolvedValue();
+    longOutbox.mockReset().mockResolvedValue();
     sweep.mockReset().mockResolvedValue();
     job = createDevJob(createLogger("silent"));
-    stop = job.start({ outbox, sweep });
+    ({ stop } = job.start({ outbox, longOutbox, sweep }));
     await vi.advanceTimersByTimeAsync(0);
     sweep.mockClear();
   });
@@ -48,12 +50,26 @@ describe("dev job", () => {
     expect(sweep).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps running after a failure", async () => {
-    sweep.mockRejectedValueOnce(new Error("boom"));
+  it("runs the outbox while a long task is busy", async () => {
+    longOutbox.mockImplementation(() => new Promise(() => {}));
+    await job.wake(JobTask.LongOutbox);
+    await vi.advanceTimersByTimeAsync(0);
+    outbox.mockClear();
+
+    await job.wake(JobTask.Outbox);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(outbox).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a wake-up that arrives during a failing run", async () => {
+    let fail = () => {};
+    sweep.mockImplementationOnce(() => new Promise((_, reject) => (fail = () => reject(new Error("boom")))));
+    await job.wake(JobTask.Sweep);
+    await vi.advanceTimersByTimeAsync(0);
     await job.wake(JobTask.Sweep);
     await vi.advanceTimersByTimeAsync(0);
 
-    await job.wake(JobTask.Sweep);
+    fail();
     await vi.advanceTimersByTimeAsync(0);
     expect(sweep).toHaveBeenCalledTimes(2);
   });

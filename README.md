@@ -49,7 +49,9 @@ The app checks them at start: it lists the variables that are missing or wrong a
 | `DEV_DATA_DIR`                                                           | no             | Where `dev` services keep files, relative to `apps/web`. Default `.data` |
 | `AUTH_RATE_LIMIT`                                                        | no, tests only | `off` disables the sign-in rate limit. Refused with `live`               |
 
-`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. `dev` is refused on Vercel.
+`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. In production `dev` is refused on Vercel and anywhere `BETTER_AUTH_URL` is not on localhost.
+
+Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
 
 The live adapters are being added one by one. Until the last one is merged, `live` starts but answers requests with an error that names the missing adapter.
 

@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
+function isLocalUrl(url: string): boolean {
+  return URL.canParse(url) && LOCAL_HOSTS.includes(new URL(url).hostname);
+}
+
+const secureUrlSchema = (protocol: "https" | "wss") =>
+  z.url().refine((url) => url.startsWith(`${protocol}://`) || isLocalUrl(url), `must start with ${protocol}://`);
+
 const baseEnvSchema = z.object({
   DATABASE_URL: z.string(),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -16,6 +25,7 @@ const devEnvSchema = baseEnvSchema.extend({
 
 const liveEnvSchema = baseEnvSchema.extend({
   EXTERNAL_SERVICES: z.literal("live"),
+  BETTER_AUTH_URL: secureUrlSchema("https"),
   AUTH_RATE_LIMIT: z
     .stringbool()
     .default(true)
@@ -28,7 +38,7 @@ const liveEnvSchema = baseEnvSchema.extend({
   R2_SECRET_ACCESS_KEY: z.string(),
   R2_BUCKET: z.string(),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
-  LIVEKIT_URL: z.url({ protocol: /^wss?$/ }),
+  LIVEKIT_URL: secureUrlSchema("wss"),
   LIVEKIT_API_KEY: z.string(),
   LIVEKIT_API_SECRET: z.string(),
   GOOGLE_CLIENT_ID: z.string(),
@@ -53,6 +63,9 @@ export function parseEnv(source: Record<string, string | undefined>): EnvType {
 
   if (mode === "dev" && filled.VERCEL) {
     throw new Error("EXTERNAL_SERVICES=dev is not allowed on Vercel. Remove it and set the keys of the live services.");
+  }
+  if (mode === "dev" && filled.NODE_ENV === "production" && !isLocalUrl(filled.BETTER_AUTH_URL ?? "")) {
+    throw new Error("In production EXTERNAL_SERVICES=dev is allowed only if BETTER_AUTH_URL is on localhost.");
   }
 
   const parsed = envSchema.safeParse({ ...filled, EXTERNAL_SERVICES: mode });
