@@ -1,26 +1,32 @@
 import { ThemeProvider } from "@workspace/design-system/components/layout/theme-provider";
 import { Toaster } from "@workspace/design-system/components/ui/toast";
 import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { PropsWithChildren } from "react";
 import { QueryProvider } from "@/shared/query/query.provider";
-import { texts } from "@/shared/texts.const";
 import "@workspace/design-system/globals.css";
 
-export const metadata: Metadata = {
-  title: { default: texts.app.title, template: `%s | ${texts.app.title}` },
-  description: texts.app.description,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common.app");
+  return {
+    title: { default: t("title"), template: `%s | ${t("title")}` },
+    description: t("description"),
+  };
+}
 
-export default function Layout({ children }: PropsWithChildren) {
+export default async function Layout({ children }: PropsWithChildren) {
   return (
-    <html lang="en" className="antialiased" suppressHydrationWarning>
+    <html lang={await getLocale()} className="antialiased" suppressHydrationWarning>
       <body>
-        <ThemeProvider>
-          <QueryProvider>
-            {children}
-            <Toaster />
-          </QueryProvider>
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider>
+            <QueryProvider>
+              {children}
+              <Toaster />
+            </QueryProvider>
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -66,8 +66,8 @@ UI and imports only itself, `shared/`, the design system and the contract.
 3. Server: copy this folder to `src/module/<feature>/`, and rename.
 4. Wire `create<Feature>Module` in `src/app/app.container.ts`.
 5. Write the use case test first. Put every rule that must survive parallel requests into a database constraint.
-6. UI: copy `apps/web/src/module/example/` and `apps/web/src/app/(app)/examples/` (`page.tsx` and `layout.tsx`). Give every error code a text in
-   `const/texts.const.ts`, and send the errors a user can fix in a field to that field (`utils/example-form.error.ts`).
+6. UI: copy `apps/web/src/module/example/` and `apps/web/src/app/(app)/examples/` (`page.tsx` and `layout.tsx`). Write the texts,
+   with one for every error code, in `apps/web/src/shared/i18n/messages/<feature>.{en,ru}.ts`, and send the errors a user can fix in a field to that field (`utils/example-form.error.ts`).
 7. E2E: copy the flows you need from `apps/web/e2e/example.spec.ts`, run `pnpm e2e` and look at the screenshots.
 
 ## Delete it
@@ -76,6 +76,7 @@ UI and imports only itself, `shared/`, the design system and the contract.
 - [ ] The marked lines in `packages/server/src/app/app.container.ts`
 - [ ] `apps/web/src/module/example/`, `apps/web/src/app/(app)/examples/` and `apps/web/e2e/example.spec.ts`. The helpers in
       `apps/web/src/shared` and `apps/web/e2e` stay: auth uses them.
+- [ ] `apps/web/src/shared/i18n/messages/example.{en,ru}.ts` and the marked lines in `messages.const.ts` next to that folder
 - [ ] `packages/contract/src/example/` and the two marked lines in `packages/contract/src/app.contract.ts`
 - [ ] `packages/database/scripts/seed-example.ts` and the two marked lines in `packages/database/scripts/seed.ts`
 - [ ] `packages/database/src/schema/example.schema.ts`, then `pnpm db:generate --name drop-example` and

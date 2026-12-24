@@ -7,17 +7,19 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { FormError } from "@workspace/design-system/components/ui/form-error";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { Typography } from "@workspace/design-system/components/ui/typography";
+import { useTranslations } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
 import { ExampleItem } from "@/module/example/components/example-item";
-import { exampleErrorTexts, exampleTexts } from "@/module/example/const/texts.const";
-import { toErrorMessage } from "@/shared/error/error.message";
+import { useErrorMessage } from "@/shared/error/use-error-message";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 const SKELETON_ROWS = 3;
 
 export function ExampleList() {
   use(browser());
+  const t = useTranslations("example.list");
+  const toErrorMessage = useErrorMessage();
   const list = useSuspenseInfiniteQuery(
     orpc.example.list.infiniteOptions({
       input: (cursor: string | undefined) => ({ cursor }),
@@ -31,7 +33,7 @@ export function ExampleList() {
     <Column>
       {examples.length === 0 && (
         <Typography variant="text-sm" color="muted">
-          {exampleTexts.list.empty}
+          {t("empty")}
         </Typography>
       )}
       {examples.length > 0 && (
@@ -43,14 +45,14 @@ export function ExampleList() {
       )}
       {list.isError && (
         <>
-          <FormError>{toErrorMessage(list.error, exampleErrorTexts)}</FormError>
+          <FormError>{toErrorMessage(list.error)}</FormError>
           <Button
             variant="outline"
             className="self-center"
             disabled={list.isFetching}
             onClick={() => (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())}
           >
-            {exampleTexts.list.retry}
+            {t("retry")}
           </Button>
         </>
       )}
@@ -61,7 +63,7 @@ export function ExampleList() {
           disabled={list.isFetching}
           onClick={() => list.fetchNextPage()}
         >
-          {exampleTexts.list.loadMore}
+          {t("loadMore")}
         </Button>
       )}
     </Column>

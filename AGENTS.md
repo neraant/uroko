@@ -32,6 +32,13 @@ Copy `apps/web/src/app/(app)/examples`.
 - Pages for signed-in users go in `src/app/(app)`: its layout checks the session.
 - Navigate with `useRouter` or `Link`, not `window.location`. After sign-in or sign-out call `useSessionChange()`.
 
+## Texts and formats
+
+- Interface texts live in `apps/web/src/shared/i18n/messages/<module>.{en,ru}.ts` and are read with `useTranslations("<module>")`, or `getTranslations` in a layout. No literal texts in components. Russian uses the formal "you".
+- Every error code a user can meet has a text under `errors` in its module's file. `useErrorMessage()` finds it by the code.
+- Form schemas carry no messages: pass `{ error: useIssueText() }` to `zodResolver`.
+- Dates: `useFormatter().dateTime(value, "date" | "time" | "dateTime")`. Money: `formatMoney` in `shared/format`.
+
 ## Commands
 
 - `pnpm bootstrap`: first run. Creates `.env.local`, starts Postgres in Docker, migrates, seeds.

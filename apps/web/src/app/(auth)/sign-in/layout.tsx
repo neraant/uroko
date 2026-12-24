@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import type { PropsWithChildren } from "react";
-import { authTexts } from "@/module/auth/const/texts.const";
 
-export const metadata: Metadata = { title: authTexts.signIn.title };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth.signIn");
+  return { title: t("title") };
+}
 
 export default function Layout({ children }: PropsWithChildren) {
   return children;
