@@ -15,8 +15,26 @@ const e2eConfig: NextConfig = {
   typescript: { tsconfigPath: "tsconfig.e2e.json" },
 };
 
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), display-capture=(self)" },
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }] : []),
+];
+
+const frameHeaders = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Frame-Options", value: "DENY" },
+];
+
+const exceptRoutesWithOwnFrameHeaders = "/((?!api/dev-storage/).*)";
+
 const nextConfig: NextConfig = {
   ...(process.env.E2E_DEV_SERVER ? e2eConfig : {}),
+  headers: () => [
+    { source: "/:path*", headers: securityHeaders },
+    { source: exceptRoutesWithOwnFrameHeaders, headers: frameHeaders },
+  ],
   agentRules: false,
   experimental: { agentUpgrade: false },
   turbopack: {
