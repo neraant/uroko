@@ -56,7 +56,7 @@ The app checks them at start: it lists the variables that are missing or wrong a
 | `DEV_DATA_DIR`                                                           | no             | Where `dev` services keep files, relative to `apps/web`. Default `.data` |
 | `AUTH_RATE_LIMIT`                                                        | no, tests only | `off` disables the sign-in rate limit. Refused with `live`               |
 
-`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. In production `dev` is refused on Vercel and anywhere `BETTER_AUTH_URL` is not on localhost.
+`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. With `dev`, emails land in the mailbox at [/dev/mail](http://localhost:3000/dev/mail). In production `dev` is refused on Vercel and anywhere `BETTER_AUTH_URL` is not on localhost.
 
 Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
 
