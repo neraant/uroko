@@ -40,9 +40,7 @@ function addAfterCommit(db: DatabaseType): void {
   db.transaction = async (work, config) => {
     const afterCommit: AfterCommitType = new Map();
     const result = await transaction((tx) => work(attachAfterCommit(tx, afterCommit)), config);
-    for (const run of afterCommit.values()) {
-      await run();
-    }
+    await Promise.all([...afterCommit.values()].map((run) => run()));
     return result;
   };
 }

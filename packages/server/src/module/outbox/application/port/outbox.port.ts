@@ -5,6 +5,7 @@ export type ClaimedJobType = {
   kind: string;
   data: unknown;
   attempts: number;
+  lastError: string | null;
   lockedUntil: Date;
 };
 

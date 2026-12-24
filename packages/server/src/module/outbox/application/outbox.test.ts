@@ -155,6 +155,23 @@ describe("outbox", () => {
     ]);
   });
 
+  it("tells the module about the failure again if it could not save it, but not forever", async () => {
+    await addEmail();
+    await database.db.update(outboxTable).set({ attempts: 7 });
+    email.mockRejectedValue(new Error("boom"));
+    onFailed.mockRejectedValue(new Error("database is down"));
+
+    for (let run = 1; run <= 6; run++) {
+      await outbox.jobs.outbox();
+      now = after(run * 10 * MINUTE);
+    }
+
+    expect(email).toHaveBeenCalledOnce();
+    expect(onFailed).toHaveBeenCalledTimes(4);
+    expect(onFailed).toHaveBeenLastCalledWith(expect.objectContaining({ data: { userId: "ada" } }));
+    expect(await readRows()).toMatchObject([{ failedAt: after(30 * MINUTE), data: {}, lastError: "Error" }]);
+  });
+
   it("saves only the names of errors, because messages may quote a link or an address", async () => {
     email.mockRejectedValue(new Error("ada@example.com", { cause: new TypeError("https://uroko/reset?token=1") }));
     await addEmail();

@@ -8,6 +8,7 @@ const SWEEP_SCHEDULE = "*/30 * * * *";
 const WAKE_TIMEOUT_MS = 5_000;
 
 const CLOCK_MARGIN_MS = 1_000;
+const MAX_CLOCK_SKEW_MS = 60_000;
 
 // The free plan of Inngest runs 5 at a time in total: https://www.inngest.com/pricing
 const CONCURRENCY: Record<JobTaskType, number> = {
@@ -37,15 +38,27 @@ export function createInngestJob({ eventKey, signingKey, baseUrl, logger }: Inng
           concurrency: CONCURRENCY[task],
           triggers: [{ event: toEventName(task) }, ...(task === JobTask.Sweep ? [cron(SWEEP_SCHEDULE)] : [])],
         },
-        () => handlers[task](),
+        () => runTask(task, handlers[task]),
       ),
     );
+
+  // Inngest stores the error it receives, and a database error contains the query with its parameters.
+  async function runTask(task: JobTaskType, run: () => Promise<void>): Promise<void> {
+    try {
+      await run();
+    } catch (err) {
+      logger.error({ err, task }, "job failed");
+      throw new Error(`Task ${task} failed`);
+    }
+  }
 
   return {
     wake: async (task, notBefore) => {
       const ts = notBefore && notBefore.getTime() + CLOCK_MARGIN_MS;
       // Inngest ignores a repeated ID, so planning the same moment again does not add a run.
-      const event = { name: toEventName(task), data: {}, ...(ts && { ts, id: `${task}:${ts}` }) };
+      // A run that came too early plans the same moment again and must not be ignored, so a close one has no ID.
+      const isClose = !notBefore || notBefore.getTime() - Date.now() < MAX_CLOCK_SKEW_MS;
+      const event = { name: toEventName(task), data: {}, ...(ts && { ts }), ...(!isClose && { id: `${task}:${ts}` }) };
       await rejectAfter(WAKE_TIMEOUT_MS, client.send(event));
     },
 
@@ -55,6 +68,8 @@ export function createInngestJob({ eventKey, signingKey, baseUrl, logger }: Inng
         functions: createFunctions(handlers),
         serveOrigin: new URL(baseUrl).origin,
         servePath: SERVE_PATH,
+        // By default anyone can register the app again, and their query string stays in the address of every function.
+        enableUnauthedSync: false,
       });
       return { stop: () => (handle = undefined) };
     },

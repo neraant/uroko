@@ -79,9 +79,41 @@ describe("Inngest job", () => {
     expect(outbox).not.toHaveBeenCalled();
   });
 
-  it("reports a failure of the task, so Inngest repeats it", async () => {
-    outbox.mockRejectedValue(new Error("database is down"));
+  it("reports a failure of the task without its details, so Inngest repeats it", async () => {
+    outbox.mockRejectedValue(new Error("params: ada@example.com", { cause: new Error("db.example.com") }));
 
-    expect((await call(body, sign(body))).status).toBeGreaterThanOrEqual(400);
+    const response = await call(body, sign(body));
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(await response.text()).not.toContain("example.com");
+  });
+
+  it("does not let a stranger register the app again with another address", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+
+    const response = await job.handleRequest(
+      new Request(`${URL_BASE}/api/inngest?probe=trust`, { method: "PUT", headers: { host: "uroko.example.com" } }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it("gives a distant wake-up an ID against duplicates, but not a close one: a run that came early repeats it", async () => {
+    const sent: { id?: string; ts?: number }[] = [];
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((_, init) => {
+      sent.push(...(JSON.parse(init?.body as string) as typeof sent));
+      return Promise.resolve(Response.json({ ids: ["1"], status: 200 }));
+    });
+    const distant = new Date(Date.now() + 10 * 60_000);
+
+    await job.wake("sweep", distant);
+    await job.wake("sweep", distant);
+    await job.wake("sweep", new Date(Date.now() + 500));
+    fetchSpy.mockRestore();
+
+    expect(sent.map(({ id }) => id)).toEqual([sent[0]?.id, sent[0]?.id, undefined]);
+    expect(sent[0]?.id).toBeDefined();
   });
 });

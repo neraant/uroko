@@ -1,7 +1,14 @@
 import type { JobRegistry, OutboxTaskType } from "#src/module/outbox/application/job.registry";
 import type { ClaimedJobType, OutboxRepositoryType } from "#src/module/outbox/application/port/outbox.port";
 import type { WakeUpPlanner } from "#src/module/outbox/application/wake-up.planner";
-import { addMs, describeError, getRetryDelayMs, MAX_ATTEMPTS } from "#src/module/outbox/domain/outbox.policy";
+import {
+  addMs,
+  describeError,
+  getRetryDelayMs,
+  FAILURE_REPORT_DELAY_MS,
+  MAX_ATTEMPTS,
+  MAX_FAILURE_REPORTS,
+} from "#src/module/outbox/domain/outbox.policy";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import { JobTask, MAX_RUN_MS } from "#src/shared/service/job/job.port";
 
@@ -40,7 +47,7 @@ export class RunOutboxUseCase {
   private async process(job: ClaimedJobType): Promise<void> {
     const { outbox, registry, clock } = this.deps;
     if (job.attempts > MAX_ATTEMPTS) {
-      return this.giveUp(job, new Error("The process stopped during the last attempt"));
+      return this.giveUp(job, job.lastError ?? "The process stopped during the last attempt");
     }
 
     let result;
@@ -55,22 +62,25 @@ export class RunOutboxUseCase {
   private async handleFailure(job: ClaimedJobType, err: unknown): Promise<void> {
     const { id, kind, attempts } = job;
     if (attempts === MAX_ATTEMPTS) {
-      return this.giveUp(job, err);
+      this.deps.logger.error({ err, id, kind }, "outbox job failed for good");
+      return this.giveUp(job, describeError(err));
     }
     this.deps.logger.warn({ err, id, kind, attempts }, "outbox job failed, it will be repeated");
     const runAt = addMs(this.deps.clock(), getRetryDelayMs(attempts));
     await this.deps.outbox.release(job, { runAt, lastError: describeError(err) });
   }
 
-  private async giveUp(job: ClaimedJobType, err: unknown): Promise<void> {
+  private async giveUp(job: ClaimedJobType, lastError: string): Promise<void> {
     const { outbox, registry, logger, clock } = this.deps;
-    const { id, kind, data } = job;
-    logger.error({ err, id, kind }, "outbox job failed for good");
+    const { id, kind, data, attempts } = job;
     try {
       await registry.getHandler(kind).onFailed?.({ id, data });
-    } catch (onFailedErr) {
-      logger.error({ err: onFailedErr, id, kind }, "outbox job could not report its failure");
+    } catch (err) {
+      logger.error({ err, id, kind }, "outbox job could not report its failure");
+      if (attempts < MAX_ATTEMPTS + MAX_FAILURE_REPORTS - 1) {
+        return outbox.release(job, { runAt: addMs(clock(), FAILURE_REPORT_DELAY_MS), lastError });
+      }
     }
-    await outbox.release(job, { failedAt: clock(), lastError: describeError(err) });
+    await outbox.release(job, { failedAt: clock(), lastError });
   }
 }

@@ -130,7 +130,7 @@ Create a separate project for each environment at https://cloud.livekit.io. In i
 Create a separate environment for staging at https://app.inngest.com. For each environment:
 
 1. Copy the event key and the signing key into `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`.
-2. After the first deploy sync the app: "Apps", then "Sync new app" with the address `<BETTER_AUTH_URL>/api/inngest`. Sync it again when a release changes the background functions, or install the Inngest integration for Vercel, which does it after every deploy.
+2. After the first deploy sync the app: "Apps", then "Sync new app" with the address `<BETTER_AUTH_URL>/api/inngest`. Sync it again when a release changes the background functions, or install the Inngest integration for Vercel, which does it after every deploy. An unsigned `curl -X PUT` is refused on purpose.
 3. If Vercel Deployment Protection covers that address, allow Inngest through it, otherwise no background work runs.
 
 ### Release

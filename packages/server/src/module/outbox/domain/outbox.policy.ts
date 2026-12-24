@@ -2,6 +2,8 @@ export const SWEEP_KIND = "sweep";
 
 export const SWEEP_INTERVAL_MS = 30 * 60_000;
 export const MAX_ATTEMPTS = 8;
+export const MAX_FAILURE_REPORTS = 4;
+export const FAILURE_REPORT_DELAY_MS = 10 * 60_000;
 
 const FIRST_RETRY_DELAY_MS = 30_000;
 const RETRY_DELAY_FACTOR = 4;

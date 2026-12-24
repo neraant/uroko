@@ -10,7 +10,7 @@ import type {
 } from "#src/module/outbox/application/port/outbox.port";
 import { SWEEP_KIND } from "#src/module/outbox/domain/outbox.policy";
 
-const { id, kind, data, attempts, runAt, lockedUntil, completedAt, failedAt } = outboxTable;
+const { id, kind, data, attempts, runAt, lockedUntil, completedAt, failedAt, lastError } = outboxTable;
 
 const isPending = and(isNull(completedAt), isNull(failedAt));
 const isSweep = eq(kind, SWEEP_KIND);
@@ -41,7 +41,7 @@ export class OutboxDrizzleRepository implements OutboxRepositoryType {
       .update(outboxTable)
       .set({ lockedUntil: claimedUntil, attempts: sql`${attempts} + 1` })
       .where(eq(id, next))
-      .returning({ id, kind, data, attempts });
+      .returning({ id, kind, data, attempts, lastError });
     return job ? { ...job, lockedUntil: claimedUntil } : null;
   }
 
