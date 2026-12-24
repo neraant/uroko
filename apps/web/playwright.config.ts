@@ -26,6 +26,8 @@ export default defineConfig({
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: "e2e-only-secret-that-protects-nothing",
       AUTH_RATE_LIMIT: "off",
+      EXTERNAL_SERVICES: "dev",
+      DEV_DATA_DIR: ".data/e2e",
     },
   },
 });

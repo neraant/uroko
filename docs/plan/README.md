@@ -101,7 +101,7 @@ PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm e2e --trace off
 mkdir -p /var/tmp/livekit && cd /var/tmp/livekit
 curl -sSO https://proxy.golang.org/github.com/livekit/livekit-server/@v/v1.14.1.zip && unzip -q v1.14.1.zip
 cd github.com/livekit/livekit-server@v1.14.1 && go build -o /var/tmp/livekit/livekit-server ./cmd/server
-/var/tmp/livekit/livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1
+/var/tmp/livekit/livekit-server --dev --bind 0.0.0.0 --node-ip "$(hostname -I | awk '{print $1}')"
 ```
 
 **Redis.** The container has `redis-server`: use it to check the live adapter from F13.
