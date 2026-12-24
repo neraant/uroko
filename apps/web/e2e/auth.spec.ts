@@ -80,3 +80,14 @@ test("an expired session sends the user to sign in", async ({ page, context }) =
   await expect(page).toHaveURL("/sign-in");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
+
+test("a tutor cannot open a workspace by its ID", async ({ page }) => {
+  await signUp(page);
+  const own = await page.request.get("/api/v1/auth/me");
+  const { workspace } = (await own.json()) as { workspace: { userId: string; role: string } };
+  expect(workspace.role).toBe("tutor");
+
+  const response = await page.request.get("/api/v1/examples", { headers: { "x-uroko-workspace": workspace.userId } });
+
+  expect(response.status()).toBe(403);
+});
