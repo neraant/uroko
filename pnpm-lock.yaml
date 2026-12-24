@@ -217,7 +217,13 @@ importers:
     dependencies:
       '@base-ui/react':
         specifier: 1.10.0
-        version: 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@fontsource-variable/onest':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@fontsource/dela-gothic-one':
+        specifier: 5.3.1
+        version: 5.3.1
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -233,6 +239,9 @@ importers:
       react:
         specifier: 'catalog:'
         version: 19.3.1
+      react-day-picker:
+        specifier: 10.0.3
+        version: 10.0.3(@types/react@19.3.4)(react@19.3.1)
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
@@ -258,6 +267,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@22.19.3)(vite@8.4.5(@types/node@22.19.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/server:
     dependencies:
@@ -579,6 +591,9 @@ packages:
   '@conventional-changelog/template@1.4.2':
     resolution: {integrity: sha512-yi7WlxTPq/SzXDCAKAo5IaaacwUh7qiWyosGKbnBrSUIs3gh/ygQ4kV1AQ7OoVDQBF9qmwGxpfvyEosws9abKQ==}
     engines: {node: '>=22'}
+
+  '@date-fns/tz@1.5.0':
+    resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
 
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
@@ -1097,6 +1112,12 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/onest@5.3.2':
+    resolution: {integrity: sha512-rxvxSvCVTwzIX8tg6GCrvhlumgTmLF1ehIVlUXrw+uiX4neFgS5g8eT3zalksoXjlUzY3igg9Rr72h3hKbwc4w==}
+
+  '@fontsource/dela-gothic-one@5.3.1':
+    resolution: {integrity: sha512-jJ64Gbz6Ta946h746y+zgSHZob1IShyQXSMaggWLtWVtFO2A7sffWSgDrPOID/+fhjO/erLjcxNM+4OW1sfeMQ==}
 
   '@hookform/resolvers@7.0.26':
     resolution: {integrity: sha512-vPU1hFNXVy3/5BVYpfSy2qyk0bbH+riBT5aDUcFBkaHpvcwjoLYkX+CGBgPEni4v1j1ARVBvquXRxHZd1twlFw==}
@@ -2636,6 +2657,9 @@ packages:
     resolution: {integrity: sha512-BS8PfmtDGnrgYdOonGZQdLZslWIeCGFP9tpan0hi1Co2Zr2NKADsvGYA8XxuG/4UWgJ6Cjtv+YJnB6MM69QGlQ==}
     engines: {node: '>= 0.4'}
 
+  date-fns@4.4.0:
+    resolution: {integrity: sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==}
+
   debug@3.2.7:
     resolution: {integrity: sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==}
     peerDependencies:
@@ -3959,6 +3983,16 @@ packages:
     resolution: {integrity: sha512-h36JMxKRqrAxVD8201FrCpyeNuUY9Y5zZwujr20fFO77tpUtGa6EZzfKw/3WaiBX95fq7+MpsuMLNdSnORAwSA==}
     engines: {node: '>=14.18.0'}
 
+  react-day-picker@10.0.3:
+    resolution: {integrity: sha512-FIKiz+fa1xZfxaPV16vTuVwFMjGh+XCNcRNVht7wIyXjHUc+9ITlWAB5AqfuTMbAo0RKsl/9Vp0coWPJjVxBAA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@types/react': '>=16.8.0'
+      react: '>=16.8.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
@@ -4613,7 +4647,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
-  '@base-ui/react@1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@base-ui/react@1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@babel/runtime': 8.1.8
       '@base-ui/utils': 0.6.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4623,7 +4657,9 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       use-sync-external-store: 1.7.0(react@19.3.1)
     optionalDependencies:
+      '@date-fns/tz': 1.5.0
       '@types/react': 19.3.4
+      date-fns: 4.4.0
 
   '@base-ui/utils@0.6.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -4833,6 +4869,8 @@ snapshots:
       conventional-commits-parser: 7.1.6
 
   '@conventional-changelog/template@1.4.2': {}
+
+  '@date-fns/tz@1.5.0': {}
 
   '@drizzle-team/brocli@0.10.2': {}
 
@@ -5140,6 +5178,10 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/onest@5.3.2': {}
+
+  '@fontsource/dela-gothic-one@5.3.1': {}
 
   '@hookform/resolvers@7.0.26(@standard-schema/spec@1.1.0)(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
     dependencies:
@@ -6353,6 +6395,8 @@ snapshots:
       es-errors: 1.3.0
       is-data-view: 1.0.3
 
+  date-fns@4.4.0: {}
+
   debug@3.2.7:
     dependencies:
       ms: 2.1.3
@@ -6704,14 +6748,14 @@ snapshots:
       - '@typescript-eslint/utils'
       - supports-color
 
-  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0)):
+  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@4.4.6)(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       debug: 3.2.7
     optionalDependencies:
       '@typescript-eslint/parser': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
+      eslint-import-resolver-typescript: 4.4.6(@typescript-eslint/utils@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -6758,7 +6802,7 @@ snapshots:
       doctrine: 2.1.0
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
+      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@4.4.6)(eslint@10.17.0(jiti@2.7.0))
       hasown: 2.0.4
       is-core-module: 2.19.0
       is-glob: 4.0.3
@@ -7764,6 +7808,14 @@ snapshots:
   quick-format-unescaped@4.0.4: {}
 
   radash@12.1.1: {}
+
+  react-day-picker@10.0.3(@types/react@19.3.4)(react@19.3.1):
+    dependencies:
+      '@date-fns/tz': 1.5.0
+      date-fns: 4.4.0
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.4
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:

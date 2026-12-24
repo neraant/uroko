@@ -1,6 +1,7 @@
 "use client";
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+import { useLabels } from "@workspace/design-system/components/layout/labels-provider";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { cn } from "@workspace/design-system/lib/utils";
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react";
@@ -20,7 +21,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-xs outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className,
       )}
       {...props}
@@ -33,12 +34,12 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-lg border border-border bg-popover text-xs text-popover-foreground shadow-sm will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl border-(length:--stroke) border-border bg-popover text-sm text-popover-foreground shadow-popup focus-ring will-change-transform outline-none select-none",
         "[&_[data-slot=toast-icon]]:text-muted-foreground",
-        "data-[type=success]:border-primary/30 data-[type=success]:[&_[data-slot=toast-icon]]:text-primary",
-        "data-[type=info]:border-accent-foreground/25 data-[type=info]:[&_[data-slot=toast-icon]]:text-accent-foreground",
-        "data-[type=warning]:border-[color-mix(in_oklch,var(--chart-4),var(--foreground)_35%)] data-[type=warning]:[&_[data-slot=toast-icon]]:text-[color-mix(in_oklch,var(--chart-4),var(--foreground)_40%)]",
-        "data-[type=error]:border-destructive/30 data-[type=error]:[&_[data-slot=toast-icon]]:text-destructive",
+        "data-[type=success]:border-mint data-[type=success]:[&_[data-slot=toast-icon]]:text-mint-text",
+        "data-[type=info]:border-sky data-[type=info]:[&_[data-slot=toast-icon]]:text-sky-text",
+        "data-[type=warning]:border-sun data-[type=warning]:[&_[data-slot=toast-icon]]:text-sun-text",
+        "data-[type=error]:border-destructive data-[type=error]:[&_[data-slot=toast-icon]]:text-destructive",
         "[--gap:0.5rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.5rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
@@ -65,7 +66,7 @@ function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-center gap-2 overflow-hidden px-2.5 py-1.5 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
+        "flex h-full items-center gap-3 overflow-hidden px-4 py-3 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100",
         className,
       )}
       {...props}
@@ -77,7 +78,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn("text-xs leading-4 font-medium", className)}
+      className={cn("text-sm leading-5 font-semibold", className)}
       {...props}
     />
   );
@@ -87,7 +88,7 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-xs leading-4 text-muted-foreground", className)}
+      className={cn("text-sm leading-5 text-muted-foreground", className)}
       {...props}
     />
   );
@@ -109,10 +110,12 @@ function ToastClose({
   render = <Button variant="ghost" size="icon-xs" />,
   ...props
 }: ToastPrimitive.Close.Props) {
+  const { labels } = useLabels();
+
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label="Close toast"
+      aria-label={labels.closeToast}
       render={render}
       className={cn(
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-1 after:content-[''] hover:text-foreground",
@@ -145,7 +148,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
   return (
     <span
       data-slot="toast-icon"
-      className="flex size-3.5 shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:size-3.5"
+      className="flex size-5 shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:size-5"
     >
       <Icon aria-hidden="true" className={type === "loading" ? "animate-spin" : undefined} />
     </span>

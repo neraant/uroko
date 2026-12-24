@@ -13,7 +13,7 @@ export function PageContainer({ title, description, actions, children }: PagePro
   return (
     <Column gap="xl">
       <Row justify="between">
-        <Column gap="none" minWidth="0" className="flex-1">
+        <Column gap="xs" minWidth="0" className="flex-1">
           <Typography as="h1" variant="heading-md">
             {title}
           </Typography>

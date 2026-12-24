@@ -11,7 +11,7 @@ export function Card({ className, padding = "md", gap = "sm", ...props }: Compon
       padding={padding}
       gap={gap}
       className={cn(
-        "overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-xs",
+        "overflow-hidden rounded-2xl border-(length:--stroke) border-border bg-card text-card-foreground",
         className,
       )}
       {...props}

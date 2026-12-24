@@ -3,12 +3,17 @@ import { cn } from "@workspace/design-system/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 
 const avatarVariants = cva(
-  "inline-flex size-8 shrink-0 items-center justify-center overflow-hidden align-middle text-xs font-medium select-none",
+  "inline-flex size-8 shrink-0 items-center justify-center overflow-hidden align-middle text-xs font-semibold select-none",
   {
     variants: {
       variant: {
         default: "rounded-full bg-muted text-muted-foreground",
-        brand: "rounded-lg bg-sidebar-primary text-sidebar-primary-foreground",
+        coral: "rounded-full bg-coral text-ink",
+        sun: "rounded-full bg-sun text-ink",
+        mint: "rounded-full bg-mint text-ink",
+        sky: "rounded-full bg-sky text-ink",
+        pink: "rounded-full bg-pink text-ink",
+        brand: "rounded-lg bg-illustration-water text-foreground",
       },
     },
     defaultVariants: {
