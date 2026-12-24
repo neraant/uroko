@@ -15,7 +15,7 @@ Stack: Next.js 16, oRPC, zod, Better Auth, Drizzle, Postgres, Playwright, Turbor
 You need Node 22.22+, pnpm 10 and Docker.
 
 ```bash
-pnpm bootstrap # dependencies, .env.local, Postgres on port 54329, migrations, seeds
+pnpm bootstrap # dependencies, .env.local, Postgres and LiveKit in Docker, migrations, seeds
 pnpm --filter @workspace/web exec playwright install chromium
 pnpm dev # http://localhost:3000
 ```
@@ -28,6 +28,8 @@ pnpm dev # http://localhost:3000
 | `tutor@example.com`, `tutor2@example.com`      | tutors                          |
 | `student@example.com`                          | student of both tutors          |
 | `student2@example.com`, `student3@example.com` | students of `tutor@example.com` |
+
+Postgres listens on port 54329, LiveKit on 7880, 7881 and 7882 (UDP), all on `127.0.0.1` only.
 
 [AGENTS.md](AGENTS.md#commands) lists the other commands. [docs/plan](docs/plan/README.md) explains how to work without Docker.
 
@@ -61,6 +63,24 @@ The app checks them at start: it lists the variables that are missing or wrong a
 Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
 
 The live adapters are being added one by one. Until the last one is merged, `live` starts but answers requests with an error that names the missing adapter.
+
+### Files in Cloudflare R2
+
+1. Create a bucket for each environment. Leave public access off and do not choose a jurisdiction: those buckets have another address.
+2. Create an API token with the "Object Read & Write" permission for this bucket only. It gives the access key ID and the secret.
+3. In the bucket's settings add this CORS policy with the address of the app from `BETTER_AUTH_URL`, without a slash at the end. Browsers upload and read files directly, and without the policy uploads fail.
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://uroko.example.com"],
+    "AllowedMethods": ["GET", "PUT"],
+    "AllowedHeaders": ["content-type", "range"],
+    "ExposeHeaders": ["accept-ranges", "content-length", "content-range", "etag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
 
 The tests do not read `.env.local`. Set these in the shell, for example `PLAYWRIGHT_CHROMIUM_PATH=/path/to/chromium pnpm e2e`:
 
@@ -96,6 +116,16 @@ Only the `staging` and `production` branches deploy; `apps/web/vercel.json` turn
 2. Create a Vercel project with the root directory `apps/web`, connect the repository and set the production branch to `production`. `staging` then deploys to the Preview environment.
 3. Create two separate Postgres databases, for example two Neon projects.
 4. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, every variable marked `with live` above and optionally `MIGRATE_ON_BUILD` twice, for Production and for Preview (branch `staging`), with different values. With a shared secret, staging could sign production cookies.
+
+### LiveKit Cloud
+
+Create a separate project for each environment at https://cloud.livekit.io. In its settings:
+
+1. Create an API key and copy the URL, the key and the secret into `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
+2. Add a webhook with the address `<BETTER_AUTH_URL>/api/livekit` and the same API key as its signing key. With another key every event is refused.
+3. Turn off automatic room creation. Otherwise someone who still has a valid token can reopen a closed call.
+
+### Release
 
 To release, merge `master` into `staging`, check it, then merge `staging` into `production`.
 

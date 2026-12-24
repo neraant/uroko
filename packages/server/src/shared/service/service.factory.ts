@@ -15,7 +15,7 @@ export function createServices(env: EnvType, logger: LoggerType) {
     email: createEmail(env),
     storage: createStorage(env),
     realtime: createRealtime(env, logger),
-    video: createVideo(env),
+    video: createVideo(env, logger),
     google: createGoogle(env),
     job: createJob(env, logger),
     analytics: createAnalytics(env, logger),

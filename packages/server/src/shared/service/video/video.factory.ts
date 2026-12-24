@@ -1,14 +1,17 @@
 import type { EnvType } from "@workspace/contract/shared/env.schema";
-import { AdapterNotReadyError } from "#src/shared/service/service.error";
+import type { LoggerType } from "#src/shared/log/app.logger";
+import { createDevVideo } from "#src/shared/service/video/video.dev.adapter";
 import { createLiveKitVideo } from "#src/shared/service/video/video.livekit.adapter";
 import type { VideoPortType } from "#src/shared/service/video/video.port";
 
-// `livekit-server --dev` always uses these keys.
-const LOCAL_LIVEKIT = { url: "ws://localhost:7880", apiKey: "devkey", apiSecret: "secret" };
-
-export function createVideo(env: EnvType): VideoPortType {
+export function createVideo(env: EnvType, logger: LoggerType): VideoPortType {
   if (env.EXTERNAL_SERVICES === "live") {
-    throw new AdapterNotReadyError("video");
+    return createLiveKitVideo({
+      url: env.LIVEKIT_URL,
+      apiKey: env.LIVEKIT_API_KEY,
+      apiSecret: env.LIVEKIT_API_SECRET,
+      logger,
+    });
   }
-  return createLiveKitVideo(LOCAL_LIVEKIT);
+  return createDevVideo(logger);
 }
