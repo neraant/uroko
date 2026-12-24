@@ -22,12 +22,12 @@ pnpm dev # http://localhost:3000
 
 `pnpm db:seed` creates these accounts, only in a local database. The password is always `password123`, and a repeated seed resets it.
 
-| Email                                         | Role                               |
-| --------------------------------------------- | ---------------------------------- |
-| `admin@example.com`                           | admin                              |
-| `tutor@example.com`, `tutor2@example.com`     | tutors                             |
-| `student@example.com`                         | student of both tutors             |
-| `student2@example.com`, `student3@example.com` | students of `tutor@example.com`   |
+| Email                                          | Role                            |
+| ---------------------------------------------- | ------------------------------- |
+| `admin@example.com`                            | admin                           |
+| `tutor@example.com`, `tutor2@example.com`      | tutors                          |
+| `student@example.com`                          | student of both tutors          |
+| `student2@example.com`, `student3@example.com` | students of `tutor@example.com` |
 
 [AGENTS.md](AGENTS.md#commands) lists the other commands. [docs/plan](docs/plan/README.md) explains how to work without Docker.
 

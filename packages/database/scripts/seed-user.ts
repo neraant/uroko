@@ -5,10 +5,7 @@ import { accountTable, userTable } from "#src/schema/auth.schema";
 
 type SeedUserType = Pick<typeof userTable.$inferInsert, "name" | "email" | "role"> & { passwordHash: string };
 
-export async function seedUser(
-  db: DbClientType,
-  { name, email, role, passwordHash }: SeedUserType,
-): Promise<string> {
+export async function seedUser(db: DbClientType, { name, email, role, passwordHash }: SeedUserType): Promise<string> {
   const [user] = await db
     .insert(userTable)
     .values({ id: randomUUID(), name, email, role, emailVerified: true })
@@ -18,9 +15,7 @@ export async function seedUser(
     throw new Error(`${email} was not saved`);
   }
 
-  await db
-    .delete(accountTable)
-    .where(and(eq(accountTable.userId, user.id), eq(accountTable.providerId, "credential")));
+  await db.delete(accountTable).where(and(eq(accountTable.userId, user.id), eq(accountTable.providerId, "credential")));
   await db.insert(accountTable).values({
     id: randomUUID(),
     accountId: user.id,
