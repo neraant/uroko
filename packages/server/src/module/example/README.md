@@ -3,18 +3,18 @@
 Three procedures and the page `/examples` that show the patterns a real feature needs. They have no product value: delete
 them once the project has its first real module.
 
-| Procedure                               | Shows                                              |
-| --------------------------------------- | -------------------------------------------------- |
-| `example.create` `POST /examples`       | Unique constraint under parallel requests          |
-| `example.rename` `PATCH /examples/{id}` | Transaction, row lock, permission by owner         |
-| `example.list` `GET /examples`          | Read without an entity, scoped to the actor, pages |
+| Procedure                               | Shows                                                  |
+| --------------------------------------- | ------------------------------------------------------ |
+| `example.create` `POST /examples`       | Unique constraint under parallel requests              |
+| `example.rename` `PATCH /examples/{id}` | Transaction, row lock, permission by owner             |
+| `example.list` `GET /examples`          | Read without an entity, scoped to the workspace, pages |
 
 ## Request flow
 
 1. `src/app/orpc.handler.ts` matches the URL to a procedure of the contract.
-2. `src/shared/orpc/orpc.middleware.ts` adds a request logger and loads the actor, or answers 401. Then oRPC validates
+2. `src/shared/orpc/orpc.middleware.ts` adds a request logger and opens the scope, or answers 401. Then oRPC validates
    the input with the contract schema.
-3. `transport/example.router.ts` calls the use case with the actor and the input.
+3. `transport/example.router.ts` calls the use case with the scope and the input.
 4. `application/create-example.use-case.ts` creates the entity and calls the port.
 5. `infrastructure/example.drizzle.repository.ts` implements the port. A unique violation becomes a domain error.
 6. `application/mapper/example.mapper.ts` turns the entity into the DTO.
@@ -42,15 +42,26 @@ UI and imports only itself, `shared/`, the design system and the contract.
 
 - **Transaction.** The use case gets `transaction` instead of a repository (`rename-example.use-case.ts`), and
   `createExampleTransaction` builds the repositories on `tx`. Load what you change with `FOR UPDATE`.
-- **Ownership.** Check `canEdit<Feature>(actor, entity)` after loading. "Does not exist" and "not yours" give the same
+- **Scope.** A use case gets `scope`: `workspace` is whose data is open, `actor` is who is signed in. They differ only for
+  an admin in someone else's workspace. Limit every query by `workspace` and record `actor` as the author.
+- **Role.** `requireWorkspaceRole(...)` after `authedMiddleware` says whose workspace fits the procedure, and
+  `adminMiddleware` lets only an admin in.
+- **Admin log.** Put `authedMiddleware` on the whole router or on `os` before picking a procedure, never after
+  `os.<procedure>`: there it runs after the validation and loses the target. It logs each call of an admin in someone else's workspace. The contract tells it what to
+  write: declare `method: "GET"` on every read, and name the main ID of the input `id`. Without `id` the first field that
+  ends with `Id` is the target.
+- **Implicit change**, such as marking as read: do it only if `isOwnWorkspace(scope)`.
+- **Ownership.** Check `canEdit<Feature>(scope, entity)` after loading. "Does not exist" and "not yours" give the same
   `NOT_FOUND`, so nobody can probe ids.
-- **List and read.** Scope the query to the actor and select DTO fields, without the entity. Order by `(createdAt, id)`,
+- **List and read.** Scope the query to the workspace and select DTO fields, without the entity. Order by `(createdAt, id)`,
   index both after the owner, give `createdAt` `precision: 3`, and use `src/shared/pagination`.
 - **Entity.** Start with a plain type, as here. Make it a class once it has rules of its own to protect.
 - **Call another module.** Module B returns `{ api, router }` from its factory, as `auth` does. The container passes
   `b.api` into the factory of A, and A's `application/port` declares the small type it needs.
 - **One transaction across modules.** B's factory accepts `DbClientType`, so A can build B on its `tx`. If two modules
   need each other, merge them or move the orchestration into one of them.
+- **Another module must change together with ours.** Publish an event of `src/shared/event` with our `tx`. The handlers of
+  other modules run in the same transaction.
 - **External services** (email, payments) are called after the commit, never inside a transaction: a rollback cannot
   unsend an email, and a slow call holds the locks.
 - **Public procedure.** Leave out `authedMiddleware` and add the path to `PUBLIC_PROCEDURES` in

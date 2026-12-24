@@ -11,7 +11,7 @@ it("runs an RPC mutation for POST only", async () => {
   const { handleRpc } = createOrpcHandlers({
     router: router as unknown as AppRouterType,
     logger: createLogger("silent"),
-    getActor: () => Promise.resolve(null),
+    openScope: () => Promise.reject(new Error("not used")),
     apiDocs: false,
     trustedOrigins: [BASE_URL],
   });

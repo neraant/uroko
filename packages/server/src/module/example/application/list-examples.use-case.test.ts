@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { exampleTable } from "@workspace/database/schema/example.schema";
+import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import { ExampleDrizzleRepository } from "#src/module/example/infrastructure/exa
 
 const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
 const admin: ActorType = { userId: "admin-1", email: "admin@example.com", name: "Admin", role: UserRole.Admin };
+const toScope = (actor: ActorType, workspace = actor): ScopeType => ({ actor, workspace });
 
 describe("ListExamplesUseCase", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -41,7 +43,7 @@ describe("ListExamplesUseCase", () => {
     const pages: string[][] = [];
     let cursor: string | undefined;
     do {
-      const { items, nextCursor } = await useCase.execute(owner, { limit, cursor });
+      const { items, nextCursor } = await useCase.execute(toScope(owner), { limit, cursor });
       pages.push(items.map(({ title }) => title));
       cursor = nextCursor ?? undefined;
     } while (cursor !== undefined && pages.length < 20);
@@ -81,9 +83,12 @@ describe("ListExamplesUseCase", () => {
     expect(pages.flat().sort()).toEqual(["Row 0", "Row 1", "Row 2"]);
   });
 
-  it("returns only the actor's own examples, even to an admin", async () => {
+  it("shows an admin the examples of the open workspace only", async () => {
     await insertExamples(owner.userId, [{ title: "Private", createdAt: "2026-01-01T00:00:00Z" }]);
 
-    expect(await useCase.execute(admin, { limit: 20 })).toEqual({ items: [], nextCursor: null });
+    const opened = await useCase.execute(toScope(admin, owner), { limit: 20 });
+
+    expect(opened.items.map(({ title }) => title)).toEqual(["Private"]);
+    expect(await useCase.execute(toScope(admin), { limit: 20 })).toEqual({ items: [], nextCursor: null });
   });
 });
