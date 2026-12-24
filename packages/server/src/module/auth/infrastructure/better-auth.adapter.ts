@@ -19,7 +19,7 @@ export type BetterAuthAdapterDepsType = {
   config: { secret: string; baseUrl: string; trustedOrigins: string[]; rateLimit: boolean };
 };
 
-const userRoleSchema = z.enum(UserRole).catch(UserRole.User);
+const userRoleSchema = z.enum(UserRole);
 
 function createBetterAuth({ db, logger, config }: BetterAuthAdapterDepsType) {
   return betterAuth({
@@ -41,7 +41,7 @@ function createBetterAuth({ db, logger, config }: BetterAuthAdapterDepsType) {
     emailAndPassword: { enabled: true },
     user: {
       additionalFields: {
-        role: { type: "string", required: true, defaultValue: UserRole.User, input: false },
+        role: { type: "string", required: true, defaultValue: UserRole.Tutor, input: false },
       },
     },
     // Otherwise Better Auth prints the original error, with query parameters, to the console.

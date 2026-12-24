@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const UserRole = { User: "user", Admin: "admin" } as const;
+export const UserRole = { Tutor: "tutor", Student: "student", Admin: "admin" } as const;
 export type UserRoleType = (typeof UserRole)[keyof typeof UserRole];
 
 export const actorSchema = z.object({
