@@ -81,7 +81,7 @@ export function createR2Storage({ endpoint, accessKeyId, secretAccessKey, bucket
       }
     },
 
-    // One by one: for DeleteObjects the SDK always sends a CRC32 checksum, and R2 has answered it with 501.
+    // The SDK always sends a CRC32 checksum with DeleteObjects, and R2 was reported to refuse it:
     // https://github.com/aws/aws-sdk-js-v3/issues/6819
     delete: async (keys) => {
       for (let start = 0; start < keys.length; start += DELETE_BATCH_SIZE) {
