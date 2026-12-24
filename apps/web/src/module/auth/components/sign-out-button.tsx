@@ -2,14 +2,16 @@
 
 import { Button } from "@workspace/design-system/components/ui/button";
 import { toast } from "@workspace/design-system/components/ui/toast";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { authTexts } from "@/module/auth/const/texts.const";
-import { toAuthErrorMessage } from "@/module/auth/utils/auth-error.message";
 import { useSessionChange } from "@/module/auth/utils/use-session-change";
 import { authClient } from "@/shared/auth/auth.client";
+import { useErrorMessage } from "@/shared/error/use-error-message";
 import { routes } from "@/shared/routes.const";
 
 export function SignOutButton() {
+  const t = useTranslations("auth.currentUser");
+  const toErrorMessage = useErrorMessage();
   const changeSession = useSessionChange();
   const [isPending, setIsPending] = useState(false);
 
@@ -19,7 +21,7 @@ export function SignOutButton() {
 
     if (error) {
       setIsPending(false);
-      toast.add({ title: toAuthErrorMessage(error), type: "error" });
+      toast.add({ title: toErrorMessage(error), type: "error" });
       return;
     }
 
@@ -28,7 +30,7 @@ export function SignOutButton() {
 
   return (
     <Button variant="outline" disabled={isPending} onClick={signOut}>
-      {authTexts.currentUser.signOut}
+      {t("signOut")}
     </Button>
   );
 }

@@ -1,0 +1,66 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { PASSWORD, waitForForm } from "./helpers";
+
+test.describe("a visitor with a Russian browser", () => {
+  test.use({ locale: "ru-RU" });
+
+  test("uses the app in Russian and switches to English without signing in again", async ({ page }, testInfo) => {
+    await page.goto("/sign-up");
+    await waitForForm(page);
+    await expect(page).toHaveTitle("Регистрация | Uroko");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+
+    await expect(page.getByRole("button", { name: "Показать пароль" })).toBeVisible();
+
+    await page.getByLabel("Имя").fill("Ада Лавлейс");
+    await page.getByLabel("Email").fill(`ada-${randomUUID()}@example.com`);
+    await page.getByLabel("Пароль", { exact: true }).fill("short");
+    await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+    await expect(page.getByLabel("Пароль", { exact: true })).toHaveAccessibleDescription("Нужно не меньше 8 символов");
+    await page.screenshot({ path: testInfo.outputPath("sign-up-ru.png"), fullPage: true });
+
+    await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("heading", { name: "Ада Лавлейс" })).toBeVisible();
+
+    // TEMPLATE-EXAMPLE: move this step to the first real feature.
+    const created = await page.request.post("/api/v1/examples", { data: { title: "Урок" } });
+    expect(created.status()).toBe(201);
+    await page.goto("/examples");
+    await waitForForm(page);
+    await expect(page.getByRole("listitem")).toContainText(
+      new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeZone: "UTC" }).format(new Date()),
+    );
+    await page.getByLabel("Название", { exact: true }).fill("Урок");
+    await page.getByRole("button", { name: "Создать" }).click();
+    await expect(page.getByLabel("Название", { exact: true })).toHaveAccessibleDescription("Такое название уже есть");
+    await page.route("**/api/rpc/example/create", (route) => route.abort());
+    await page.getByRole("button", { name: "Создать" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Нет связи" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("examples-ru.png"), fullPage: true });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ада Лавлейс" })).toBeVisible();
+    await expect(page).toHaveTitle("Home | Uroko");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await page.screenshot({ path: testInfo.outputPath("home-en.png"), fullPage: true });
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  });
+});
+
+test("switching the language on sign-in keeps what was typed", async ({ page }) => {
+  await page.goto("/sign-in");
+  await waitForForm(page);
+  await page.getByLabel("Email").fill("ada@example.com");
+
+  await page.getByRole("button", { name: "Русский" }).click();
+
+  await expect(page.getByRole("heading", { name: "Вход" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("ada@example.com");
+});

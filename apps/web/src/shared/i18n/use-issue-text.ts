@@ -1,0 +1,19 @@
+import { useTranslations } from "next-intl";
+import type { z } from "zod";
+
+export function useIssueText(): z.core.$ZodErrorMap {
+  const t = useTranslations("common.validation");
+
+  return (issue) => {
+    if (issue.code === "too_small" && issue.origin === "string") {
+      return issue.minimum === 1 ? t("required") : t("tooShort", { minimum: Number(issue.minimum) });
+    }
+    if (issue.code === "too_big" && issue.origin === "string") {
+      return t("tooLong", { maximum: Number(issue.maximum) });
+    }
+    if (issue.code === "invalid_format" && issue.format === "email") {
+      return t("email");
+    }
+    return t("invalid");
+  };
+}
