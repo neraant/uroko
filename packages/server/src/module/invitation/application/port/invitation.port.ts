@@ -1,0 +1,48 @@
+import type { InvitationType } from "#src/module/invitation/domain/invitation.entity";
+import type { AppEventType } from "#src/shared/event/app.event";
+import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
+
+export type InvitationLinkType = {
+  getUrl: (invitationId: string) => string;
+  hashToken: (token: string) => string;
+  hashTokenOf: (invitationId: string) => string;
+};
+
+export type InvitationRepositoryType = {
+  insert(invitation: InvitationType): Promise<void>;
+  findById(id: string): Promise<InvitationType | null>;
+  findByTokenHash(tokenHash: string): Promise<InvitationType | null>;
+  findLatest(studentId: string): Promise<InvitationType | null>;
+  countEmailsSince(studentId: string, since: Date): Promise<number>;
+  revokeOpen(studentId: string, now: Date): Promise<void>;
+  markAccepted(id: string, now: Date): Promise<void>;
+};
+
+export type StudentCardType = {
+  id: string;
+  tutorId: string;
+  userId: string | null;
+  disconnectedAt: Date | null;
+};
+
+export type StudentPortType = {
+  findCard(id: string): Promise<StudentCardType | null>;
+  findCardForUpdate(id: string): Promise<StudentCardType | null>;
+  connect(card: { id: string; userId: string }): Promise<void>;
+  disconnect(card: { id: string; now: Date }): Promise<void>;
+};
+
+export type UserPortType = {
+  findUser(userId: string): Promise<{ name: string; email: string } | null>;
+};
+
+export type InvitationContextType = {
+  invitations: InvitationRepositoryType;
+  students: StudentPortType;
+  outbox: OutboxPortType;
+  publish: (event: AppEventType<"student.connected" | "student.disconnected">) => Promise<void>;
+};
+
+export type InvitationTransactionType = <TResult>(
+  work: (context: InvitationContextType) => Promise<TResult>,
+) => Promise<TResult>;

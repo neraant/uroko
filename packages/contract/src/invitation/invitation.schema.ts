@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { localeSchema } from "#src/shared/locale.schema";
+
+export const InvitationState = { NotInvited: "notInvited", Invited: "invited", Connected: "connected" } as const;
+
+export const NotInvitedReason = { Never: "never", Expired: "expired", Disconnected: "disconnected" } as const;
+
+export const studentIdInputSchema = z.object({ id: z.uuid() });
+export type StudentIdInputType = z.infer<typeof studentIdInputSchema>;
+
+export const inviteStudentInputSchema = z.object({
+  id: z.uuid(),
+  email: z.email().max(254).nullable(),
+  locale: localeSchema,
+});
+export type InviteStudentInputType = z.infer<typeof inviteStudentInputSchema>;
+
+export const studentAccessDtoSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal(InvitationState.NotInvited), reason: z.enum(NotInvitedReason) }),
+  z.object({
+    state: z.literal(InvitationState.Invited),
+    url: z.url(),
+    email: z.string().nullable(),
+    expiresAt: z.date(),
+  }),
+  z.object({ state: z.literal(InvitationState.Connected), accountEmail: z.string() }),
+]);
+export type StudentAccessDtoType = z.infer<typeof studentAccessDtoSchema>;
+
+export const invitationTokenInputSchema = z.object({ token: z.string().min(1).max(200) });
+export type InvitationTokenInputType = z.infer<typeof invitationTokenInputSchema>;
+
+export const invitationPreviewDtoSchema = z.object({ tutorName: z.string(), email: z.string().nullable() });
+export type InvitationPreviewDtoType = z.infer<typeof invitationPreviewDtoSchema>;
