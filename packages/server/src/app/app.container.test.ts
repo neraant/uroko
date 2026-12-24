@@ -2,12 +2,15 @@ import { traverseContractProcedures } from "@orpc/server";
 import { appContract } from "@workspace/contract/app.contract";
 import { createDatabase, type DatabaseType } from "@workspace/database/client";
 import { sessionTable } from "@workspace/database/schema/auth.schema";
+import { parseEnv } from "@workspace/contract/shared/env.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "#src/app/app.container";
 import { createLogger } from "#src/shared/log/app.logger";
+import { createServices } from "#src/shared/service/service.factory";
 
 const BASE_URL = "http://localhost:3000";
+const SECRET = "test-secret-test-secret-test-secret";
 const UNREACHABLE_DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:1/postgres";
 
 const PUBLIC_PROCEDURES: string[] = [];
@@ -29,11 +32,14 @@ describe("app", () => {
   });
 
   function createTestApp(db: DatabaseType) {
+    const logger = createLogger("info", { write: (line) => void (logs += line) });
+    const env = parseEnv({ DATABASE_URL: "unused", BETTER_AUTH_SECRET: SECRET, BETTER_AUTH_URL: BASE_URL });
     return createApp({
       db,
-      logger: createLogger("info", { write: (line) => void (logs += line) }),
+      logger,
+      services: createServices(env, logger),
       auth: {
-        secret: "test-secret-test-secret-test-secret",
+        secret: SECRET,
         baseUrl: BASE_URL,
         trustedOrigins: [BASE_URL],
         rateLimit: false,

@@ -35,14 +35,32 @@ pnpm dev # http://localhost:3000
 
 `pnpm bootstrap` creates `.env.local` from [.env.example](.env.example) and generates the secret.
 
-| Variable                | Required       | Value                                                                                                       |
-| ----------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`          | yes            | Postgres URL. On Vercel, the pooled one                                                                     |
-| `BETTER_AUTH_SECRET`    | yes            | Signs sessions, at least 32 characters: `openssl rand -hex 32`                                              |
-| `BETTER_AUTH_URL`       | yes            | Public URL of the app. On Vercel a missing value falls back to the `*.vercel.app` address, so always set it |
-| `DATABASE_URL_UNPOOLED` | for deploys    | Direct URL of the same database, for migrations                                                             |
-| `MIGRATE_ON_BUILD`      | no             | `1` runs migrations before each Vercel build                                                                |
-| `AUTH_RATE_LIMIT`       | no, tests only | `off` disables the sign-in rate limit                                                                       |
+The app checks them at start: it lists the variables that are missing or wrong and exits. An empty value counts as not set. [.env.example](.env.example) says where to get each key.
+
+| Variable                                                                 | Required       | Value                                                                    |
+| ------------------------------------------------------------------------ | -------------- | ------------------------------------------------------------------------ |
+| `DATABASE_URL`                                                           | yes            | Postgres URL. On Vercel, the pooled one                                  |
+| `BETTER_AUTH_SECRET`                                                     | yes            | Signs sessions, at least 32 characters: `openssl rand -hex 32`           |
+| `BETTER_AUTH_URL`                                                        | yes            | Public URL of the app                                                    |
+| `EXTERNAL_SERVICES`                                                      | no             | `dev` or `live`, see below                                               |
+| `SUPPORT_EMAIL`                                                          | with `live`    | Address for user questions                                               |
+| `BREVO_API_KEY`, `EMAIL_FROM`                                            | with `live`    | Email                                                                    |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | with `live`    | Files                                                                    |
+| `REDIS_URL`                                                              | with `live`    | Realtime updates                                                         |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`                   | with `live`    | Video calls                                                              |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                               | with `live`    | Google sign-in, Calendar, Meet                                           |
+| `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                               | with `live`    | Background jobs                                                          |
+| `POSTHOG_KEY`, `POSTHOG_HOST`                                            | with `live`    | Analytics                                                                |
+| `DATABASE_URL_UNPOOLED`                                                  | for deploys    | Direct URL of the same database, for migrations                          |
+| `MIGRATE_ON_BUILD`                                                       | no             | `1` runs migrations before each Vercel build                             |
+| `DEV_DATA_DIR`                                                           | no             | Where `dev` services keep files, relative to `apps/web`. Default `.data` |
+| `AUTH_RATE_LIMIT`                                                        | no, tests only | `off` disables the sign-in rate limit. Refused with `live`               |
+
+`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. In production `dev` is refused on Vercel and anywhere `BETTER_AUTH_URL` is not on localhost.
+
+Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
+
+The live adapters are being added one by one. Until the last one is merged, `live` starts but answers requests with an error that names the missing adapter.
 
 The tests do not read `.env.local`. Set these in the shell, for example `PLAYWRIGHT_CHROMIUM_PATH=/path/to/chromium pnpm e2e`:
 
@@ -77,7 +95,7 @@ Only the `staging` and `production` branches deploy; `apps/web/vercel.json` turn
 1. Create both branches from `master` and protect them on GitHub.
 2. Create a Vercel project with the root directory `apps/web`, connect the repository and set the production branch to `production`. `staging` then deploys to the Preview environment.
 3. Create two separate Postgres databases, for example two Neon projects.
-4. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and optionally `MIGRATE_ON_BUILD` twice, for Production and for Preview (branch `staging`), with different values. With a shared secret, staging could sign production cookies.
+4. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, every variable marked `with live` above and optionally `MIGRATE_ON_BUILD` twice, for Production and for Preview (branch `staging`), with different values. With a shared secret, staging could sign production cookies.
 
 To release, merge `master` into `staging`, check it, then merge `staging` into `production`.
 

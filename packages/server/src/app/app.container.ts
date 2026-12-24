@@ -4,15 +4,17 @@ import { type AuthConfigType, createAuthModule } from "#src/module/auth/auth.api
 import { createExampleModule } from "#src/module/example/example.api"; // TEMPLATE-EXAMPLE
 import { readEnv } from "#src/shared/env";
 import { createLogger, type LoggerType } from "#src/shared/log/app.logger";
+import { createServices, type ServicesType } from "#src/shared/service/service.factory";
 
 type AppConfigType = {
   db: DatabaseType;
   logger: LoggerType;
+  services: ServicesType;
   auth: AuthConfigType;
   apiDocs: boolean;
 };
 
-export function createApp({ db, logger, auth: authConfig, apiDocs }: AppConfigType) {
+export function createApp({ db, logger, services, auth: authConfig, apiDocs }: AppConfigType) {
   const auth = createAuthModule({ db, logger, config: authConfig });
   const example = createExampleModule(db); // TEMPLATE-EXAMPLE
 
@@ -29,7 +31,7 @@ export function createApp({ db, logger, auth: authConfig, apiDocs }: AppConfigTy
     apiDocs,
   });
 
-  return { auth: auth.api, ...handlers };
+  return { auth: auth.api, services, ...handlers };
 }
 
 declare global {
@@ -41,11 +43,13 @@ let app: ReturnType<typeof createApp> | undefined;
 function createAppFromEnv() {
   const env = readEnv();
   const logger = createLogger();
+  const services = createServices(env, logger);
   globalThis.__database ??= createDatabase(env.DATABASE_URL, (err) => logger.warn({ err }, "idle connection lost")).db;
 
   return createApp({
     db: globalThis.__database,
     logger,
+    services,
     auth: {
       secret: env.BETTER_AUTH_SECRET,
       baseUrl: env.BETTER_AUTH_URL,
