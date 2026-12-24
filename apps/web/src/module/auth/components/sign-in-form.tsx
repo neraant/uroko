@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { type SignInFormType, signInSchema } from "@/module/auth/schema/sign-in.schema";
-import { useSessionChange } from "@/module/auth/utils/use-session-change";
+import { useSessionChange } from "@/shared/auth/use-session-change";
 import { authClient } from "@/shared/auth/auth.client";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { useIssueText } from "@/shared/i18n/use-issue-text";

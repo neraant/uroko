@@ -35,6 +35,10 @@ const nextConfig: NextConfig = {
     { source: "/:path*", headers: securityHeaders },
     { source: exceptRoutesWithOwnFrameHeaders, headers: frameHeaders },
   ],
+  redirects: () => [
+    { source: "/students/:id", destination: "/students/:id/lessons", permanent: false },
+    { source: "/settings", destination: "/settings/profile", permanent: false },
+  ],
   agentRules: false,
   experimental: { agentUpgrade: false },
   turbopack: {

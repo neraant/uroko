@@ -5,7 +5,7 @@ import { runMigrations } from "#src/migrate";
 
 const DEFAULT_SERVER_URL = "postgres://postgres:postgres@localhost:54329/postgres";
 
-function getTestDatabaseUrl(name: string): string {
+export function getTestDatabaseUrl(name: string): string {
   const url = new URL(process.env.TEST_DATABASE_URL ?? DEFAULT_SERVER_URL);
   url.pathname = `/${name}`;
   return url.toString();
