@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "staging": true,
+      "production": true
+    }
+  },
+  "buildCommand": "pnpm --filter @workspace/database db:migrate:build && pnpm build"
+}

@@ -1,0 +1,26 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+catalog:
+  "@orpc/client": 1.17.4
+  "@orpc/contract": 1.17.4
+  "@orpc/server": 1.17.4
+  "@types/node": 22.19.3
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  better-auth: 1.7.31
+  drizzle-orm: 0.45.4
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-hook-form: 7.94.0
+  tsx: 4.23.16
+  typescript: 5.9.3
+  vitest: 5.1.2
+  zod: 4.6.7
+
+onlyBuiltDependencies:
+  - esbuild
+  - lefthook
+  - sharp
+  - unrs-resolver

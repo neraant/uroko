@@ -1,0 +1,61 @@
+import { createDatabase, type DatabaseType } from "@workspace/database/client";
+import { type AppRouterType, createOrpcHandlers } from "#src/app/orpc.handler";
+import { type AuthConfigType, createAuthModule } from "#src/module/auth/auth.api";
+import { createExampleModule } from "#src/module/example/example.api"; // TEMPLATE-EXAMPLE
+import { readEnv } from "#src/shared/env";
+import { createLogger, type LoggerType } from "#src/shared/log/app.logger";
+
+type AppConfigType = {
+  db: DatabaseType;
+  logger: LoggerType;
+  auth: AuthConfigType;
+  apiDocs: boolean;
+};
+
+export function createApp({ db, logger, auth: authConfig, apiDocs }: AppConfigType) {
+  const auth = createAuthModule({ db, logger, config: authConfig });
+  const example = createExampleModule(db); // TEMPLATE-EXAMPLE
+
+  const router = {
+    auth: auth.router,
+    example: example.router, // TEMPLATE-EXAMPLE
+  } satisfies AppRouterType;
+
+  const handlers = createOrpcHandlers({
+    router,
+    logger,
+    trustedOrigins: authConfig.trustedOrigins,
+    getActor: (headers) => auth.api.getActor(headers),
+    apiDocs,
+  });
+
+  return { auth: auth.api, ...handlers };
+}
+
+declare global {
+  var __database: DatabaseType | undefined;
+}
+
+let app: ReturnType<typeof createApp> | undefined;
+
+function createAppFromEnv() {
+  const env = readEnv();
+  const logger = createLogger();
+  globalThis.__database ??= createDatabase(env.DATABASE_URL, (err) => logger.warn({ err }, "idle connection lost")).db;
+
+  return createApp({
+    db: globalThis.__database,
+    logger,
+    auth: {
+      secret: env.BETTER_AUTH_SECRET,
+      baseUrl: env.BETTER_AUTH_URL,
+      trustedOrigins: env.trustedOrigins,
+      rateLimit: env.AUTH_RATE_LIMIT,
+    },
+    apiDocs: env.NODE_ENV !== "production",
+  });
+}
+
+export function getApp() {
+  return (app ??= createAppFromEnv());
+}
