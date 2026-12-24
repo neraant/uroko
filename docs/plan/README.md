@@ -1,78 +1,84 @@
-# План разработки Uroko
+# Uroko development plan
 
-- [SPEC.md](../../SPEC.md): критерии приёмки с номерами.
-- [architecture.md](architecture.md): модули, данные, доступ, внешние сервисы. Прочитать перед любой задачей.
-- [decisions.md](decisions.md): что решено и почему.
-- [tasks/](tasks): по файлу на задачу.
+- [SPEC.md](../../SPEC.md): numbered acceptance criteria.
+- [architecture.md](architecture.md): modules, data, access, external services. Read it before any task.
+- [decisions.md](decisions.md): what was decided and why.
+- [tasks/](tasks): one file per task.
 
-## Как пользоваться
+## How to use it
 
 ```bash
 node scripts/plan.mjs
 ```
 
-Команда печатает волны задач, помечает `→` готовые к запуску и проверяет план: у каждого критерия есть задача, которая его строит, и задача, которая его проверяет; номера существуют; зависимости не образуют цикл. При ошибке она завершается с кодом 1.
+The command prints the waves of tasks, marks with `→` the ones ready to start, and checks the plan: every criterion has a task that builds it and a task that verifies it, the numbers exist, the dependencies have no cycle. On an error it exits with code 1.
 
-В заголовке задачи:
+The header of a task:
 
-| Поле       | Значение                                                           |
-| ---------- | ------------------------------------------------------------------ |
-| `status`   | `todo` или `done`                                                  |
-| `pr`       | номер PR, обязателен для `done`                                    |
-| `depends`  | задачи, которые должны быть в `master` до начала                   |
-| `locks`    | что задача занимает. Две задачи с общим замком не идут параллельно |
-| `criteria` | какие критерии она закрывает, целиком или частично                 |
+| Field      | Meaning                                                                    |
+| ---------- | -------------------------------------------------------------------------- |
+| `status`   | `todo` or `done`                                                           |
+| `pr`       | the PR number, required for `done`                                         |
+| `depends`  | tasks that must be in `master` before the start                            |
+| `locks`    | what the task occupies. Two tasks that share a lock do not run in parallel |
+| `criteria` | the criteria it covers, in full or in part                                 |
 
-Раздел «Области» перечисляет файлы. Замок с именем модуля означает его папки во всех пакетах, `db` означает схему и миграции, `server-app` означает `packages/server/src/app` и общий контракт, `web-shell` означает навигацию и общие макеты.
+The "Areas" section lists files. A lock named after a module means its folders in all packages, `db` means the schema and migrations, `server-app` means `packages/server/src/app` and the combined contract, `web-shell` means the navigation and shared layouts.
 
-**Прогресс** отмечается только в файле своей задачи: последним коммитом PR поставить `status: done` и номер PR. Общего списка с галочками нет, поэтому параллельные PR не конфликтуют.
+**Progress** is marked only in the task's own file: the last commit of the PR sets `status: done` and the PR number. There is no common checklist, so parallel PRs do not conflict.
 
-## Этапы
+## Stages
 
-| Этап              | Задачи                                  | Что получится                                         |
-| ----------------- | --------------------------------------- | ----------------------------------------------------- |
-| 0. Основа         | F01–F17                                 | База, схема БД, контракты, каркас, адаптеры сервисов  |
-| 1. Доступ и люди  | A01–A04, S01–S02, N01, N03, P01–P06     | Аккаунты, файлы, уведомления, ученики, группы         |
-| 2. Расписание     | L01–L07                                 | Календарь, уроки, серии, переносы, посещаемость       |
-| 3. Общение        | H01–H03, B01–B06, C01–C08               | Чаты, доска, звонки, запись                           |
-| 4. Учёба и деньги | W01–W04, M01–M04, G01–G03, D01–D02, N02 | Домашка, оплаты, Google, дашборды, напоминания        |
-| 5. Сервис         | X01–X04, Z01–Z03, U01                   | Админка, лендинг, анимации                            |
-| 6. Проверка       | V01–V08                                 | Каждый критерий проверен в приложении, README и отчёт |
+| Stage                | Tasks                                   | Result                                                        |
+| -------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| 0. Foundation        | F01–F17                                 | Base, database schema, contracts, app shell, service adapters |
+| 1. Access and people | A01–A04, S01–S02, N01, N03, P01–P06     | Accounts, files, notifications, students, groups              |
+| 2. Schedule          | L01–L07                                 | Calendar, lessons, series, moves, attendance                  |
+| 3. Communication     | H01–H03, B01–B06, C01–C09               | Chats, board, calls, recording                                |
+| 4. Study and money   | W01–W04, M01–M04, G01–G03, D01–D02, N02 | Homework, payments, Google, dashboards, reminders             |
+| 5. Service           | X01–X04, Z01–Z03, U01                   | Admin area, landing page, animations                          |
+| 6. Verification      | V01–V08                                 | Every criterion checked in the app, README and report         |
 
-Этапы 1–5 пересекаются по времени, порядок задают зависимости. Самая длинная цепочка идёт через уроки, доску и рабочее место звонка, поэтому задачи L, B и C запускать первыми, когда есть выбор.
+Stages 1–5 overlap in time, the dependencies set the order. The longest chain goes through lessons, the board and the call workspace, so start L, B and C tasks first when there is a choice.
 
-## Процесс одной задачи
+## Process for one task
 
-1. Ветка от свежего `master`. Прочитать `AGENTS.md`, `architecture.md` и файл задачи.
-2. Реализация по `AGENTS.md`: сначала тест правила, затем слои, затем e2e основного сценария.
-3. `pnpm check`, `pnpm e2e`, скриншоты, навык `no-comments`.
-4. PR в `master` по шаблону репозитория, с номерами критериев и доказательствами.
-5. Ревью отдельным агентом, который не писал этот код (`correctness-review` и `security-review`).
-6. Исправить серьёзные замечания, дождаться зелёного CI, смержить, проверить `master`.
+1. A branch from fresh `master`. Read `AGENTS.md`, `architecture.md` and the task file.
+2. Implementation by `AGENTS.md`: first a test of the rule, then the layers, then e2e of the main flow.
+3. `pnpm check`, `pnpm e2e`, screenshots, the `no-comments` skill.
+4. A PR into `master` by the repository template, with criteria numbers and evidence.
+5. Review by a separate agent that did not write the code (`correctness-review` and `security-review`).
+6. Fix serious findings, wait for green CI, merge, check `master`.
 
-До F01 в репозитории нет ни кода, ни CI. PR с этим планом проверяется ревью и `scripts/plan.mjs`. CI из двух задач (`check` и `e2e`) приходит вместе с базой.
+Before F01 the repository has no code and no CI. CI with two jobs (`check` and `e2e`) comes with the base.
 
-### Кроме критериев, готовая задача
+### Repository and GitHub text
 
-- работает на EN и RU, на телефоне и с клавиатуры;
-- показывает загрузку, пустой список и ошибку;
-- проверяет права на сервере, и есть тест «чужой пользователь»;
-- отдаёт админу те же данные через рабочую область;
-- не пишет личные данные в лог и аналитику.
+- Everything is in English: code, docs, commits, branches, PRs and reviews. The only Russian is the app's own `ru` locale and tests of it.
+- Branch names have no `claude/` prefix, for example `feat/f02-service-ports`.
+- PR descriptions have no "Requested by" line and no "Generated with Claude Code" line.
 
-### Параллельные PR
+### Besides the criteria, a finished task
 
-- **Миграции** делают только задачи с замком `db`. Если таблицу всё же нужно поменять в другой задаче, сначала сказать об этом координатору: миграции мержатся строго по одной. При конфликте удалить свою миграцию, забрать `master` и создать её заново.
-- **`pnpm-lock.yaml`** при конфликте взять из `master` и выполнить `pnpm install`.
-- **Общие файлы** (`app.container.ts`, `app.contract.ts`, навигация) готовит основа, раздел «Сборка модулей» в `architecture.md`. Фиче их менять не нужно.
-- **Конфиги** ESLint, TypeScript, knip, turbo и CI запрещено менять в `AGENTS.md`. План составлен так, чтобы это не понадобилось.
-- **Время CI.** У каждой задачи CI предел 15 минут. На фичу один основной сценарий e2e и одна важная ошибка, остальное в серверных тестах. Если e2e подойдёт к 12 минутам, сообщить Антону: разбить их на части может только он, потому что это правка CI.
+- works in EN and RU, on a phone and with a keyboard;
+- shows loading, an empty list and an error;
+- checks rights on the server and has a "someone else's user" test;
+- gives an admin the same data through the workspace;
+- writes no personal data to logs and analytics.
 
-## Среда исполнителя
+### Parallel PRs
 
-В облачном контейнере Docker Hub закрыт, поэтому `pnpm db:start` не скачает образы. Проверено 24.12.2026: база factory-starter проходит `pnpm check` и `pnpm e2e` с заменами ниже.
+- **Migrations** are made only by tasks with the `db` lock. If another task has to change a table after all, tell the coordinator first: migrations are merged strictly one at a time. On a conflict delete your migration, take `master` and generate it again.
+- **`pnpm-lock.yaml`**: on a conflict take it from `master` and run `pnpm install`.
+- **Shared files** (`app.container.ts`, `app.contract.ts`, navigation) are prepared by the foundation, see [Module assembly](architecture.md#module-assembly). A feature does not need to change them.
+- **Configs** of ESLint, TypeScript, knip, turbo and CI must not be changed, by `AGENTS.md`. The plan is made so that it is not needed.
+- **CI time.** Each CI job has a limit of 15 minutes. One main e2e flow and one important error per feature, the rest goes into server tests. If e2e gets close to 12 minutes, tell Anton: only Anton can split it, because that is a CI change.
 
-**Postgres.** Локальная версия 16 на том же порту:
+## Executor environment
+
+Docker Hub is closed in the cloud container, so `pnpm db:start` cannot pull images. Checked on 2026-12-24: the factory-starter base passes `pnpm check` and `pnpm e2e` with the replacements below.
+
+**Postgres.** Local version 16 on the same port:
 
 ```bash
 PG=/usr/lib/postgresql/16/bin
@@ -83,13 +89,13 @@ su postgres -c "$PG/pg_ctl -w -D /var/tmp/pg/data -o '-p 54329 -k /var/tmp/pg' -
 PGPASSWORD=postgres createdb -h localhost -p 54329 -U postgres app
 ```
 
-**Playwright.** Версия браузера в контейнере другая, поэтому путь задаётся явно (поддержку добавляет F01):
+**Playwright.** The container has a different browser version, so the path is set explicitly (F01 adds support):
 
 ```bash
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm e2e --trace off
 ```
 
-**LiveKit** (для задач F14 и C). Сервер собирается из исходников с прокси модулей Go примерно за полторы минуты:
+**LiveKit** (for F14 and the C tasks). The server is built from sources from the Go module proxy in about a minute and a half:
 
 ```bash
 mkdir -p /var/tmp/livekit && cd /var/tmp/livekit
@@ -98,4 +104,4 @@ cd github.com/livekit/livekit-server@v1.14.1 && go build -o /var/tmp/livekit/liv
 /var/tmp/livekit/livekit-server --dev --bind 127.0.0.1 --node-ip 127.0.0.1
 ```
 
-**Redis.** В контейнере есть `redis-server`: им проверяется настоящий адаптер из F13.
+**Redis.** The container has `redis-server`: use it to check the live adapter from F13.
