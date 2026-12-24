@@ -22,14 +22,15 @@ Copy the pattern of `packages/server/src/module/example`; its `README.md` explai
 
 ## Pages
 
-Copy `apps/web/src/app/(app)/examples`.
+Copy `apps/web/src/app/(main)/(app)/examples`.
 
 - Every `page.tsx` is `"use client"`. Only a public landing page may be a server component.
 - Data comes from `useSuspenseQuery` or `useSuspenseInfiniteQuery`, in a component under `<Suspense>`. Not `useQuery` with `isPending`, and no data in page props.
 - Such a component calls `use(browser())` first: it needs the session cookie, so it renders only in the browser, and the server sends the skeleton.
 - The skeleton lives in the file of its component, below it: `function InvoiceListSkeleton()`, then `InvoiceList.Skeleton = InvoiceListSkeleton`. The page passes `<InvoiceList.Skeleton />` as the `fallback`.
-- `metadata` lives in the segment's `layout.tsx`, which stays on the server.
-- Pages for signed-in users go in `src/app/(app)`: its layout checks the session.
+- `metadata` lives in the segment's `layout.tsx`, which stays on the server: `return pageTitle(t("title"))`.
+- A section for one role calls `requireRole` in its `layout.tsx`. Menu items are in `src/shared/navigation`.
+- Pages for signed-in users go in `src/app/(main)/(app)`: its layout checks the session.
 - Navigate with `useRouter` or `Link`, not `window.location`. After sign-in or sign-out call `useSessionChange()`.
 
 ## Texts and formats

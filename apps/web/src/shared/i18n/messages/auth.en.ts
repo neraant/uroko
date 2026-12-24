@@ -13,14 +13,16 @@ export const authEn = {
     hasAccount: "Already have an account?",
     signInLink: "Sign in",
   },
+  forgotPassword: {
+    title: "Forgot your password?",
+  },
+  resetPassword: {
+    title: "New password",
+  },
   fields: {
     name: "Name",
     email: "Email",
     password: "Password",
-  },
-  currentUser: {
-    signedInAs: "Signed in as",
-    signOut: "Sign out",
   },
   errors: {
     INVALID_EMAIL_OR_PASSWORD: "Wrong email or password.",

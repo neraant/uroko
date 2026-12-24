@@ -4,7 +4,7 @@ import { ORPCError } from "@orpc/client";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type PropsWithChildren, useState } from "react";
-import { PUBLIC_PATHS, routes } from "@/shared/routes.const";
+import { isPublicPath, routes } from "@/shared/routes.const";
 
 const MAX_RETRIES = 2;
 const STALE_TIME_MS = 30_000;
@@ -18,7 +18,7 @@ export function QueryProvider({ children }: PropsWithChildren) {
 
 function createQueryClient(goToSignIn: () => void): QueryClient {
   function onError(error: Error) {
-    if (isExpiredSession(error) && !PUBLIC_PATHS.includes(window.location.pathname)) {
+    if (isExpiredSession(error) && !isPublicPath(window.location.pathname)) {
       goToSignIn();
     }
   }
