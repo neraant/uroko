@@ -23,6 +23,7 @@
     "@workspace/database": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "inngest": "4.28.1",
     "livekit-server-sdk": "2.21.0",
     "pino": "10.4.0",
     "posthog-node": "6.13.5",
