@@ -5,13 +5,14 @@ import type { ElementType, PropsWithChildren } from "react";
 const typographyVariants = cva("", {
   variants: {
     variant: {
-      "heading-lg": "text-3xl font-bold tracking-tight",
-      "heading-md": "text-2xl font-semibold tracking-tight",
-      "heading-sm": "text-xl font-semibold",
+      "heading-xl": "font-display text-4xl leading-tight text-balance sm:text-5xl",
+      "heading-lg": "font-display text-3xl leading-tight text-balance",
+      "heading-md": "font-display text-2xl leading-tight text-balance",
+      "heading-sm": "font-display text-lg leading-snug text-balance",
       "text-lg": "text-lg font-normal",
       "text-md": "text-base font-normal",
       "text-sm": "text-sm font-normal",
-      label: "text-sm font-medium",
+      label: "text-sm font-semibold",
     },
     color: {
       default: "text-foreground",
@@ -34,6 +35,7 @@ const typographyVariants = cva("", {
 type TypographyVariantType = NonNullable<VariantProps<typeof typographyVariants>["variant"]>;
 
 const DEFAULT_TAG: Record<TypographyVariantType, ElementType> = {
+  "heading-xl": "h1",
   "heading-lg": "h1",
   "heading-md": "h2",
   "heading-sm": "h3",

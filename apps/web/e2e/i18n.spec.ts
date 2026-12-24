@@ -11,6 +11,8 @@ test.describe("a visitor with a Russian browser", () => {
     await expect(page).toHaveTitle("Регистрация | Uroko");
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 
+    await expect(page.getByRole("button", { name: "Показать пароль" })).toBeVisible();
+
     await page.getByLabel("Имя").fill("Ада Лавлейс");
     await page.getByLabel("Email").fill(`ada-${randomUUID()}@example.com`);
     await page.getByLabel("Пароль", { exact: true }).fill("short");

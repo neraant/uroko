@@ -1,4 +1,9 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@workspace/design-system/components/ui/avatar";
+"use client";
+
+import { useLabels } from "@workspace/design-system/components/layout/labels-provider";
+import { UserAvatar } from "@workspace/design-system/components/ui/user-avatar";
+import { getInitials } from "@workspace/design-system/lib/initials";
+import { Avatar, AvatarFallback } from "@workspace/design-system/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,8 +47,6 @@ export type SidebarUserType = {
   image?: string | null;
 };
 
-type ThemeOptionLabelsType = { light: string; dark: string; system: string };
-
 type SidebarLayoutProps = PropsWithChildren<{
   title: string;
   logo?: ReactNode;
@@ -52,62 +55,39 @@ type SidebarLayoutProps = PropsWithChildren<{
   user: SidebarUserType;
   signOutLabel: string;
   onSignOut: VoidFunction;
-  menuLabel?: string;
-  themeLabel?: string;
-  themeOptionLabels?: ThemeOptionLabelsType;
-  navigationLabel?: string;
   linkAs?: ElementType;
 }>;
 
 const THEME_OPTION = [
-  { value: "light", icon: SunIcon },
-  { value: "dark", icon: MoonIcon },
-  { value: "system", icon: MonitorIcon },
+  { value: "light", label: "themeLight", icon: SunIcon },
+  { value: "dark", label: "themeDark", icon: MoonIcon },
+  { value: "system", label: "themeSystem", icon: MonitorIcon },
 ] as const;
-
-const DEFAULT_THEME_OPTION_LABELS: ThemeOptionLabelsType = { light: "Light", dark: "Dark", system: "System" };
 
 function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function getInitials(name: string) {
-  return (
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("") || "?"
-  );
-}
-
 function SidebarAccountMenu({
   user,
-  menuLabel,
-  themeLabel,
-  themeOptionLabels,
   signOutLabel,
   onSignOut,
 }: {
   user: SidebarUserType;
-  menuLabel: string;
-  themeLabel: string;
-  themeOptionLabels: ThemeOptionLabelsType;
   signOutLabel: string;
   onSignOut: VoidFunction;
 }) {
   const { isMobile } = useSidebar();
+  const { labels } = useLabels();
   const { theme, setTheme } = useTheme();
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<SidebarMenuButton variant="ghost" tooltip={user.name} aria-label={menuLabel} />}>
-        <Avatar>
-          {user.image ? <AvatarImage src={user.image} alt={user.name} /> : null}
-          <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-        </Avatar>
+      <DropdownMenuTrigger
+        render={<SidebarMenuButton variant="ghost" tooltip={user.name} aria-label={labels.moreOptions} />}
+      >
+        <UserAvatar name={user.name} image={user.image} />
         <Typography
           as="span"
           variant="text-sm"
@@ -118,13 +98,10 @@ function SidebarAccountMenu({
           {user.name}
         </Typography>
         <EllipsisVerticalIcon className="ml-auto group-data-[collapsible=icon]:hidden" />
-        <Typography as="span" variant="text-sm" color="inherit" className="sr-only">
-          {menuLabel}
-        </Typography>
       </DropdownMenuTrigger>
       <DropdownMenuContent side={isMobile ? "bottom" : "top"} align="start">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{themeLabel}</DropdownMenuLabel>
+          <DropdownMenuLabel>{labels.theme}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={setTheme}>
             {THEME_OPTION.map((option) => {
               const Icon = option.icon;
@@ -132,7 +109,7 @@ function SidebarAccountMenu({
               return (
                 <DropdownMenuRadioItem key={option.value} value={option.value}>
                   <Icon />
-                  {themeOptionLabels[option.value]}
+                  {labels[option.label]}
                 </DropdownMenuRadioItem>
               );
             })}
@@ -157,12 +134,9 @@ export function SidebarLayout({
   linkAs,
   signOutLabel,
   onSignOut,
-  menuLabel = "More options",
-  themeLabel = "Theme",
-  themeOptionLabels = DEFAULT_THEME_OPTION_LABELS,
-  navigationLabel = "Main",
   children,
 }: SidebarLayoutProps) {
+  const { labels } = useLabels();
   const LinkComponent = linkAs ?? "a";
 
   return (
@@ -171,18 +145,24 @@ export function SidebarLayout({
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" variant="ghost" render={<div />} aria-label={title}>
+              <SidebarMenuButton
+                size="lg"
+                variant="ghost"
+                className="[&_svg]:size-7"
+                render={<div />}
+                aria-label={title}
+              >
                 <Avatar variant="brand">
                   <AvatarFallback>{logo ?? getInitials(title)}</AvatarFallback>
                 </Avatar>
-                <Typography as="span" variant="label" color="inherit" truncate>
+                <Typography as="span" variant="heading-sm" color="inherit" truncate>
                   {title}
                 </Typography>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
-        <SidebarContent role="navigation" aria-label={navigationLabel}>
+        <SidebarContent role="navigation" aria-label={labels.mainNavigation}>
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -216,14 +196,7 @@ export function SidebarLayout({
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarAccountMenu
-                user={user}
-                menuLabel={menuLabel}
-                themeLabel={themeLabel}
-                themeOptionLabels={themeOptionLabels}
-                signOutLabel={signOutLabel}
-                onSignOut={onSignOut}
-              />
+              <SidebarAccountMenu user={user} signOutLabel={signOutLabel} onSignOut={onSignOut} />
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>

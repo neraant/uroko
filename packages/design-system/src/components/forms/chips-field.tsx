@@ -1,3 +1,4 @@
+import { useLabels } from "@workspace/design-system/components/layout/labels-provider";
 import { Row } from "@workspace/design-system/components/layout/row";
 import { Button } from "@workspace/design-system/components/ui/button";
 import {
@@ -38,14 +39,17 @@ export function ChipsField<TFieldValues extends FieldValues>({
   label,
   description,
   suggestions,
-  addPlaceholder = "Add your own",
-  selectPlaceholder = "Select from list",
+  addPlaceholder,
+  selectPlaceholder,
 }: ChipsFieldProps<TFieldValues>) {
   const {
     field: { value: fieldValue, onChange, onBlur, ref },
     fieldState,
   } = useController({ control, name });
   const { descriptionId, errorId, getAriaProps } = useFieldIds(description);
+  const { labels } = useLabels();
+  const addLabel = addPlaceholder ?? labels.addYourOwn;
+  const selectLabel = selectPlaceholder ?? labels.selectFromList;
   const [draft, setDraft] = useState("");
 
   const selected: string[] = fieldValue ?? [];
@@ -69,8 +73,8 @@ export function ChipsField<TFieldValues extends FieldValues>({
       {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
       <Field data-invalid={fieldState.invalid}>
         <Select value={null} onValueChange={(value: string | null) => add(value ?? "")} disabled={options.length === 0}>
-          <SelectTrigger aria-label={selectPlaceholder} {...getAriaProps(fieldState.invalid)} className="w-full">
-            <SelectValue placeholder={options.length === 0 ? "No more options" : selectPlaceholder} />
+          <SelectTrigger aria-label={selectLabel} {...getAriaProps(fieldState.invalid)} className="w-full">
+            <SelectValue placeholder={options.length === 0 ? labels.noMoreOptions : selectLabel} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
@@ -84,9 +88,9 @@ export function ChipsField<TFieldValues extends FieldValues>({
       <Row gap="sm" wrap={false}>
         <Input
           ref={ref}
-          aria-label={addPlaceholder}
+          aria-label={addLabel}
           value={draft}
-          placeholder={addPlaceholder}
+          placeholder={addLabel}
           {...getAriaProps(fieldState.invalid)}
           onBlur={onBlur}
           onChange={(event) => setDraft(event.target.value)}
@@ -97,7 +101,7 @@ export function ChipsField<TFieldValues extends FieldValues>({
             }
           }}
         />
-        <Button variant="secondary" size="icon" aria-label="Add item" onClick={addDraft}>
+        <Button variant="secondary" size="icon" aria-label={labels.addItem} onClick={addDraft}>
           <PlusIcon />
         </Button>
       </Row>
@@ -108,7 +112,7 @@ export function ChipsField<TFieldValues extends FieldValues>({
               key={chip}
               size="sm"
               variant="secondary"
-              aria-label={`Remove ${chip}`}
+              aria-label={labels.removeItem.replace("{name}", () => chip)}
               onClick={() => onChange(selected.filter((item) => item !== chip))}
             >
               {chip}

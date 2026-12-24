@@ -12,7 +12,7 @@ function FormError({ className, children, ...props }: ComponentProps<"div">) {
       role="alert"
       data-slot="form-error"
       className={cn(
-        "flex items-start gap-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive",
+        "flex items-start gap-2 rounded-lg bg-destructive-soft px-3 py-2.5 text-sm text-destructive",
         className,
       )}
       {...props}

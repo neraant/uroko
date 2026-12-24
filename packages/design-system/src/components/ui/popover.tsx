@@ -1,3 +1,6 @@
+"use client";
+
+import { usePopupTone } from "@workspace/design-system/components/layout/calm-tone";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@workspace/design-system/lib/utils";
 import type * as React from "react";
@@ -19,6 +22,8 @@ function PopoverContent({
   ...props
 }: PopoverPrimitive.Popup.Props &
   Pick<PopoverPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
+  const tone = usePopupTone();
+
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
@@ -30,8 +35,9 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
+          {...tone}
           className={cn(
-            "z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden transition-[opacity,transform] duration-200 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+            "z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-xl border-(length:--stroke) border-border bg-popover p-3 font-sans text-sm text-popover-foreground shadow-popup outline-hidden transition-[opacity,scale] duration-200 ease-out data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
             className,
           )}
           {...props}

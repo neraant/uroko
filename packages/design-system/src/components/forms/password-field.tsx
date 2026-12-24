@@ -1,3 +1,4 @@
+import { useLabels } from "@workspace/design-system/components/layout/labels-provider";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@workspace/design-system/components/ui/field";
 import { Input } from "@workspace/design-system/components/ui/input";
@@ -25,6 +26,7 @@ export function PasswordField<TFieldValues extends FieldValues>({
   ...inputProps
 }: PasswordFieldProps<TFieldValues>) {
   const { id, descriptionId, errorId, getAriaProps } = useFieldIds(description);
+  const { labels } = useLabels();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -41,16 +43,15 @@ export function PasswordField<TFieldValues extends FieldValues>({
               id={id}
               type={visible ? "text" : "password"}
               {...getAriaProps(fieldState.invalid)}
-              className={cn("pr-8", className)}
+              className={cn("pr-10", className)}
             />
             <Button
               onClick={() => setVisible((prev) => !prev)}
-              aria-label={visible ? "Hide password" : "Show password"}
+              aria-label={visible ? labels.hidePassword : labels.showPassword}
               aria-pressed={visible}
-              tabIndex={-1}
               variant="ghost"
               size="icon"
-              className="absolute inset-y-0 right-0 h-full w-8 rounded-none bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:text-foreground active:translate-y-0 dark:hover:bg-transparent"
+              className="absolute inset-y-0 right-0 h-full w-10 bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:text-foreground active:translate-y-0"
             >
               {visible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>

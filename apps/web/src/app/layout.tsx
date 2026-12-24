@@ -1,8 +1,9 @@
+import { LabelsProvider } from "@workspace/design-system/components/layout/labels-provider";
 import { ThemeProvider } from "@workspace/design-system/components/layout/theme-provider";
 import { Toaster } from "@workspace/design-system/components/ui/toast";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import type { PropsWithChildren } from "react";
 import { QueryProvider } from "@/shared/query/query.provider";
 import "@workspace/design-system/globals.css";
@@ -16,16 +17,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Layout({ children }: PropsWithChildren) {
+  const locale = await getLocale();
+  const { common } = await getMessages();
+
   return (
-    <html lang={await getLocale()} className="antialiased" suppressHydrationWarning>
+    <html lang={locale} className="antialiased" suppressHydrationWarning>
       <body>
         <NextIntlClientProvider>
-          <ThemeProvider>
-            <QueryProvider>
-              {children}
-              <Toaster />
-            </QueryProvider>
-          </ThemeProvider>
+          <LabelsProvider locale={locale} labels={common.labels}>
+            <ThemeProvider>
+              <QueryProvider>
+                {children}
+                <Toaster />
+              </QueryProvider>
+            </ThemeProvider>
+          </LabelsProvider>
         </NextIntlClientProvider>
       </body>
     </html>
