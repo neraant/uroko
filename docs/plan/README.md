@@ -95,13 +95,16 @@ PGPASSWORD=postgres createdb -h localhost -p 54329 -U postgres app
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm e2e --trace off
 ```
 
-**LiveKit** (for F14 and the C tasks). The server is built from sources from the Go module proxy in about a minute and a half:
+**LiveKit.** The server tests need it on port 7880. The server is built from sources from the Go module proxy in about a minute and a half:
 
 ```bash
 mkdir -p /var/tmp/livekit && cd /var/tmp/livekit
 curl -sSO https://proxy.golang.org/github.com/livekit/livekit-server/@v/v1.14.1.zip && unzip -q v1.14.1.zip
 cd github.com/livekit/livekit-server@v1.14.1 && go build -o /var/tmp/livekit/livekit-server ./cmd/server
-/var/tmp/livekit/livekit-server --dev --bind 0.0.0.0 --node-ip "$(hostname -I | awk '{print $1}')"
+LIVEKIT_CONFIG='{ rtc: { udp_port: 7882 }, room: { auto_create: false }, token_revocation: { enabled: true } }' \
+  nohup /var/tmp/livekit/livekit-server --dev --bind 0.0.0.0 --node-ip "$(hostname -I | awk '{print $1}')" > /var/tmp/livekit/log 2>&1 &
 ```
+
+Outside Docker `--node-ip` must be the machine's own address: with `127.0.0.1` the browser does not connect. The dev keys are public, so run it like this only in an isolated container.
 
 **Redis.** The container has `redis-server`: use it to check the live adapter from F13.

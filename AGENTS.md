@@ -41,7 +41,7 @@ Copy `apps/web/src/app/(app)/examples`.
 
 ## Commands
 
-- `pnpm bootstrap`: first run. Creates `.env.local`, starts Postgres in Docker, migrates, seeds.
+- `pnpm bootstrap`: first run. Creates `.env.local`, starts Postgres and LiveKit in Docker, migrates, seeds.
 - `pnpm check`: format, lint, knip, typecheck, tests, missing migrations. Same as CI and pre-push. Needs `pnpm db:start`.
 - `pnpm e2e`: Playwright with its own server and database; does not touch dev.
 - `pnpm db:generate --name <name>` after a schema change, read the SQL, then `pnpm db:migrate`.
