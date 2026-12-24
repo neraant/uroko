@@ -1,74 +1,79 @@
 # Uroko
 
-Всё для репетитора в одном месте: ученики, расписание, онлайн-уроки с доской, домашка и учёт оплат. На английском и русском.
+Everything a tutor needs in one place: students, schedule, online lessons with a whiteboard, homework and payment tracking. Available in English and Russian.
 
-- [SPEC.md](SPEC.md): критерии приёмки.
-- [docs/plan](docs/plan/README.md): план разработки, архитектура, решения и прогресс.
-- [AGENTS.md](AGENTS.md): правила для агентов и всех, кто пишет код.
+- [SPEC.md](SPEC.md): acceptance criteria.
+- [docs/plan](docs/plan/README.md): development plan, architecture, decisions and progress.
+- [AGENTS.md](AGENTS.md): rules for agents and everyone who writes code here.
 
-Сейчас в репозитории основа приложения: вход по паролю и пример фичи `example`. Что уже готово, показывает `node scripts/plan.mjs`.
+The repository now holds the application base: password sign-in and a sample feature, `example`. Run `node scripts/plan.mjs` to see what is done.
 
-Технологии: Next.js 16, oRPC, zod, Better Auth, Drizzle, Postgres, Playwright, Turborepo.
+Stack: Next.js 16, oRPC, zod, Better Auth, Drizzle, Postgres, Playwright, Turborepo.
 
-## Запуск
+## Run it
 
-Нужны Node 22.13+, pnpm 10 и Docker.
+You need Node 22.13+, pnpm 10 and Docker.
 
 ```bash
-pnpm bootstrap # зависимости, .env.local, Postgres на порту 54329, миграции, тестовые данные
+pnpm bootstrap # dependencies, .env.local, Postgres on port 54329, migrations, seeds
 pnpm --filter @workspace/web exec playwright install chromium
 pnpm dev # http://localhost:3000
 ```
 
-Войти можно как `user@example.com` или `admin@example.com` с паролем `password123`. Этих пользователей создаёт `pnpm db:seed`, только в локальной базе.
+Sign in as `user@example.com` or `admin@example.com` with the password `password123`. `pnpm db:seed` creates them, only in a local database.
 
-Остальные команды описаны в [AGENTS.md](AGENTS.md#commands). Как работать без Docker, написано в разделе [«Среда исполнителя»](docs/plan/README.md#среда-исполнителя).
+[AGENTS.md](AGENTS.md#commands) lists the other commands. [docs/plan](docs/plan/README.md) explains how to work without Docker.
 
-## Переменные окружения
+## Environment variables
 
-`pnpm bootstrap` создаёт `.env.local` из [.env.example](.env.example) и сам генерирует секрет.
+`pnpm bootstrap` creates `.env.local` from [.env.example](.env.example) and generates the secret.
 
-| Переменная                 | Нужна           | Значение                                                                   |
-| -------------------------- | --------------- | -------------------------------------------------------------------------- |
-| `DATABASE_URL`             | всегда          | Адрес Postgres. На Vercel адрес с пулом соединений                         |
-| `BETTER_AUTH_SECRET`       | всегда          | Секрет для подписи сессий, не короче 32 символов: `openssl rand -hex 32`   |
-| `BETTER_AUTH_URL`          | всегда          | Публичный адрес приложения                                                 |
-| `DATABASE_URL_UNPOOLED`    | для деплоя      | Прямой адрес той же базы, для миграций                                     |
-| `MIGRATE_ON_BUILD`         | по желанию      | `1` применяет миграции перед каждой сборкой на Vercel                      |
-| `AUTH_RATE_LIMIT`          | только в тестах | `off` отключает ограничение попыток входа                                  |
-| `TEST_DATABASE_URL`        | по желанию      | Сервер Postgres для тестов, если он не на порту 54329                      |
-| `PLAYWRIGHT_CHROMIUM_PATH` | по желанию      | Путь к установленному Chromium, если Playwright не может использовать свой |
+| Variable                | Required       | Value                                                                                                       |
+| ----------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | yes            | Postgres URL. On Vercel, the pooled one                                                                     |
+| `BETTER_AUTH_SECRET`    | yes            | Signs sessions, at least 32 characters: `openssl rand -hex 32`                                              |
+| `BETTER_AUTH_URL`       | yes            | Public URL of the app. On Vercel a missing value falls back to the `*.vercel.app` address, so always set it |
+| `DATABASE_URL_UNPOOLED` | for deploys    | Direct URL of the same database, for migrations                                                             |
+| `MIGRATE_ON_BUILD`      | no             | `1` runs migrations before each Vercel build                                                                |
+| `AUTH_RATE_LIMIT`       | no, tests only | `off` disables the sign-in rate limit                                                                       |
 
-## Структура
+The tests do not read `.env.local`. Set these in the shell, for example `PLAYWRIGHT_CHROMIUM_PATH=/path/to/chromium pnpm e2e`:
+
+| Variable                   | Value                                                    |
+| -------------------------- | -------------------------------------------------------- |
+| `TEST_DATABASE_URL`        | Postgres server for tests, if it is not on port 54329    |
+| `PLAYWRIGHT_CHROMIUM_PATH` | An installed Chromium to use instead of Playwright's own |
+
+## Structure
 
 ```text
-apps/web                 приложение Next.js: маршруты, интерфейс фич, e2e
-packages/contract        схемы, контракты API и права, общие для клиента и сервера
-packages/server          бизнес-логика по модулям: domain, application, infrastructure, transport
-packages/database        схема Drizzle, миграции, клиенты базы
-packages/design-system   UI-кит
-docs/plan                план разработки
-.claude                  навыки, агенты для ревью, хук проверки, права
+apps/web                 Next.js app: routes, feature UI, e2e tests
+packages/contract        schemas, API contracts and permissions shared by client and server
+packages/server          business logic in modules: domain, application, infrastructure, transport
+packages/database        Drizzle schema, migrations, database clients
+packages/design-system   UI kit
+docs/plan                development plan
+.claude                  skills, review agents, stop hook, permissions
 ```
 
-## Проверки
+## Checks
 
-- `pnpm check`: формат, линтер, knip, типы, тесты, забытые миграции. То же самое запускают CI и git-хук перед push.
-- `pnpm e2e`: Playwright со своим сервером и своей базой.
+- `pnpm check`: format, lint, knip, types, tests, missing migrations. The pre-push hook runs it too.
+- `pnpm e2e`: Playwright with its own server and database.
 
-CI запускает обе проверки в каждом PR и в `master`.
+CI runs both on every pull request and on `master`.
 
-## Деплой
+## Deploy
 
-Деплоятся только ветки `staging` и `production`, в `apps/web/vercel.json` остальные отключены. Vercel пока не настроен. Когда придёт время:
+Only the `staging` and `production` branches deploy; `apps/web/vercel.json` turns the others off. Vercel is not set up yet. When it is time:
 
-1. Создать обе ветки от `master` и защитить их на GitHub.
-2. Создать проект Vercel с корневой папкой `apps/web`, подключить репозиторий и назначить веткой production `production`. Ветка `staging` попадёт в окружение Preview.
-3. Создать две отдельные базы Postgres, например два проекта Neon.
-4. Задать `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` и при желании `MIGRATE_ON_BUILD` отдельно для Production и для Preview (ветка `staging`). Значения должны различаться: с общим секретом staging сможет подписывать cookie для production.
+1. Create both branches from `master` and protect them on GitHub.
+2. Create a Vercel project with the root directory `apps/web`, connect the repository and set the production branch to `production`. `staging` then deploys to the Preview environment.
+3. Create two separate Postgres databases, for example two Neon projects.
+4. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and optionally `MIGRATE_ON_BUILD` twice, for Production and for Preview (branch `staging`), with different values. With a shared secret, staging could sign production cookies.
 
-Чтобы выпустить версию, смержить `master` в `staging`, проверить и смержить `staging` в `production`.
+To release, merge `master` into `staging`, check it, then merge `staging` into `production`.
 
-Без `MIGRATE_ON_BUILD` перед деплоем нужно выполнить `pnpm db:migrate` с переменными нужного окружения. Команда напечатает, какую базу меняет. С `MIGRATE_ON_BUILD` неудачная миграция останавливает деплой, но если сборка упадёт после миграции, миграция останется применённой.
+Without `MIGRATE_ON_BUILD`, run `pnpm db:migrate` with the variables of that environment before the deploy. It prints the database it changes. With `MIGRATE_ON_BUILD`, a failed migration stops the deploy, but a migration stays applied if the build fails after it.
 
-В обоих случаях прежняя версия должна работать с новой схемой: сначала добавлять, удалять в следующем релизе. Адреса production не хранить в `.env.local`. Личные данные из production не копировать в staging.
+Either way the previous version must work with the new schema: add first, remove in a later release. Do not put production URLs in `.env.local`, and do not copy personal data from production to staging.

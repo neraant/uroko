@@ -10,7 +10,7 @@ if (existsSync(envFile)) {
 }
 
 export function findMigrationUrl(): string | undefined {
-  return process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+  return process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 }
 
 export function getMigrationUrl(): string {
