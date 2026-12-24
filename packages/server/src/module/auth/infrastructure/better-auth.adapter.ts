@@ -1,4 +1,5 @@
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
+import type { WorkspaceType } from "@workspace/contract/shared/scope.schema";
 import type { DatabaseType } from "@workspace/database/client";
 import {
   accountTable,
@@ -10,6 +11,7 @@ import {
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { and, eq, isNull, lte, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import type { LoggerType } from "#src/shared/log/app.logger";
 
@@ -18,6 +20,8 @@ export type BetterAuthAdapterDepsType = {
   logger: LoggerType;
   config: { secret: string; baseUrl: string; trustedOrigins: string[]; rateLimit: boolean };
 };
+
+const LAST_SEEN_STEP_MS = 60 * 60 * 1000;
 
 const userRoleSchema = z.enum(UserRole);
 
@@ -42,6 +46,7 @@ function createBetterAuth({ db, logger, config }: BetterAuthAdapterDepsType) {
     user: {
       additionalFields: {
         role: { type: "string", required: true, defaultValue: UserRole.Tutor, input: false },
+        lastSeenAt: { type: "date", required: false, input: false },
       },
     },
     // Otherwise Better Auth prints the original error, with query parameters, to the console.
@@ -60,10 +65,12 @@ function createBetterAuth({ db, logger, config }: BetterAuthAdapterDepsType) {
 
 export class BetterAuthAdapter {
   private readonly auth: ReturnType<typeof createBetterAuth>;
+  private readonly db: DatabaseType;
   private readonly logger: LoggerType;
 
   constructor(deps: BetterAuthAdapterDepsType) {
     this.auth = createBetterAuth(deps);
+    this.db = deps.db;
     this.logger = deps.logger;
   }
 
@@ -73,13 +80,28 @@ export class BetterAuthAdapter {
       if (!session) {
         return null;
       }
-      const { id, email, name, role } = session.user;
+      const { id, email, name, role, lastSeenAt } = session.user;
+      const stepStart = new Date(Date.now() - LAST_SEEN_STEP_MS);
+      if (!lastSeenAt || lastSeenAt <= stepStart) {
+        await this.db
+          .update(userTable)
+          .set({ lastSeenAt: new Date() })
+          .where(and(eq(userTable.id, id), or(isNull(userTable.lastSeenAt), lte(userTable.lastSeenAt, stepStart))));
+      }
       return { userId: id, email, name, role: userRoleSchema.parse(role) };
     } catch (err) {
       // The original error contains the session token, and Next.js logs what pages throw.
       this.logger.error({ err }, "session lookup failed");
       throw new Error("Session lookup failed");
     }
+  }
+
+  async findWorkspace(userId: string): Promise<WorkspaceType | null> {
+    const [workspace] = await this.db
+      .select({ userId: userTable.id, name: userTable.name, role: userTable.role })
+      .from(userTable)
+      .where(and(eq(userTable.id, userId), ne(userTable.role, UserRole.Admin)));
+    return workspace ?? null;
   }
 
   async handleRequest(request: Request): Promise<Response> {

@@ -11,7 +11,9 @@ import { orpc } from "@/shared/orpc/orpc.client";
 export function CurrentUser() {
   use(browser());
   const t = useTranslations("auth.currentUser");
-  const { data: actor } = useSuspenseQuery(orpc.auth.me.queryOptions());
+  const {
+    data: { actor },
+  } = useSuspenseQuery(orpc.auth.me.queryOptions());
 
   return (
     <Card width="sm">
