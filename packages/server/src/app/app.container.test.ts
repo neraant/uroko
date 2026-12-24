@@ -1,7 +1,7 @@
 import { traverseContractProcedures } from "@orpc/server";
 import { appContract } from "@workspace/contract/app.contract";
 import { createDatabase, type DatabaseType } from "@workspace/database/client";
-import { sessionTable } from "@workspace/database/schema/auth.schema";
+import { sessionTable, userTable } from "@workspace/database/schema/auth.schema";
 import { parseEnv } from "@workspace/contract/shared/env.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -90,6 +90,22 @@ describe("app", () => {
     await app.auth.getActor(new Headers({ cookie }), { refresh: false });
 
     expect(await database.db.select({ expiresAt: sessionTable.expiresAt }).from(sessionTable)).toEqual([{ expiresAt }]);
+  });
+
+  it("updates the last visit at most once an hour", async () => {
+    const visitAfter = async (minutes: number): Promise<{ before: Date; after: Date | null | undefined }> => {
+      const before = new Date(Date.now() - minutes * 60_000);
+      await database.db.update(userTable).set({ lastSeenAt: before });
+      await app.auth.getActor(new Headers({ cookie }));
+      const [user] = await database.db.select({ lastSeenAt: userTable.lastSeenAt }).from(userTable);
+      return { before, after: user?.lastSeenAt };
+    };
+
+    const recent = await visitAfter(59);
+    const old = await visitAfter(61);
+
+    expect(recent.after).toEqual(recent.before);
+    expect(old.after?.getTime()).toBeGreaterThan(Date.now() - 60_000);
   });
 
   it("answers a failed auth request with a bare 500 and keeps the email out of the logs", async () => {

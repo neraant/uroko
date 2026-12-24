@@ -1,4 +1,4 @@
-import { type ActorType, UserRole } from "#src/auth/auth.schema";
+import type { ScopeType } from "#src/shared/scope.schema";
 
-export const canEditExample = (actor: ActorType, example: { ownerId: string }): boolean =>
-  actor.role === UserRole.Admin || actor.userId === example.ownerId;
+export const canEditExample = ({ workspace }: ScopeType, example: { ownerId: string }): boolean =>
+  workspace.userId === example.ownerId;

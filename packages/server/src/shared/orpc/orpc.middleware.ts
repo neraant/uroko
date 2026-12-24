@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { os } from "@orpc/server";
-import type { ActorType } from "@workspace/contract/auth/auth.schema";
-import { AppError, UnauthorizedError } from "#src/shared/error/app.error";
+import { UserRole, type UserRoleType } from "@workspace/contract/auth/auth.schema";
+import { type ScopeType, WORKSPACE_HEADER } from "@workspace/contract/shared/scope.schema";
+import { AppError, ForbiddenError } from "#src/shared/error/app.error";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import { toOrpcError } from "#src/shared/orpc/orpc.error";
+import type { OpenScopeType } from "#src/shared/orpc/scope";
 
 export type RequestContextType = {
   headers: Headers;
   logger: LoggerType;
-  getActor: (headers: Headers) => Promise<ActorType | null>;
+  openScope: OpenScopeType;
 };
 
 const base = os.$context<RequestContextType>();
@@ -40,10 +42,46 @@ export const requestContextMiddleware = base.middleware(async ({ context, next, 
   }
 });
 
-export const authedMiddleware = base.middleware(async ({ context, next }) => {
-  const actor = await context.getActor(context.headers);
-  if (!actor) {
-    throw new UnauthorizedError("AUTH_REQUIRED", "Authentication required");
+function findTargetId(input: unknown): string | null {
+  const fields: [string, unknown][] = Object.entries(input ?? {});
+  const ids = fields.flatMap(([key, value]) =>
+    (key === "id" || key.endsWith("Id")) && typeof value === "string" ? [{ key, value }] : [],
+  );
+  return (ids.find(({ key }) => key === "id") ?? ids[0])?.value ?? null;
+}
+
+export const authedMiddleware = base.middleware(async ({ context, next, path, procedure }, input: unknown) => {
+  const { inputSchema, route } = procedure["~orpc"];
+  const scope = await context.openScope({
+    headers: context.headers,
+    workspaceId: context.headers.get(WORKSPACE_HEADER),
+    readCall: async () => {
+      const parsed = await inputSchema?.["~standard"].validate(input);
+      return {
+        procedure: path.join("."),
+        access: route.method === "GET" ? "read" : "change",
+        targetId: parsed?.issues ? null : findTargetId(parsed?.value),
+      };
+    },
+  });
+  const { actor, workspace } = scope;
+  const logger = context.logger.child({ userId: actor.userId, workspaceId: workspace.userId });
+  return next({ context: { scope, logger } });
+});
+
+const scoped = os.$context<RequestContextType & { scope: ScopeType }>();
+
+export const requireWorkspaceRole = (...roles: UserRoleType[]) =>
+  scoped.middleware(({ context, next }) => {
+    if (!roles.includes(context.scope.workspace.role)) {
+      throw new ForbiddenError("ROLE_FORBIDDEN", "This is not available for the role");
+    }
+    return next();
+  });
+
+export const adminMiddleware = scoped.middleware(({ context, next }) => {
+  if (context.scope.actor.role !== UserRole.Admin) {
+    throw new ForbiddenError("ROLE_FORBIDDEN", "This is not available for the role");
   }
-  return next({ context: { actor, logger: context.logger.child({ userId: actor.userId }) } });
+  return next();
 });

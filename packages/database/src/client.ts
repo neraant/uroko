@@ -11,6 +11,6 @@ export function createDatabase(url: string, onIdleError: (err: Error) => void = 
 }
 
 export type DatabaseType = ReturnType<typeof createDatabase>["db"];
-type TransactionType = Parameters<Parameters<DatabaseType["transaction"]>[0]>[0];
+export type TransactionType = Parameters<Parameters<DatabaseType["transaction"]>[0]>[0];
 
 export type DbClientType = DatabaseType | TransactionType;
