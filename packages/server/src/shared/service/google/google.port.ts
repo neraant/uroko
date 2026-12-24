@@ -21,7 +21,8 @@ export type GoogleEventType = {
   shouldCreateMeet: boolean;
 };
 
-/** Google creates a meeting asynchronously: ask `getMeet` again while it is pending. */
+/** Google creates a meeting asynchronously: ask `getMeet` again while it is pending.
+ * `none` also stands for an event or a calendar that no longer exists. */
 export type GoogleMeetType = { status: "none" | "pending" | "failed" } | { status: "ready"; url: string };
 
 export type GoogleBusyTimeType = { startsAt: Date; endsAt: Date };
@@ -42,10 +43,9 @@ export class GoogleCalendarNotGrantedError extends Error {
   }
 }
 
-/** The calendar was deleted, or the user may no longer write to it. */
 export class GoogleCalendarUnavailableError extends Error {
   constructor() {
-    super("The Google calendar is not available");
+    super("The Google calendar was deleted or is closed for writing");
     this.name = "GoogleCalendarUnavailableError";
   }
 }

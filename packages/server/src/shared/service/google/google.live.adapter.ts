@@ -80,7 +80,6 @@ const eventListSchema = z.object({
   timeZone: z.string(),
   items: z.array(busyEventSchema).default([]),
 });
-// Titles and guests of the user's own events are never requested.
 const BUSY_FIELDS =
   "nextPageToken,timeZone,items(status,transparency,start,end,attendees(self,responseStatus),extendedProperties/private)";
 
@@ -227,8 +226,7 @@ export function createLiveGoogle({
     try {
       return await send({ conferenceData: { createRequest } });
     } catch (error) {
-      // A calendar where the administrator turned Meet off refuses the whole event.
-      if (!hasStatus(error, 400)) {
+      if (!isMeetRefused(error)) {
         throw error;
       }
       const saved = await send({});
@@ -366,6 +364,10 @@ export function createLiveGoogle({
 
 function hasStatus(error: unknown, ...statuses: number[]): boolean {
   return error instanceof GoogleRequestError && statuses.includes(error.status);
+}
+
+function isMeetRefused(error: unknown): boolean {
+  return hasStatus(error, 400);
 }
 
 function toAccess({ access_token: accessToken, expires_in: expiresIn }: z.infer<typeof accessSchema>) {

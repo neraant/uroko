@@ -31,7 +31,6 @@ const eventSchema = z.object({
 type DevGoogleEventType = z.infer<typeof eventSchema> & { calendarName: string };
 type DevGoogleAccountType = z.infer<typeof accountSchema> & { events: DevGoogleEventType[] };
 
-/** What the page at /dev/google does on behalf of the user and of Google. */
 export type DevGoogleToolsType = {
   answerConsent: (answer: {
     redirectUri: string;
@@ -127,7 +126,7 @@ export function createDevGoogle({
     },
 
     getMeet: async ({ accessToken: email, calendarId, eventId }) => {
-      await requireAccess(email, calendarId);
+      await requireAccess(email);
       return readMeet(eventPath(email, calendarId, eventId));
     },
 
