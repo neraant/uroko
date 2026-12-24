@@ -45,7 +45,7 @@ const liveEnvSchema = baseEnvSchema.extend({
   GOOGLE_CLIENT_SECRET: z.string(),
   INNGEST_EVENT_KEY: z.string(),
   INNGEST_SIGNING_KEY: z.string(),
-  POSTHOG_KEY: z.string(),
+  POSTHOG_KEY: z.string().startsWith("phc_"),
   POSTHOG_HOST: z.url({ protocol: /^https$/ }),
 });
 
