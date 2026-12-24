@@ -103,6 +103,15 @@ describe("dev storage", () => {
       );
     });
 
+    it("lets only our own pages show a file in a frame, and runs no scripts from it", async () => {
+      await upload("hello");
+      const { headers } = await download(await createDownloadUrl());
+
+      expect(headers.get("content-security-policy")).toBe("frame-ancestors 'self'; sandbox");
+      expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
+      expect(headers.get("x-content-type-options")).toBe("nosniff");
+    });
+
     it("refuses an upload with another content type", async () => {
       expect((await upload("<script></script>", "text/html")).status).toBe(403);
       expect(await storage.head(FILE.key)).toBeNull();
