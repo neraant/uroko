@@ -92,3 +92,14 @@ test("a lost connection during sign-up explains itself and keeps the form", asyn
   await expect(page.getByLabel("Email")).toHaveValue("ada@example.com");
   await expect(page.getByLabel("Password", { exact: true })).toHaveValue(PASSWORD);
 });
+
+test("a tutor cannot open a workspace by its ID", async ({ page }) => {
+  await signUp(page);
+  const own = await page.request.get("/api/v1/auth/me");
+  const { workspace } = (await own.json()) as { workspace: { userId: string; role: string } };
+  expect(workspace.role).toBe("tutor");
+
+  const response = await page.request.get("/api/v1/examples", { headers: { "x-uroko-workspace": workspace.userId } });
+
+  expect(response.status()).toBe(403);
+});

@@ -1,9 +1,11 @@
 import { createDatabase, type DatabaseType } from "@workspace/database/client";
 import { type AppRouterType, createOrpcHandlers } from "#src/app/orpc.handler";
+import { createAdminModule } from "#src/module/admin/admin.api";
 import { type AuthConfigType, createAuthModule } from "#src/module/auth/auth.api";
 import { createExampleModule } from "#src/module/example/example.api"; // TEMPLATE-EXAMPLE
 import { readEnv } from "#src/shared/env";
 import { createLogger, type LoggerType } from "#src/shared/log/app.logger";
+import { createOpenScope } from "#src/shared/orpc/scope";
 import { createServices, type ServicesType } from "#src/shared/service/service.factory";
 
 type AppConfigType = {
@@ -16,6 +18,7 @@ type AppConfigType = {
 
 export function createApp({ db, logger, services, auth: authConfig, apiDocs }: AppConfigType) {
   const auth = createAuthModule({ db, logger, config: authConfig });
+  const admin = createAdminModule(db);
   const example = createExampleModule(db); // TEMPLATE-EXAMPLE
 
   const router = {
@@ -23,15 +26,21 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     example: example.router, // TEMPLATE-EXAMPLE
   } satisfies AppRouterType;
 
+  const openScope = createOpenScope({
+    getActor: (headers) => auth.api.getActor(headers),
+    findWorkspace: (userId) => auth.api.findWorkspace(userId),
+    logAdminCall: admin.api.logCall,
+  });
+
   const handlers = createOrpcHandlers({
     router,
     logger,
     trustedOrigins: authConfig.trustedOrigins,
-    getActor: (headers) => auth.api.getActor(headers),
+    openScope,
     apiDocs,
   });
 
-  return { auth: auth.api, services, ...handlers };
+  return { auth: auth.api, services, openScope, ...handlers };
 }
 
 declare global {

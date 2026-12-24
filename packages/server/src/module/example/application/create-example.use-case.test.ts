@@ -2,6 +2,7 @@ import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { ExampleErrorCode } from "@workspace/contract/example/example.error-code";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { exampleTable } from "@workspace/database/schema/example.schema";
+import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { CreateExampleUseCase } from "#src/module/example/application/create-example.use-case";
@@ -10,6 +11,7 @@ import { ExampleDrizzleRepository } from "#src/module/example/infrastructure/exa
 import { ConflictError } from "#src/shared/error/app.error";
 
 const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
+const scope: ScopeType = { actor: owner, workspace: owner };
 
 describe("CreateExampleUseCase", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -35,15 +37,15 @@ describe("CreateExampleUseCase", () => {
   });
 
   it("creates an example that can be read back", async () => {
-    const created = await useCase.execute(owner, { title: "First" });
+    const created = await useCase.execute(scope, { title: "First" });
 
     expect(created.title).toBe("First");
-    expect(await listExamples.execute(owner, { limit: 20 })).toEqual({ items: [created], nextCursor: null });
+    expect(await listExamples.execute(scope, { limit: 20 })).toEqual({ items: [created], nextCursor: null });
   });
 
   it("lets exactly one of several concurrent duplicates succeed", async () => {
     const results = await Promise.allSettled(
-      Array.from({ length: 5 }, () => useCase.execute(owner, { title: "Race" })),
+      Array.from({ length: 5 }, () => useCase.execute(scope, { title: "Race" })),
     );
 
     const failures = results.filter((result) => result.status === "rejected");

@@ -50,6 +50,8 @@ Stages 1–5 overlap in time, the dependencies set the order. The longest chain 
 5. Review by a separate agent that did not write the code (`correctness-review` and `security-review`).
 6. Fix serious findings, wait for green CI, merge, check `master`. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
 
+A note that a later task needs goes into the file of that task, in the same PR. Of the task files, a thread reads only its own and those it refers to, so a note in a chat message does not reach it.
+
 Before F01 the repository has no code and no CI. CI with two jobs (`check` and `e2e`) comes with the base.
 
 ### Repository and GitHub text
@@ -71,6 +73,7 @@ Before F01 the repository has no code and no CI. CI with two jobs (`check` and `
 - **Migrations** are made only by tasks with the `db` lock. If another task has to change a table after all, tell the coordinator first: migrations are merged strictly one at a time. On a conflict delete your migration, take `master` and generate it again.
 - **`pnpm-lock.yaml`**: on a conflict take it from `master` and run `pnpm install`.
 - **Shared files** (`app.container.ts`, `app.contract.ts`, navigation) are prepared by the foundation, see [Module assembly](architecture.md#module-assembly). A feature does not need to change them.
+- **Security headers.** A route that needs its own `Content-Security-Policy` or `X-Frame-Options` must be left out of the `exceptRoutesWithOwnFrameHeaders` pattern in `apps/web/next.config.ts`, otherwise the config replaces them. The route must then set both headers itself, see F18.
 - **Configs** of ESLint, TypeScript, knip, turbo and CI must not be changed, by `AGENTS.md`. The plan is made so that it is not needed.
 - **CI time.** Each CI job has a limit of 15 minutes. One main e2e flow and one important error per feature, the rest goes into server tests. If e2e gets close to 12 minutes, tell Anton: only Anton can split it, because that is a CI change.
 
@@ -89,11 +92,15 @@ su postgres -c "$PG/pg_ctl -w -D /var/tmp/pg/data -o '-p 54329 -k /var/tmp/pg' -
 PGPASSWORD=postgres createdb -h localhost -p 54329 -U postgres app
 ```
 
+Postgres and LiveKit stop when the container has been idle. Run the `pg_ctl` command and the `livekit-server` command again, the data and the build stay.
+
 **Playwright.** The container has a different browser version, so the path is set explicitly (F01 adds support):
 
 ```bash
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium pnpm e2e --trace off
 ```
+
+Do not run `pnpm check` and `pnpm e2e` at the same time: the tests can time out.
 
 **LiveKit.** The server tests need it on port 7880. The server is built from sources from the Go module proxy in about a minute and a half:
 
