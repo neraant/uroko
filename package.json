@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.33.4",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.22"
   },
   "scripts": {
     "bootstrap": "node scripts/bootstrap.mjs",
