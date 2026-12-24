@@ -102,6 +102,9 @@ export const lessonTable = pgTable(
     index("lesson_tutor_starts_at_idx").on(table.tutorId, table.startsAt),
     index("lesson_student_id_idx").on(table.studentId),
     index("lesson_group_id_idx").on(table.groupId),
+    index("lesson_scheduled_starts_at_idx")
+      .on(table.startsAt)
+      .where(sql`${table.status} = 'scheduled'`),
     index("lesson_scheduled_ends_at_idx")
       .on(table.endsAt)
       .where(sql`${table.status} = 'scheduled'`),
@@ -121,6 +124,7 @@ export const lessonParticipantTable = pgTable(
       .notNull()
       .references(() => studentTable.id),
     price: minorUnits("price").notNull(),
+    discount: minorUnits("discount").notNull().default(0),
     currency: currencyCode(),
     isPresent: boolean("is_present").notNull().default(true),
     isCharged: boolean("is_charged").notNull().default(true),
@@ -130,6 +134,7 @@ export const lessonParticipantTable = pgTable(
     primaryKey({ columns: [table.lessonId, table.studentId] }),
     index("lesson_participant_student_id_idx").on(table.studentId),
     check("lesson_participant_price_check", sql`${table.price} >= 0`),
+    check("lesson_participant_discount_check", sql`${table.discount} BETWEEN 0 AND ${table.price}`),
     check("lesson_participant_currency_check", isCurrencyCode(table.currency)),
   ],
 );

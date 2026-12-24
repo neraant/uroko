@@ -109,12 +109,14 @@ CREATE TABLE "lesson_participant" (
 	"lesson_id" uuid NOT NULL,
 	"student_id" uuid NOT NULL,
 	"price" bigint NOT NULL,
+	"discount" bigint DEFAULT 0 NOT NULL,
 	"currency" char(3) NOT NULL,
 	"is_present" boolean DEFAULT true NOT NULL,
 	"is_charged" boolean DEFAULT true NOT NULL,
 	"created_at" timestamp (3) with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "lesson_participant_lesson_id_student_id_pk" PRIMARY KEY("lesson_id","student_id"),
 	CONSTRAINT "lesson_participant_price_check" CHECK ("lesson_participant"."price" >= 0),
+	CONSTRAINT "lesson_participant_discount_check" CHECK ("lesson_participant"."discount" BETWEEN 0 AND "lesson_participant"."price"),
 	CONSTRAINT "lesson_participant_currency_check" CHECK ("lesson_participant"."currency" ~ '^[A-Z]{3}$')
 );
 --> statement-breakpoint
@@ -291,6 +293,7 @@ CREATE INDEX "lesson_series_group_id_idx" ON "lesson_series" USING btree ("group
 CREATE INDEX "lesson_tutor_starts_at_idx" ON "lesson" USING btree ("tutor_id","starts_at");--> statement-breakpoint
 CREATE INDEX "lesson_student_id_idx" ON "lesson" USING btree ("student_id");--> statement-breakpoint
 CREATE INDEX "lesson_group_id_idx" ON "lesson" USING btree ("group_id");--> statement-breakpoint
+CREATE INDEX "lesson_scheduled_starts_at_idx" ON "lesson" USING btree ("starts_at") WHERE "lesson"."status" = 'scheduled';--> statement-breakpoint
 CREATE INDEX "lesson_scheduled_ends_at_idx" ON "lesson" USING btree ("ends_at") WHERE "lesson"."status" = 'scheduled';--> statement-breakpoint
 CREATE INDEX "reschedule_request_participant_idx" ON "reschedule_request" USING btree ("lesson_id","student_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "reschedule_request_pending_unique" ON "reschedule_request" USING btree ("lesson_id","student_id") WHERE "reschedule_request"."status" = 'pending';--> statement-breakpoint

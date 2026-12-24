@@ -1,5 +1,5 @@
 {
-  "id": "38dd545e-4051-41bf-b56b-ccde07c6c7fa",
+  "id": "512fa041-98d9-4f2c-b580-e1655f105fc4",
   "prevId": "a6acd9ca-f554-4f12-9638-5b56f4e04a74",
   "version": "7",
   "dialect": "postgresql",
@@ -1479,6 +1479,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "discount": {
+          "name": "discount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "currency": {
           "name": "currency",
           "type": "char(3)",
@@ -1567,6 +1574,10 @@
         "lesson_participant_price_check": {
           "name": "lesson_participant_price_check",
           "value": "\"lesson_participant\".\"price\" >= 0"
+        },
+        "lesson_participant_discount_check": {
+          "name": "lesson_participant_discount_check",
+          "value": "\"lesson_participant\".\"discount\" BETWEEN 0 AND \"lesson_participant\".\"price\""
         },
         "lesson_participant_currency_check": {
           "name": "lesson_participant_currency_check",
@@ -1990,6 +2001,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lesson_scheduled_starts_at_idx": {
+          "name": "lesson_scheduled_starts_at_idx",
+          "columns": [
+            {
+              "expression": "starts_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"lesson\".\"status\" = 'scheduled'",
           "concurrently": false,
           "method": "btree",
           "with": {}
