@@ -24,3 +24,9 @@ onlyBuiltDependencies:
   - lefthook
   - sharp
   - unrs-resolver
+
+# inngest leaves this peer out. Without it pnpm installs a second copy of drizzle-orm, and their types do not match.
+packageExtensions:
+  inngest@4:
+    dependencies:
+      "@opentelemetry/core": ^3.0.0

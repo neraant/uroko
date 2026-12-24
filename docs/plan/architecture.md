@@ -169,14 +169,14 @@ Besides them: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BE
 
 ## Background work
 
-1. **`outbox`.** A use case adds a row in its own transaction. After the commit the `job` port asks to process the queue. The handler claims a row briefly, closes the transaction, makes the external call and saves the result. A row may have a time before which it must not be taken: the port wakes the handler at that time.
+1. **`outbox`.** A use case adds a row in its own transaction. After the commit the `job` port asks to process the queue, the use case does not have to. The handler claims a row briefly, closes the transaction, makes the external call and saves the result. A row may have a time before which it must not be taken: the port wakes the handler at that time, or the last sweep before it does if that is more than 30 minutes away.
 2. **Sweep.** Lessons that ended, reminders, extending series, recording retention, stuck `outbox` rows, abandoned uploads. Every step can be repeated safely.
 
-The sweep runs every 30 minutes and wakes up exactly when something is due. Each step provides `run(now)` and `nextDue(until)`. After a run the sweep asks the steps what is due in the next 30 minutes and schedules a wake-up for each of those times. So a lesson becomes completed at its end time, not at the next half hour.
+The sweep runs every 30 minutes and wakes up exactly when something is due. Each step provides `run(now)` and `nextDue(after, until)`. After a run the sweep asks the steps what is due in the next 30 minutes and schedules a wake-up for the earliest of those times, and that run schedules the next one. So a lesson becomes completed at its end time, not at the next half hour.
 
-A use case that creates or moves something with a due time calls `sweep.reschedule()` from the `outbox` API in its transaction. It does not know who needs the time: a new lesson also has reminders, a new message has an unread email. After the commit all steps are asked for `nextDue` again, and a wake-up is planned only if none is planned for that minute or earlier. A wake-up is an `outbox` row of kind `sweep` with a unique key made of the minute, so many messages do not create many runs.
+A use case that creates or moves something with a due time calls `rescheduleSweep()` from the `outbox` API in its transaction. It does not know who needs the time: a new lesson also has reminders, a new message has an unread email. After the commit all steps are asked for `nextDue` again, and a wake-up is planned only if none is planned for that minute or earlier. A wake-up is an `outbox` row of kind `sweep` with a unique key made of the minute, so many messages do not create many runs.
 
-A long job works in slices: a handler may answer "continue", which is not a failed attempt, and the next slice starts as a separate run. Each kind sets its own claim time, and long kinds do not share a run with emails.
+A long job works in slices: a handler may answer "continue", which is not a failed attempt, and the next slice starts as a separate run. Long kinds do not share a run with emails. A claim lasts a minute longer than a run can, so an expired claim always means that the process is gone.
 
 The state lives in Postgres. Inngest only wakes the handler, so the rules are the same locally and in production, and the next sweep catches up on a missed run. Nothing in production queries the database on a short timer: that would keep it awake around the clock, see D-29.
 

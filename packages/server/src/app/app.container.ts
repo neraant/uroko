@@ -3,6 +3,7 @@ import { type AppRouterType, createOrpcHandlers } from "#src/app/orpc.handler";
 import { createAdminModule } from "#src/module/admin/admin.api";
 import { type AuthConfigType, createAuthModule } from "#src/module/auth/auth.api";
 import { createExampleModule } from "#src/module/example/example.api"; // TEMPLATE-EXAMPLE
+import { createOutboxModule } from "#src/module/outbox/outbox.api";
 import { readEnv } from "#src/shared/env";
 import { createLogger, type LoggerType } from "#src/shared/log/app.logger";
 import { createOpenScope } from "#src/shared/orpc/scope";
@@ -17,6 +18,7 @@ type AppConfigType = {
 };
 
 export function createApp({ db, logger, services, auth: authConfig, apiDocs }: AppConfigType) {
+  const outbox = createOutboxModule({ db, logger, job: services.job });
   const auth = createAuthModule({ db, logger, config: authConfig });
   const admin = createAdminModule(db);
   const example = createExampleModule(db); // TEMPLATE-EXAMPLE
@@ -40,7 +42,7 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     apiDocs,
   });
 
-  return { auth: auth.api, services, openScope, ...handlers };
+  return { auth: auth.api, services, jobs: outbox.jobs, openScope, ...handlers };
 }
 
 declare global {
@@ -55,7 +57,7 @@ function createAppFromEnv() {
   const services = createServices(env, logger);
   globalThis.__database ??= createDatabase(env.DATABASE_URL, (err) => logger.warn({ err }, "idle connection lost")).db;
 
-  return createApp({
+  const newApp = createApp({
     db: globalThis.__database,
     logger,
     services,
@@ -67,6 +69,8 @@ function createAppFromEnv() {
     },
     apiDocs: env.NODE_ENV !== "production",
   });
+  services.job.start(newApp.jobs);
+  return newApp;
 }
 
 export function getApp() {
