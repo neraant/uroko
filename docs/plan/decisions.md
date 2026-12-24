@@ -51,8 +51,9 @@ Checked against the documentation on 2026-12-24. What the free plans allow is in
 
   All criteria of 2.4 are covered, with these limits:
   - only from a computer: a phone browser stops capture in the background;
-  - the recording depends on the tutor's browser. If the tutor leaves, it stops, and a sleeping laptop interrupts it;
-  - after a crash the last seconds, usually up to 10, may be missing. Unsent chunks wait in the browser until Uroko is opened there again;
+  - the recording depends on the tutor's browser. If the tutor leaves, it pauses and continues when they return within 10 minutes, a sleeping laptop interrupts it too;
+  - after a crash the last seconds, usually up to 10, may be missing. Unsent chunks wait in the browser for 24 hours: if the tutor opens Uroko there again, they are added;
+  - an admin cannot start a recording, only stop it: otherwise it would be made in the admin's browser;
   - a recording may consist of several segments;
   - the board is not in the video, 2.4.4 does not require it. The board itself is kept in the lesson.
 
@@ -75,7 +76,7 @@ Checked against the documentation on 2026-12-24. What the free plans allow is in
   - the sweep runs every 30 minutes plus exact wake-ups. With a run every 5 minutes Neon would [never fall asleep](https://neon.com/guides/why-cron-job-keeps-neon-awake) and would use about 180 of 100 hours;
   - a hidden tab closes the realtime connection, an open one does not query the database on a timer;
   - the camera is limited to 540p and about 800 kbit/s, otherwise traffic runs out before the minutes;
-  - when LiveKit refuses, C01 offers the tutor to switch the lesson to Meet;
+  - when LiveKit refuses, C01 explains it, and C08 adds a button that switches the lesson to Meet;
   - our own LiveKit server lifts the minute limit without code changes, only the variables change.
 
   Before launch check that Vercel's terms allow this project on the Hobby plan: commercial use may need Pro.

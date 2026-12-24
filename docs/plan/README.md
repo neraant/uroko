@@ -31,7 +31,7 @@ The "Areas" section lists files. A lock named after a module means its folders i
 
 | Stage                | Tasks                                   | Result                                                        |
 | -------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| 0. Foundation        | F01–F17                                 | Base, database schema, contracts, app shell, service adapters |
+| 0. Foundation        | F01–F18                                 | Base, database schema, contracts, app shell, service adapters |
 | 1. Access and people | A01–A04, S01–S02, N01, N03, P01–P06     | Accounts, files, notifications, students, groups              |
 | 2. Schedule          | L01–L07                                 | Calendar, lessons, series, moves, attendance                  |
 | 3. Communication     | H01–H03, B01–B06, C01–C09               | Chats, board, calls, recording                                |
@@ -48,7 +48,7 @@ Stages 1–5 overlap in time, the dependencies set the order. The longest chain 
 3. `pnpm check`, `pnpm e2e`, screenshots, the `no-comments` skill.
 4. A PR into `master` by the repository template, with criteria numbers and evidence.
 5. Review by a separate agent that did not write the code (`correctness-review` and `security-review`).
-6. Fix serious findings, wait for green CI, merge, check `master`.
+6. Fix serious findings, wait for green CI, merge, check `master`. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
 
 Before F01 the repository has no code and no CI. CI with two jobs (`check` and `e2e`) comes with the base.
 

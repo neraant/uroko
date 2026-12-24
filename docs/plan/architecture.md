@@ -96,23 +96,23 @@ All money is an integer in minor units and a currency code. All moments are `tim
 
 **F06**
 
-| Table                                                | Main content                                                                                         |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `file`                                               | owner of the space, storage key, name, type, size, upload state                                      |
-| `file_link`                                          | a file and what it is attached to: message, lesson, homework, work, board, profile photo             |
-| `chat`, `chat_member`, `message`, `message_link`     | direct or group chat, last read, reply, edit, deletion, pin                                          |
-| `board`, `board_update`                              | Yjs document: compacted state and the log of changes                                                 |
-| `lesson_board`, `homework_board`, `board_permission` | a board in a lesson and whether it is open to students; a board in a student's work; who may draw    |
-| `call_session`, `call_removal`                       | room, start, end, when the tutor left, one active per lesson; who was removed from the call          |
-| `recording`                                          | lesson, state, error, whether it is open to students, duration, deletion date. One active per lesson |
-| `recording_segment`                                  | recording, order, format, duration, final file, assembly progress                                    |
-| `recording_chunk`                                    | segment + number are unique, storage key, size                                                       |
-| `homework`, `homework_work`, `homework_version`      | an assignment or a library template, each student's work, immutable submission versions              |
-| `homework_review`, `homework_annotation`             | comment, grade, annotation layer                                                                     |
-| `notification`, `notification_preference`            | an event for a recipient with a unique key, emails turned off                                        |
-| `google_connection`, `google_event`                  | encrypted tokens, calendar, state; a lesson and its event                                            |
-| `outbox`                                             | kind, data, when to run, `locked_until`, attempts, result                                            |
-| `admin_log`                                          | admin, workspace, action, target, time. IDs and names without foreign keys. Append only              |
+| Table                                                | Main content                                                                                                                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                               | owner of the space, storage key, name, type, size, upload state                                                                                                      |
+| `file_link`                                          | a file and what it is attached to: message, lesson, homework, work, board, profile photo                                                                             |
+| `chat`, `chat_member`, `message`, `message_link`     | direct or group chat, last read, reply, edit, deletion, pin                                                                                                          |
+| `board`, `board_update`                              | Yjs document: compacted state and the log of changes                                                                                                                 |
+| `lesson_board`, `homework_board`, `board_permission` | a board in a lesson and whether it is open to students; a board in a student's work; who may draw                                                                    |
+| `call_session`, `call_removal`                       | room, start, end, when the tutor left, one active per lesson; who was removed from the call                                                                          |
+| `recording`                                          | lesson, state, `is_incomplete`, error, whether it is open to students, duration, deletion date. One in the `recording` state per lesson                              |
+| `recording_segment`                                  | recording, order, tab ID, format, duration, last chunk number, time of the last chunk; assembly: upload ID, parts with ETags, next chunk and byte offset, final file |
+| `recording_chunk`                                    | segment + number are unique, storage key, size                                                                                                                       |
+| `homework`, `homework_work`, `homework_version`      | an assignment or a library template, each student's work, immutable submission versions                                                                              |
+| `homework_review`, `homework_annotation`             | comment, grade, annotation layer                                                                                                                                     |
+| `notification`, `notification_preference`            | an event for a recipient with a unique key, emails turned off                                                                                                        |
+| `google_connection`, `google_event`                  | encrypted tokens, calendar, state; a lesson and its event                                                                                                            |
+| `outbox`                                             | kind, data, when to run, optional unique key, `locked_until`, attempts, result                                                                                       |
+| `admin_log`                                          | admin, workspace, action, target, time. IDs and names without foreign keys. Append only                                                                              |
 
 ## Routes
 
@@ -157,7 +157,11 @@ Besides them: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BE
 1. **`outbox`.** A use case adds a row in its own transaction. After the commit the `job` port asks to process the queue. The handler claims a row briefly, closes the transaction, makes the external call and saves the result. A row may have a time before which it must not be taken: the port wakes the handler at that time.
 2. **Sweep.** Lessons that ended, reminders, extending series, recording retention, stuck `outbox` rows, abandoned uploads. Every step can be repeated safely.
 
-The sweep runs every 30 minutes and wakes up exactly when something is due. Each step provides `run(now)` and `nextDue(until)`. After a run the sweep asks the steps what is due in the next 30 minutes and schedules a wake-up for each of those times. A use case that creates or moves something due within 30 minutes asks the `job` port for a wake-up itself. So a lesson becomes completed at its end time, not at the next half hour.
+The sweep runs every 30 minutes and wakes up exactly when something is due. Each step provides `run(now)` and `nextDue(until)`. After a run the sweep asks the steps what is due in the next 30 minutes and schedules a wake-up for each of those times. So a lesson becomes completed at its end time, not at the next half hour.
+
+A use case that creates or moves something with a due time calls `sweep.reschedule()` from the `outbox` API in its transaction. It does not know who needs the time: a new lesson also has reminders, a new message has an unread email. After the commit all steps are asked for `nextDue` again, and a wake-up is planned only if none is planned for that minute or earlier. A wake-up is an `outbox` row of kind `sweep` with a unique key made of the minute, so many messages do not create many runs.
+
+A long job works in slices: a handler may answer "continue", which is not a failed attempt, and the next slice starts as a separate run. Each kind sets its own claim time, and long kinds do not share a run with emails.
 
 The state lives in Postgres. Inngest only wakes the handler, so the rules are the same locally and in production, and the next sweep catches up on a missed run. Nothing in production queries the database on a short timer: that would keep it awake around the clock, see D-29.
 
@@ -173,10 +177,16 @@ The board sends Yjs changes in batches every 250 ms, at most 4 requests per seco
 
 The tutor's browser records the call, the reasons are in D-28. No recording server is needed, and it works the same with dev and live adapters.
 
-1. **Capture.** A canvas shows the participants, or the shared screen with small tiles. Web Audio mixes everyone's sound. `MediaRecorder` turns this into a stream of about 600 kbit/s of video and 64 kbit/s of audio, roughly 300 MB per hour. A timer in a Worker drives the canvas, because `requestAnimationFrame` stops in a hidden tab.
-2. **Upload.** Every 10 seconds a chunk goes straight to the storage by a temporary link as a numbered object. It stays in IndexedDB until the upload is confirmed.
-3. **Interruption.** After a page reload the browser sends what was left and continues with a new segment. If no chunk arrives for 60 seconds, participants see "recording interrupted".
-4. **Assembly.** After the recording stops, the call ends or 10 minutes pass without chunks, an `outbox` job joins the chunks of each segment into one file with a multipart upload. R2 needs equal parts of at least 5 MiB, so the job cuts the stream again. It continues from the last saved part and then deletes the chunks.
-5. **Playback.** Segments play one after another. WebM from `MediaRecorder` has no duration, so the player takes it from the database.
+1. **Capture.** A canvas shows the participants, or the shared screen with small tiles. Web Audio mixes everyone's sound. `MediaRecorder` turns this into a stream of about 600 kbit/s of video and 64 kbit/s of audio, roughly 300 MB per hour. A timer in a Worker drives the canvas, because `requestAnimationFrame` stops in a hidden tab. While recording, LiveKit must not pause video in a hidden tab (`pauseVideoInBackground: false`), and recorded tracks stay enabled even when their tile is not on the screen.
+2. **Upload.** Every 10 seconds a chunk goes straight to the storage by a temporary link as a numbered object. It stays in IndexedDB until the upload is confirmed. On stop the browser sends the last chunk and then "segment finished, last chunk is N". "End for everyone" stops the recorder and sends this before closing the room.
+3. **Interruption.** Participants' browsers show "recording interrupted" when no chunk event has arrived in the `lesson:<id>` channel for 60 seconds. The server does not track this minute.
+4. **Return.** After a reload or a return to the call within its 10 minutes the browser sends what was left and continues the same recording with a new segment. A segment belongs to one browser tab: only it gets upload links.
+5. **Assembly.** An `outbox` job joins the chunks of each segment into one file with a multipart upload. A finished segment is assembled when all chunks 1 to N have arrived. Otherwise assembly starts 10 minutes after the last chunk: one wake-up per recording checks the time of the last chunk and plans itself again if it is too early. R2 needs equal parts of at least 5 MiB, so the job cuts the stream again. It works in slices and continues from the saved part. If the final object already exists, checked with `HEAD`, the job only saves the result.
+6. **Gaps.** Chunks are slices of one file, so only the continuous beginning up to the first gap is assembled, and the recording is marked incomplete. If chunk 1 is missing, the segment fails. The chunks of an incomplete segment are kept for 24 hours: if the missing ones arrive, the segment is assembled again. After that they are deleted, late uploads are refused and the browser clears its copy. The chunks of a complete segment are deleted at once.
+7. **Playback.** Segments play one after another. WebM from `MediaRecorder` has no duration, so the player takes it from the database.
 
-A prototype was checked on 2026-12-24 in Chromium with 4 remote videos and the tab hidden: MP4 and WebM were recorded in full, and the file joined from chunks plays and seeks. Not checked: Safari, Firefox, an hour-long recording and the load on a weak computer. V01 checks the long recording.
+States: `recording`, `assembling`, `ready`, `failed`, and a separate `is_incomplete` flag. "Interrupted" is not a state. The unique index "one active per lesson" covers only `recording`, so a new recording can start while the previous one is being assembled. If at least one segment is assembled, the recording is `ready`.
+
+Rights: only the tutor of the lesson as `actor` starts a recording and uploads chunks, because the browser of whoever starts it does the recording. An admin can stop it and does everything else a tutor can.
+
+A prototype was checked on 2026-12-24 in Chromium with 4 remote videos over plain WebRTC and the tab hidden: MP4 and WebM were recorded in full, and the file joined from chunks plays and seeks. Not checked: LiveKit's own track pausing, Safari, Firefox, an hour-long recording and the load on a weak computer. V01 checks the long recording.
