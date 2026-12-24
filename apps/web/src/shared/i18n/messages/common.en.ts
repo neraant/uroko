@@ -21,6 +21,7 @@ export const commonEn = {
   error: {
     title: "Something went wrong",
     generic: "Something went wrong on our side. Try again in a minute.",
+    tooManyRequests: "Too many attempts in a row. Wait a minute and try again.",
     tryAgain: "Try again",
     goHome: "Go home",
   },

@@ -1,6 +1,6 @@
 import { useMessages, useTranslations } from "next-intl";
 
-type CodedErrorType = { code?: unknown; data?: { code?: unknown } | null };
+type CodedErrorType = { code?: unknown; status?: unknown; data?: { code?: unknown } | null };
 
 export function useErrorMessage(): (error: unknown) => string {
   const t = useTranslations("common.error");
@@ -9,7 +9,10 @@ export function useErrorMessage(): (error: unknown) => string {
   );
 
   return (error) => {
-    const { code, data } = (error ?? {}) as CodedErrorType;
+    const { code, data, status } = (error ?? {}) as CodedErrorType;
+    if (status === 429) {
+      return t("tooManyRequests");
+    }
     return texts.get(String(data?.code)) ?? texts.get(String(code)) ?? t("generic");
   };
 }

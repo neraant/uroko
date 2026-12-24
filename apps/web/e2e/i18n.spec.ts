@@ -23,6 +23,7 @@ test.describe("a visitor with a Russian browser", () => {
     await expect(page).toHaveURL("/");
     await expect(page.getByRole("heading", { name: "Ада Лавлейс" })).toBeVisible();
 
+    // TEMPLATE-EXAMPLE: move this step to the first real feature.
     const created = await page.request.post("/api/v1/examples", { data: { title: "Урок" } });
     expect(created.status()).toBe(201);
     await page.goto("/examples");
@@ -33,6 +34,9 @@ test.describe("a visitor with a Russian browser", () => {
     await page.getByLabel("Название", { exact: true }).fill("Урок");
     await page.getByRole("button", { name: "Создать" }).click();
     await expect(page.getByLabel("Название", { exact: true })).toHaveAccessibleDescription("Такое название уже есть");
+    await page.route("**/api/rpc/example/create", (route) => route.abort());
+    await page.getByRole("button", { name: "Создать" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Нет связи" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("examples-ru.png"), fullPage: true });
 
     await page.goto("/");

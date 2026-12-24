@@ -77,6 +77,7 @@ UI and imports only itself, `shared/`, the design system and the contract.
 - [ ] `apps/web/src/module/example/`, `apps/web/src/app/(app)/examples/` and `apps/web/e2e/example.spec.ts`. The helpers in
       `apps/web/src/shared` and `apps/web/e2e` stay: auth uses them.
 - [ ] `apps/web/src/shared/i18n/messages/example.{en,ru}.ts` and the marked lines in `messages.const.ts` next to that folder
+- [ ] The example step of `apps/web/e2e/i18n.spec.ts`: move it to your first feature, it covers Russian dates and errors
 - [ ] `packages/contract/src/example/` and the two marked lines in `packages/contract/src/app.contract.ts`
 - [ ] `packages/database/scripts/seed-example.ts` and the two marked lines in `packages/database/scripts/seed.ts`
 - [ ] `packages/database/src/schema/example.schema.ts`, then `pnpm db:generate --name drop-example` and

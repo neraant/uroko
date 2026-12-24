@@ -6,6 +6,7 @@ import { Button } from "@workspace/design-system/components/ui/button";
 import { toast } from "@workspace/design-system/components/ui/toast";
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
+import { NetworkError } from "@/shared/error/network.error";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { changeLocale } from "@/shared/i18n/locale.action";
 
@@ -22,7 +23,7 @@ export function LocaleSwitcher() {
       try {
         await changeLocale(locale);
       } catch (error) {
-        toast.add({ title: toErrorMessage(error), type: "error" });
+        toast.add({ title: toErrorMessage(error instanceof TypeError ? new NetworkError() : error), type: "error" });
       }
     });
   }
