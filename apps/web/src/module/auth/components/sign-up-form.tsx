@@ -9,18 +9,22 @@ import { FormError } from "@workspace/design-system/components/ui/form-error";
 import { SubmitButton } from "@workspace/design-system/components/ui/submit-button";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
-import { authTexts } from "@/module/auth/const/texts.const";
 import { type SignUpFormType, signUpSchema } from "@/module/auth/schema/sign-up.schema";
-import { toAuthErrorMessage } from "@/module/auth/utils/auth-error.message";
 import { useSessionChange } from "@/module/auth/utils/use-session-change";
 import { authClient } from "@/shared/auth/auth.client";
+import { useErrorMessage } from "@/shared/error/use-error-message";
+import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { routes } from "@/shared/routes.const";
 
 export function SignUpForm() {
+  const t = useTranslations("auth");
+  const toErrorMessage = useErrorMessage();
+  const toIssueText = useIssueText();
   const changeSession = useSessionChange();
   const { control, handleSubmit, setError, formState } = useForm<SignUpFormType>({
-    resolver: zodResolver(signUpSchema),
+    resolver: zodResolver(signUpSchema, { error: toIssueText }),
     defaultValues: { name: "", email: "", password: "" },
   });
 
@@ -28,7 +32,7 @@ export function SignUpForm() {
     const { error } = await authClient.signUp.email(values);
 
     if (error) {
-      setError("root", { message: toAuthErrorMessage(error) });
+      setError("root", { message: toErrorMessage(error) });
       return;
     }
 
@@ -39,29 +43,24 @@ export function SignUpForm() {
     <>
       <Card.Header>
         <Card.Title variant="heading-sm" as="h1">
-          {authTexts.signUp.title}
+          {t("signUp.title")}
         </Card.Title>
-        <Card.Description>{authTexts.signUp.description}</Card.Description>
+        <Card.Description>{t("signUp.description")}</Card.Description>
       </Card.Header>
       {/* `post` keeps the password out of the URL if the form is submitted before hydration. */}
       <form method="post" noValidate onSubmit={handleSubmit(signUp)}>
         <Column gap="md">
           <FormError>{formState.errors.root?.message}</FormError>
-          <TextField control={control} name="name" label={authTexts.fields.name} autoComplete="name" />
-          <TextField control={control} name="email" label={authTexts.fields.email} type="email" autoComplete="email" />
-          <PasswordField
-            control={control}
-            name="password"
-            label={authTexts.fields.password}
-            autoComplete="new-password"
-          />
+          <TextField control={control} name="name" label={t("fields.name")} autoComplete="name" />
+          <TextField control={control} name="email" label={t("fields.email")} type="email" autoComplete="email" />
+          <PasswordField control={control} name="password" label={t("fields.password")} autoComplete="new-password" />
           <SubmitButton loading={formState.isSubmitting} className="w-full">
-            {authTexts.signUp.submit}
+            {t("signUp.submit")}
           </SubmitButton>
           <Typography variant="text-sm" color="muted">
-            {authTexts.signUp.hasAccount}{" "}
+            {t("signUp.hasAccount")}{" "}
             <Link href={routes.signIn} className="text-foreground underline">
-              {authTexts.signUp.signInLink}
+              {t("signUp.signInLink")}
             </Link>
           </Typography>
         </Column>

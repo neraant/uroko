@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const monorepoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const envFile = `${monorepoRoot}.env.local`;
@@ -26,4 +27,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const withNextIntl = createNextIntlPlugin("./src/app/_server/i18n.request.ts");
+
+export default withNextIntl(nextConfig);

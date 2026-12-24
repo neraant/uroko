@@ -5,17 +5,17 @@ import { Column } from "@workspace/design-system/components/layout/column";
 import { Row } from "@workspace/design-system/components/layout/row";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { Card } from "@workspace/design-system/components/ui/card";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState } from "react";
 import { RenameExampleForm } from "@/module/example/components/rename-example-form";
-import { exampleTexts } from "@/module/example/const/texts.const";
-
-const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
 type ExampleItemProps = {
   example: ExampleDtoType;
 };
 
 export function ExampleItem({ example }: ExampleItemProps) {
+  const t = useTranslations("example.rename");
+  const format = useFormatter();
   const [isRenaming, setIsRenaming] = useState(false);
 
   return (
@@ -28,10 +28,10 @@ export function ExampleItem({ example }: ExampleItemProps) {
             <Card.Title as="h3" className="break-words">
               {example.title}
             </Card.Title>
-            <Card.Description>{dateFormat.format(example.createdAt)}</Card.Description>
+            <Card.Description>{format.dateTime(example.createdAt, "date")}</Card.Description>
           </Column>
           <Button variant="outline" onClick={() => setIsRenaming(true)}>
-            {exampleTexts.rename.open}
+            {t("open")}
           </Button>
         </Row>
       )}
