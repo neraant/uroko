@@ -96,23 +96,23 @@ All money is an integer in minor units and a currency code. All moments are `tim
 
 **F06**
 
-| Table                                                | Main content                                                                                                                                                         |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`                                               | owner of the space, storage key, name, type, size, upload state                                                                                                      |
-| `file_link`                                          | a file and what it is attached to: message, lesson, homework, work, board, profile photo                                                                             |
-| `chat`, `chat_member`, `message`, `message_link`     | direct or group chat, last read, reply, edit, deletion, pin                                                                                                          |
-| `board`, `board_update`                              | Yjs document: compacted state and the log of changes                                                                                                                 |
-| `lesson_board`, `homework_board`, `board_permission` | a board in a lesson and whether it is open to students; a board in a student's work; who may draw                                                                    |
-| `call_session`, `call_removal`                       | room, start, end, when the tutor left, one active per lesson; who was removed from the call                                                                          |
-| `recording`                                          | lesson, state, `is_incomplete`, error, whether it is open to students, duration, deletion date. One in the `recording` state per lesson                              |
-| `recording_segment`                                  | recording, order, tab ID, format, duration, last chunk number, time of the last chunk; assembly: upload ID, parts with ETags, next chunk and byte offset, final file |
-| `recording_chunk`                                    | segment + number are unique, storage key, size                                                                                                                       |
-| `homework`, `homework_work`, `homework_version`      | an assignment or a library template, each student's work, immutable submission versions                                                                              |
-| `homework_review`, `homework_annotation`             | comment, grade, annotation layer                                                                                                                                     |
-| `notification`, `notification_preference`            | an event for a recipient with a unique key, emails turned off                                                                                                        |
-| `google_connection`, `google_event`                  | encrypted tokens, calendar, state; a lesson and its event                                                                                                            |
-| `outbox`                                             | kind, data, when to run, optional unique key, `locked_until`, attempts, result                                                                                       |
-| `admin_log`                                          | admin, workspace, action, target, time. IDs and names without foreign keys. Append only                                                                              |
+| Table                                            | Main content                                                                                                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`                                           | owner of the space, storage key, name, type, size, upload state                                                                                                      |
+| `file_link`                                      | a file and what it is attached to: message, lesson, homework, work, submitted version, review, board, profile photo                                                  |
+| `chat`, `chat_member`, `message`, `message_link` | direct or group chat, last read, reply, edit, deletion, pin                                                                                                          |
+| `board`, `board_update`                          | Yjs document: compacted state and the log of changes                                                                                                                 |
+| `lesson_board`, `board_permission`               | a board in a lesson and whether it is open to students; who may draw. A student's copy of a homework board has `work_id`                                             |
+| `call_session`, `call_removal`                   | start, end, when the tutor left, one active per lesson, its ID is the room name; who was removed from the call                                                       |
+| `recording`                                      | lesson, state, `is_incomplete`, error, whether it is open to students, duration, deletion date. One in the `recording` state per lesson                              |
+| `recording_segment`                              | recording, order, tab ID, format, duration, last chunk number, time of the last chunk; assembly: upload ID, parts with ETags, next chunk and byte offset, final file |
+| `recording_chunk`                                | segment + number are unique, storage key, size, duration                                                                                                             |
+| `homework`, `homework_work`, `homework_version`  | an assignment or a library template, each student's work, immutable submission versions with the saved board                                                         |
+| `homework_review`, `homework_annotation`         | comment, grade, annotation layer                                                                                                                                     |
+| `notification`, `notification_preference`        | an event for a recipient with a unique key and the student's card, emails turned off                                                                                 |
+| `google_connection`, `google_event`              | encrypted tokens, calendar, state; a lesson and its event                                                                                                            |
+| `outbox`                                         | kind, data, when to run, optional unique key, `locked_until`, attempts, result                                                                                       |
+| `admin_log`                                      | admin, workspace, action, target, time. IDs and names without foreign keys. Append only                                                                              |
 
 ## Routes
 
