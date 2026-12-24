@@ -1,6 +1,6 @@
 import { ExampleErrorCode, type ExampleErrorCodeType } from "@workspace/contract/example/example.error-code";
 
-export const exampleTexts = {
+export const exampleEn = {
   page: {
     title: "Examples",
     description: "Only you can see your examples.",
@@ -8,10 +8,6 @@ export const exampleTexts = {
   fields: {
     title: "Title",
     newTitle: "New title",
-  },
-  validation: {
-    titleRequired: "Title is required",
-    titleTooLong: (maximum: number | bigint) => `Use at most ${maximum} characters`,
   },
   create: {
     submit: "Create",
@@ -26,9 +22,8 @@ export const exampleTexts = {
     loadMore: "Load more",
     retry: "Try again",
   },
+  errors: {
+    [ExampleErrorCode.NotFound]: "This example no longer exists",
+    [ExampleErrorCode.TitleTaken]: "This title already exists",
+  } satisfies Record<ExampleErrorCodeType, string>,
 } as const;
-
-export const exampleErrorTexts = {
-  [ExampleErrorCode.NotFound]: "This example no longer exists",
-  [ExampleErrorCode.TitleTaken]: "This title already exists",
-} satisfies Record<ExampleErrorCodeType, string>;

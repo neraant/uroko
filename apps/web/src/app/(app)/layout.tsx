@@ -1,14 +1,15 @@
 import { Column } from "@workspace/design-system/components/layout/column";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import type { PropsWithChildren } from "react";
 import { getActor } from "@/app/_server/actor";
 import { routes } from "@/shared/routes.const";
-import { texts } from "@/shared/texts.const";
 
-export const metadata: Metadata = {
-  title: { default: texts.home.title, template: `%s | ${texts.app.title}` },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common");
+  return { title: { default: t("home.title"), template: `%s | ${t("app.title")}` } };
+}
 
 export default async function Layout({ children }: PropsWithChildren) {
   if (!(await getActor())) {

@@ -27,7 +27,7 @@ test("a created example is listed and stays after a reload", async ({ page }, te
   await page.screenshot({ path: testInfo.outputPath("empty.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Create" }).click();
-  await expect(page.getByLabel("Title", { exact: true })).toHaveAccessibleDescription("Title is required");
+  await expect(page.getByLabel("Title", { exact: true })).toHaveAccessibleDescription("Fill in this field");
 
   await submitTitle(page, "First");
   await expect(page.getByRole("heading", { name: "First" })).toBeVisible();
