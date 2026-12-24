@@ -1,7 +1,21 @@
-import { AccessToken, RoomServiceClient, TrackSource, TwirpError, WebhookReceiver } from "livekit-server-sdk";
-import type { VideoPortType, VideoTrackSourceType } from "#src/shared/service/video/video.port";
+import {
+  AccessToken,
+  RoomServiceClient,
+  ServerError,
+  TrackSource,
+  type WebhookEvent,
+  WebhookReceiver,
+} from "livekit-server-sdk";
+import type { LoggerType } from "#src/shared/log/app.logger";
+import {
+  type VideoEventHandlerType,
+  type VideoEventType,
+  type VideoPortType,
+  type VideoTrackSourceType,
+  VideoUnavailableError,
+} from "#src/shared/service/video/video.port";
 
-type LiveKitConfigType = { url: string; apiKey: string; apiSecret: string };
+type LiveKitConfigType = { url: string; apiKey: string; apiSecret: string; logger: LoggerType };
 
 const TRACK_SOURCES: Record<VideoTrackSourceType, TrackSource[]> = {
   camera: [TrackSource.CAMERA],
@@ -9,36 +23,66 @@ const TRACK_SOURCES: Record<VideoTrackSourceType, TrackSource[]> = {
   screen: [TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO],
 };
 
-async function orIfMissing<T>(request: Promise<T>, fallback: T): Promise<T> {
+async function send<T>(request: Promise<T>): Promise<T> {
   try {
     return await request;
   } catch (error) {
-    if (error instanceof TwirpError && error.code === "not_found") {
-      return fallback;
-    }
-    throw error;
+    throw new VideoUnavailableError(error);
   }
 }
 
-export function createLiveKitVideo({ url, apiKey, apiSecret }: LiveKitConfigType): VideoPortType {
+function sendOrIfMissing<T>(request: Promise<T>, fallback: T): Promise<T> {
+  return send(
+    request.catch((error: unknown) => {
+      if (error instanceof ServerError && error.code === "not_found") {
+        return fallback;
+      }
+      throw error;
+    }),
+  );
+}
+
+function toVideoEvent({ event, room, participant }: WebhookEvent): VideoEventType | null {
+  if (!room) {
+    return null;
+  }
+  if (event === "room_finished") {
+    return { type: "roomFinished", room: room.name };
+  }
+  if (!participant) {
+    return null;
+  }
+  if (event === "participant_joined") {
+    return { type: "participantJoined", room: room.name, identity: participant.identity };
+  }
+  if (event === "participant_left" || event === "participant_connection_aborted") {
+    return { type: "participantLeft", room: room.name, identity: participant.identity };
+  }
+  return null;
+}
+
+export function createLiveKitVideo({ url, apiKey, apiSecret, logger }: LiveKitConfigType): VideoPortType {
   const rooms = new RoomServiceClient(url.replace(/^ws/, "http"), apiKey, apiSecret);
   const webhooks = new WebhookReceiver(apiKey, apiSecret);
+  let handler: VideoEventHandlerType | undefined;
 
   return {
     serverUrl: url,
 
     ensureRoom: async ({ name, maxParticipants, emptyTimeoutSeconds }) => {
-      await rooms.createRoom({
-        name,
-        maxParticipants,
-        emptyTimeout: emptyTimeoutSeconds,
-        departureTimeout: emptyTimeoutSeconds,
-      });
+      await send(
+        rooms.createRoom({
+          name,
+          maxParticipants,
+          emptyTimeout: emptyTimeoutSeconds,
+          departureTimeout: emptyTimeoutSeconds,
+        }),
+      );
     },
 
-    closeRoom: (room) => orIfMissing(rooms.deleteRoom(room), undefined),
+    closeRoom: (room) => sendOrIfMissing(rooms.deleteRoom(room), undefined),
 
-    createToken: ({ room, identity, name, expiresInSeconds }) => {
+    signToken: ({ room, identity, name, expiresInSeconds }) => {
       if (expiresInSeconds <= 0) {
         throw new RangeError("A token must live longer than 0 seconds");
       }
@@ -47,48 +91,55 @@ export function createLiveKitVideo({ url, apiKey, apiSecret }: LiveKitConfigType
       return token.toJwt();
     },
 
-    listRooms: async () => (await rooms.listRooms()).map(({ name }) => name),
+    listRooms: async () => (await send(rooms.listRooms())).map(({ name }) => name),
 
     listParticipants: async (room) => {
-      const participants = await orIfMissing(rooms.listParticipants(room), []);
+      const participants = await sendOrIfMissing(rooms.listParticipants(room), []);
       return participants.map(({ identity, joinedAt }) => ({ identity, joinedAt: new Date(Number(joinedAt) * 1000) }));
     },
 
     mute: async ({ room, identity, source }) => {
-      const participant = await orIfMissing(rooms.getParticipant(room, identity), null);
+      const participant = await sendOrIfMissing(rooms.getParticipant(room, identity), null);
       const tracks = participant?.tracks.filter((track) => TRACK_SOURCES[source].includes(track.source)) ?? [];
       await Promise.all(
-        tracks.map((track) => orIfMissing(rooms.mutePublishedTrack(room, identity, track.sid, true), null)),
+        tracks.map((track) => sendOrIfMissing(rooms.mutePublishedTrack(room, identity, track.sid, true), null)),
       );
     },
 
     setAttributes: async ({ room, identity, attributes }) => {
-      await orIfMissing(rooms.updateParticipant(room, identity, { attributes }), null);
+      await sendOrIfMissing(rooms.updateParticipant(room, identity, { attributes }), null);
     },
 
     removeParticipant: ({ room, identity }) => {
-      const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000));
-      return orIfMissing(rooms.removeParticipant(room, identity, { revokeTokenTs }), undefined);
+      // Tokens issued before this second are refused. The next second covers a token issued just now.
+      const revokeTokenTs = BigInt(Math.floor(Date.now() / 1000) + 1);
+      return sendOrIfMissing(rooms.removeParticipant(room, identity, { revokeTokenTs }), undefined);
     },
 
-    readWebhook: async ({ body, authorization }) => {
-      const { event, room, participant } = await webhooks.receive(body, authorization);
-      if (!room) {
-        return { type: "ignored" };
+    startEvents: (newHandler) => {
+      handler = newHandler;
+      return { stop: () => (handler = undefined) };
+    },
+
+    handleWebhook: async (request) => {
+      const body = await request.text();
+      let event: VideoEventType | null;
+      try {
+        event = toVideoEvent(await webhooks.receive(body, request.headers.get("authorization") ?? ""));
+      } catch (err) {
+        logger.warn({ err }, "LiveKit webhook refused");
+        return new Response(null, { status: 401 });
       }
-      if (event === "room_finished") {
-        return { type: "roomFinished", room: room.name };
+
+      try {
+        if (event) {
+          await handler?.(event);
+        }
+        return new Response(null, { status: 200 });
+      } catch (err) {
+        logger.error({ err, event: event?.type }, "LiveKit webhook failed");
+        return new Response(null, { status: 500 });
       }
-      if (!participant) {
-        return { type: "ignored" };
-      }
-      if (event === "participant_joined") {
-        return { type: "participantJoined", room: room.name, identity: participant.identity };
-      }
-      if (event === "participant_left" || event === "participant_connection_aborted") {
-        return { type: "participantLeft", room: room.name, identity: participant.identity };
-      }
-      return { type: "ignored" };
     },
   };
 }
