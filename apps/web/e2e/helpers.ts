@@ -26,3 +26,18 @@ export async function fillSignUp(page: Page, name: string) {
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return { name, email };
 }
+
+type MailFilterType = { to: string; subject: string; afterId?: string };
+
+export async function waitForMail(page: Page, { to, subject, afterId }: MailFilterType) {
+  let mail = { id: "", subject: "", text: "" };
+  await expect(async () => {
+    const response = await page.request.get("/api/dev-mail", { params: { to } });
+    const newestFirst = (await response.json()) as (typeof mail)[];
+    const newest = newestFirst.find((candidate) => candidate.subject === subject);
+    expect(newest?.id ?? afterId).not.toBe(afterId);
+    mail = newest ?? mail;
+  }).toPass({ timeout: 15_000 });
+
+  return { ...mail, link: /https?:\/\/\S+/.exec(mail.text)?.[0] ?? "" };
+}

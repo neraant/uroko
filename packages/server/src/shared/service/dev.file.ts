@@ -1,9 +1,12 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 export async function writeDevFile(path: string, content: string | Uint8Array): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, content);
+  const draftPath = `${path}.${randomUUID()}.tmp`;
+  await writeFile(draftPath, content);
+  await rename(draftPath, path);
 }
 
 export async function readDevJson(path: string): Promise<unknown> {
