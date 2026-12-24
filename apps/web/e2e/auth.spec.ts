@@ -1,25 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { fillSignUp, PASSWORD, signUp, waitForForm } from "./helpers";
+import { fillSignUp, PASSWORD, signIn, signOut, signUp, waitForForm } from "./helpers";
 
 test("a new user signs up, signs out and signs in again", async ({ page }) => {
   await page.goto("/sign-up");
   await expect(page).toHaveTitle("Sign up | Uroko");
 
   const { name, email } = await signUp(page);
-  await expect(page).toHaveTitle("Home | Uroko");
+  await expect(page).toHaveTitle("Dashboard | Uroko");
 
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL("/sign-in");
+  await signOut(page, name);
   await expect(page).toHaveTitle("Sign in | Uroko");
-  await waitForForm(page);
 
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await signIn(page, email);
+  await expect(page).toHaveURL("/dashboard");
+  await expect(page.getByRole("button", { name })).toBeVisible();
 });
 
 test("an anonymous visitor is sent to sign in, and wrong credentials show an error", async ({ page }) => {
@@ -51,23 +46,25 @@ test("sign-in submitted before hydration keeps the password out of the URL", asy
 
 test("after sign-out neither Back nor the next user shows the previous user", async ({ page }) => {
   const first = await signUp(page, "Ada Lovelace");
-  await page.evaluate(() => window.history.pushState(null, "", "/?second-entry"));
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL("/sign-in");
+  await page.evaluate(() => window.history.pushState(null, "", "/dashboard?second-entry"));
+  await signOut(page, first.name);
 
   await page.goBack();
   await expect(page).toHaveURL("/sign-in");
-  await expect(page.getByText(first.email)).toBeHidden();
+  await expect(page.getByText(first.name)).toBeHidden();
 
   await page.getByRole("link", { name: "Sign up" }).click();
   const second = await fillSignUp(page, "Grace Hopper");
-  await expect(page.getByText(second.email)).toBeVisible();
-  await expect(page.getByText(first.email)).toBeHidden();
+  await expect(page.getByText(second.name)).toBeVisible();
+  await expect(page.getByText(first.name)).toBeHidden();
 });
 
 test("an expired session sends the user to sign in", async ({ page, context }) => {
   await page.clock.install();
   await signUp(page);
+  // TEMPLATE-EXAMPLE: use the first real page that loads data.
+  await page.goto("/examples");
+  await expect(page.getByText("No examples yet")).toBeVisible();
 
   const cookies = await context.cookies();
   const response = await page.request.post("/api/auth/sign-out", { headers: { origin: new URL(page.url()).origin } });
@@ -79,6 +76,21 @@ test("an expired session sends the user to sign in", async ({ page, context }) =
 
   await expect(page).toHaveURL("/sign-in");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+});
+
+test("a lost connection during sign-up explains itself and keeps the form", async ({ page }) => {
+  await page.goto("/sign-up");
+  await waitForForm(page);
+  await page.route("**/api/auth/**", (route) => route.abort());
+  await page.getByLabel("Name").fill("Ada Lovelace");
+  await page.getByLabel("Email").fill("ada@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign up" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "No connection" })).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveValue("Ada Lovelace");
+  await expect(page.getByLabel("Email")).toHaveValue("ada@example.com");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue(PASSWORD);
 });
 
 test("a tutor cannot open a workspace by its ID", async ({ page }) => {

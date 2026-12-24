@@ -21,7 +21,8 @@ export type GoogleEventType = {
   shouldCreateMeet: boolean;
 };
 
-/** Google creates a meeting asynchronously: ask `getMeet` again while it is pending. */
+/** Google creates a meeting asynchronously: ask `getMeet` again while it is pending.
+ * `none` also stands for an event or a calendar that no longer exists. */
 export type GoogleMeetType = { status: "none" | "pending" | "failed" } | { status: "ready"; url: string };
 
 export type GoogleBusyTimeType = { startsAt: Date; endsAt: Date };
@@ -42,9 +43,30 @@ export class GoogleCalendarNotGrantedError extends Error {
   }
 }
 
+export class GoogleCalendarUnavailableError extends Error {
+  constructor() {
+    super("The Google calendar was deleted or is closed for writing");
+    this.name = "GoogleCalendarUnavailableError";
+  }
+}
+
+export class GoogleRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string,
+  ) {
+    super(`Google answered ${status}: ${reason}`);
+    this.name = "GoogleRequestError";
+  }
+}
+
 export type GooglePortType = {
   createAuthorizationUrl: (request: { purpose: GooglePurposeType; state: string; redirectUri: string }) => string;
-  exchangeCode: (request: { code: string; redirectUri: string }) => Promise<GoogleGrantType>;
+  exchangeCode: (request: {
+    purpose: GooglePurposeType;
+    code: string;
+    redirectUri: string;
+  }) => Promise<GoogleGrantType>;
   refreshAccess: (refreshToken: string) => Promise<GoogleAccessType>;
   revoke: (refreshToken: string) => Promise<void>;
 

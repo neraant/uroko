@@ -16,7 +16,6 @@ const DEFAULT_LABELS = {
   hidePassword: "Hide password",
   loading: "Loading",
   mainNavigation: "Main",
-  moreOptions: "More options",
   morePeople: "{count} more",
   noMatches: "Nothing found",
   noMoreOptions: "No more options",

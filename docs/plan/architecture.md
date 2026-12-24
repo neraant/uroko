@@ -132,6 +132,21 @@ All money is an integer in minor units and a currency code. All moments are `tim
 | `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log`                | admin                          |
 | `/dev/mail`, `/dev/google`                                                 | only with dev adapters         |
 
+`/` sends a signed-in user to `/dashboard` or `/admin` and everyone else to `/sign-in`, until the landing page takes the address. `/students/[id]` opens the lessons tab, `/settings` opens the profile.
+
+In `apps/web/src/app`:
+
+| Folder                | What it is                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `(main)`              | the root layout of the whole app: language from the cookie, theme, queries               |
+| `(main)/(app)`        | screens with the menu, only for signed-in users                                          |
+| `(main)/(fullscreen)` | the call: signed-in users, no menu                                                       |
+| `(main)/(auth)`       | sign-in and the like, a signed-in user is sent home                                      |
+| `(main)/invite`       | works for signed-in users too: an invitation can add one more tutor to an account        |
+| `(public)`            | the landing page with its own root layout. There is no `app/layout.tsx`, so it is static |
+
+A section for one role calls `requireRole` in its layout, an admin always passes. This only hides the screen: the API checks the rights to the data.
+
 ## External services
 
 Each service is a folder in `packages/server/src/shared/service/`: a port, a dev adapter, a live adapter. Modules see only the port.
