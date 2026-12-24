@@ -13,8 +13,8 @@ import {
 } from "#src/module/example/infrastructure/example.drizzle.repository";
 import { ConflictError, NotFoundError } from "#src/shared/error/app.error";
 
-const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.User };
-const otherOwner: ActorType = { userId: "user-2", email: "other@example.com", name: "Other", role: UserRole.User };
+const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
+const otherOwner: ActorType = { userId: "user-2", email: "other@example.com", name: "Other", role: UserRole.Tutor };
 const admin: ActorType = { userId: "admin-1", email: "admin@example.com", name: "Admin", role: UserRole.Admin };
 const MISSING_ID = "00000000-0000-4000-8000-000000000000";
 

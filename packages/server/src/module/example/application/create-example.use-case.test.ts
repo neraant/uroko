@@ -9,7 +9,7 @@ import { ListExamplesUseCase } from "#src/module/example/application/list-exampl
 import { ExampleDrizzleRepository } from "#src/module/example/infrastructure/example.drizzle.repository";
 import { ConflictError } from "#src/shared/error/app.error";
 
-const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.User };
+const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
 
 describe("CreateExampleUseCase", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
