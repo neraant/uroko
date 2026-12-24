@@ -14,5 +14,22 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+    environment:
+      LIVEKIT_CONFIG: |
+        rtc: { udp_port: 7882 }
+        room: { auto_create: false }
+        token_revocation: { enabled: true }
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:7880"]
+      interval: 1s
+      retries: 30
+
 volumes:
   pgdata:
