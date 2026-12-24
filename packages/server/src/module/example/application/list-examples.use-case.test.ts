@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ListExamplesUseCase } from "#src/module/example/application/list-examples.use-case";
 import { ExampleDrizzleRepository } from "#src/module/example/infrastructure/example.drizzle.repository";
 
-const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.User };
+const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
 const admin: ActorType = { userId: "admin-1", email: "admin@example.com", name: "Admin", role: UserRole.Admin };
 
 describe("ListExamplesUseCase", () => {
