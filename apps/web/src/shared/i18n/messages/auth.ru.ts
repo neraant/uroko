@@ -16,14 +16,16 @@ export const authRu: TranslationType<typeof authEn> = {
     hasAccount: "Уже есть аккаунт?",
     signInLink: "Войти",
   },
+  forgotPassword: {
+    title: "Забыли пароль?",
+  },
+  resetPassword: {
+    title: "Новый пароль",
+  },
   fields: {
     name: "Имя",
     email: "Email",
     password: "Пароль",
-  },
-  currentUser: {
-    signedInAs: "Вы вошли как",
-    signOut: "Выйти",
   },
   errors: {
     INVALID_EMAIL_OR_PASSWORD: "Неверный email или пароль.",
