@@ -72,3 +72,9 @@ it("reports an unreachable LiveKit and a refusal as an unavailable service", asy
   await expect(createVideo("ws://127.0.0.1:1").ensureRoom(room)).rejects.toThrow(VideoUnavailableError);
   await expect(refused.ensureRoom(room)).rejects.toThrow(VideoUnavailableError);
 });
+
+it("does not sign a token that outlives a removal from the call", () => {
+  const participant = { room: "lesson-1", identity: "ada", name: "Ada" };
+
+  expect(() => createVideo().signToken({ ...participant, expiresInSeconds: 601 })).toThrow(RangeError);
+});

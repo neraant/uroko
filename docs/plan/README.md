@@ -105,6 +105,6 @@ LIVEKIT_CONFIG='{ rtc: { udp_port: 7882 }, room: { auto_create: false }, token_r
   nohup /var/tmp/livekit/livekit-server --dev --bind 0.0.0.0 --node-ip "$(hostname -I | awk '{print $1}')" > /var/tmp/livekit/log 2>&1 &
 ```
 
-Outside Docker `--node-ip` must be the machine's own address: with `127.0.0.1` the browser does not connect.
+Outside Docker `--node-ip` must be the machine's own address: with `127.0.0.1` the browser does not connect. The dev keys are public, so run it like this only in an isolated container.
 
 **Redis.** The container has `redis-server`: use it to check the live adapter from F13.

@@ -17,6 +17,9 @@ import {
 
 type LiveKitConfigType = { url: string; apiKey: string; apiSecret: string; logger: LoggerType };
 
+// LiveKit Cloud forgets a revoked token after 10 minutes.
+const MAX_TOKEN_LIFETIME_SECONDS = 600;
+
 const TRACK_SOURCES: Record<VideoTrackSourceType, TrackSource[]> = {
   camera: [TrackSource.CAMERA],
   microphone: [TrackSource.MICROPHONE],
@@ -83,8 +86,8 @@ export function createLiveKitVideo({ url, apiKey, apiSecret, logger }: LiveKitCo
     closeRoom: (room) => sendOrIfMissing(rooms.deleteRoom(room), undefined),
 
     signToken: ({ room, identity, name, expiresInSeconds }) => {
-      if (expiresInSeconds <= 0) {
-        throw new RangeError("A token must live longer than 0 seconds");
+      if (expiresInSeconds <= 0 || expiresInSeconds > MAX_TOKEN_LIFETIME_SECONDS) {
+        throw new RangeError(`A token must live from 1 to ${MAX_TOKEN_LIFETIME_SECONDS} seconds`);
       }
       const token = new AccessToken(apiKey, apiSecret, { identity, name, ttl: expiresInSeconds });
       token.addGrant({ roomJoin: true, room });
@@ -99,11 +102,21 @@ export function createLiveKitVideo({ url, apiKey, apiSecret, logger }: LiveKitCo
     },
 
     mute: async ({ room, identity, source }) => {
-      const participant = await sendOrIfMissing(rooms.getParticipant(room, identity), null);
-      const tracks = participant?.tracks.filter((track) => TRACK_SOURCES[source].includes(track.source)) ?? [];
-      await Promise.all(
-        tracks.map((track) => sendOrIfMissing(rooms.mutePublishedTrack(room, identity, track.sid, true), null)),
-      );
+      const findTracks = async () => {
+        const participant = await sendOrIfMissing(rooms.getParticipant(room, identity), null);
+        return participant?.tracks.filter((track) => TRACK_SOURCES[source].includes(track.source)) ?? [];
+      };
+      const muteTrack = async (sid: string) => {
+        try {
+          await send(rooms.mutePublishedTrack(room, identity, sid, true));
+        } catch (error) {
+          // LiveKit answers "unavailable", not "not found", when the participant has just left.
+          if ((await findTracks()).some((track) => track.sid === sid)) {
+            throw error;
+          }
+        }
+      };
+      await Promise.all((await findTracks()).map(({ sid }) => muteTrack(sid)));
     },
 
     setAttributes: async ({ room, identity, attributes }) => {

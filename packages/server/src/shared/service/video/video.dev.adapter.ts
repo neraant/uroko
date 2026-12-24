@@ -8,6 +8,10 @@ const POLL_INTERVAL_MS = 2_000;
 
 type ParticipantsType = Map<string, number>;
 
+declare global {
+  var __stopDevVideoEvents: (() => void) | undefined;
+}
+
 export function createDevVideo(logger: LoggerType): VideoPortType {
   const video = createLiveKitVideo({ ...LOCAL_LIVEKIT, logger });
 
@@ -15,48 +19,43 @@ export function createDevVideo(logger: LoggerType): VideoPortType {
     ...video,
 
     startEvents: (handler) => {
+      // Next.js reloads this module in development, and the old timer would keep running.
+      globalThis.__stopDevVideoEvents?.();
       const webhooks = video.startEvents(handler);
-      const reported = new Map<string, ParticipantsType>();
-      let isBusy = false;
-      let isFailing = false;
-
-      async function poll(): Promise<void> {
-        if (isBusy) {
-          return;
-        }
-        isBusy = true;
-        try {
-          await reportChanges(video, reported, handler);
-          isFailing = false;
-        } catch (err) {
-          if (!isFailing) {
-            logger.warn({ err }, "local LiveKit poll failed");
-          }
-          isFailing = true;
-        } finally {
-          isBusy = false;
-        }
-      }
-
-      const interval = setInterval(() => void poll(), POLL_INTERVAL_MS).unref();
-      return {
-        stop: () => {
-          clearInterval(interval);
-          webhooks.stop();
-        },
+      const stopPolling = pollRooms(video, handler, logger);
+      const stop = () => {
+        stopPolling();
+        webhooks.stop();
       };
+      globalThis.__stopDevVideoEvents = stop;
+      return { stop };
     },
   };
 }
 
-async function reportChanges(
-  video: VideoPortType,
-  reported: Map<string, ParticipantsType>,
-  handler: VideoEventHandlerType,
-): Promise<void> {
-  const rooms = await video.listRooms();
+function pollRooms(video: VideoPortType, handler: VideoEventHandlerType, logger: LoggerType): () => void {
+  const reported = new Map<string, ParticipantsType>();
+  let isBusy = false;
+  let isUnavailable = false;
 
-  for (const room of new Set([...reported.keys(), ...rooms])) {
+  async function poll(): Promise<void> {
+    try {
+      const rooms = await video.listRooms();
+      isUnavailable = false;
+      for (const room of new Set([...reported.keys(), ...rooms])) {
+        await reportRoom(room, rooms.includes(room)).catch((err: unknown) =>
+          logger.error({ err, room }, "video event failed"),
+        );
+      }
+    } catch (err) {
+      if (!isUnavailable) {
+        logger.warn({ err }, "local LiveKit is unavailable");
+      }
+      isUnavailable = true;
+    }
+  }
+
+  async function reportRoom(room: string, isOpen: boolean): Promise<void> {
     const known = reported.get(room) ?? new Map<string, number>();
     reported.set(room, known);
     const participants = await video.listParticipants(room);
@@ -72,9 +71,17 @@ async function reportChanges(
         known.set(identity, joinedAt);
       }
     }
-    if (!rooms.includes(room)) {
+    if (!isOpen) {
       await handler({ type: "roomFinished", room });
       reported.delete(room);
     }
   }
+
+  const interval = setInterval(() => {
+    if (!isBusy) {
+      isBusy = true;
+      void poll().finally(() => (isBusy = false));
+    }
+  }, POLL_INTERVAL_MS).unref();
+  return () => clearInterval(interval);
 }
