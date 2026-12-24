@@ -11,7 +11,7 @@
 node scripts/plan.mjs
 ```
 
-The command prints the waves of tasks, marks with `→` the ones ready to start, and checks the plan: every criterion has a task that builds it and a task that verifies it, the numbers exist, the dependencies have no cycle. On an error it exits with code 1.
+The command prints the waves of tasks, marks with `→` the ones ready to start and with `~` the ones that can start with a part, see [Starting early](#starting-early), and checks the plan: every criterion has a task that builds it and a task that verifies it, the numbers exist, the dependencies have no cycle. On an error it exits with code 1.
 
 The header of a task:
 
@@ -23,7 +23,7 @@ The header of a task:
 | `locks`    | what the task occupies. Two tasks that share a lock do not run in parallel |
 | `criteria` | the criteria it covers, in full or in part                                 |
 
-The "Areas" section lists files. A lock named after a module means its folders in all packages, `db` means the schema and migrations, `server-app` means `packages/server/src/app` and the combined contract, `web-shell` means the navigation and shared layouts.
+The "Areas" section lists files. A lock named after a module means its folders in all packages. A lock like `lesson-calendar` is one part of a module: it may run together with other parts and with the module's own lock. Such tasks both add lines to the contract, router, `api` and texts of the module, and the second one to merge keeps both. `db` means the schema and migrations, `server-app` means `packages/server/src/app` and the combined contract, `web-shell` means the navigation and shared layouts.
 
 **Progress** is marked only in the task's own file: the last commit of the PR sets `status: done` and the PR number. There is no common checklist, so parallel PRs do not conflict.
 
@@ -31,15 +31,15 @@ The "Areas" section lists files. A lock named after a module means its folders i
 
 | Stage                | Tasks                                   | Result                                                        |
 | -------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| 0. Foundation        | F01–F18                                 | Base, database schema, contracts, app shell, service adapters |
-| 1. Access and people | A01–A04, S01–S02, N01, N03, P01–P06     | Accounts, files, notifications, students, groups              |
+| 0. Foundation        | F01–F19                                 | Base, database schema, contracts, app shell, service adapters |
+| 1. Access and people | A01–A05, S01–S02, N01, N03, P01–P06     | Accounts, files, notifications, students, groups              |
 | 2. Schedule          | L01–L07                                 | Calendar, lessons, series, moves, attendance                  |
-| 3. Communication     | H01–H03, B01–B06, C01–C09               | Chats, board, calls, recording                                |
-| 4. Study and money   | W01–W04, M01–M04, G01–G03, D01–D02, N02 | Homework, payments, Google, dashboards, reminders             |
+| 3. Communication     | H01–H03, B01–B07, C01–C09               | Chats, board, calls, recording                                |
+| 4. Study and money   | W01–W04, M01–M05, G01–G03, D01–D02, N02 | Homework, payments, Google, dashboards, reminders             |
 | 5. Service           | X01–X04, Z01–Z03, U01                   | Admin area, landing page, animations                          |
 | 6. Verification      | V01–V08                                 | Every criterion checked in the app, README and report         |
 
-Stages 1–5 overlap in time, the dependencies set the order. The longest chain goes through lessons, the board and the call workspace, so start L, B and C tasks first when there is a choice.
+Stages 1–5 overlap in time, the dependencies set the order. F08 and F09 come first: almost everything waits for them. After that start S01, L01, B01 and C01 first when there is a choice, the longest chains go through them.
 
 ## Process for one task
 
@@ -67,6 +67,15 @@ Before F01 the repository has no code and no CI. CI with two jobs (`check` and `
 - checks rights on the server and has a "someone else's user" test;
 - gives an admin the same data through the workspace;
 - writes no personal data to logs and analytics.
+
+### Starting early
+
+A task with the "Can start early" section begins before its dependencies are in `master` and merges after them.
+
+- Until F08 is merged do not create or edit `*.contract.ts`, `*.router.ts`, `<module>.api.ts` and the container. Schemas, domain, use cases, repositories and web components are fine.
+- `knip` fails on unused code. A test counts as use, and a component has to be shown on an existing page.
+- Our own modules are never replaced with fakes. A use case that asks another module waits for F09. Events can be published on the bus in a test.
+- When a dependency is only in an open PR, start from its branch and merge `master` after it is merged.
 
 ### Parallel PRs
 
