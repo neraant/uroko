@@ -42,9 +42,31 @@ export class GoogleCalendarNotGrantedError extends Error {
   }
 }
 
+/** The calendar was deleted, or the user may no longer write to it. */
+export class GoogleCalendarUnavailableError extends Error {
+  constructor() {
+    super("The Google calendar is not available");
+    this.name = "GoogleCalendarUnavailableError";
+  }
+}
+
+export class GoogleRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string,
+  ) {
+    super(`Google answered ${status}: ${reason}`);
+    this.name = "GoogleRequestError";
+  }
+}
+
 export type GooglePortType = {
   createAuthorizationUrl: (request: { purpose: GooglePurposeType; state: string; redirectUri: string }) => string;
-  exchangeCode: (request: { code: string; redirectUri: string }) => Promise<GoogleGrantType>;
+  exchangeCode: (request: {
+    purpose: GooglePurposeType;
+    code: string;
+    redirectUri: string;
+  }) => Promise<GoogleGrantType>;
   refreshAccess: (refreshToken: string) => Promise<GoogleAccessType>;
   revoke: (refreshToken: string) => Promise<void>;
 
