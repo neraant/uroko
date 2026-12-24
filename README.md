@@ -64,6 +64,24 @@ Put local values into `.env.local`: Turborepo does not pass most of these variab
 
 The live adapters are being added one by one. Until the last one is merged, `live` starts but answers requests with an error that names the missing adapter.
 
+### Files in Cloudflare R2
+
+1. Create a bucket for each environment. Leave public access off and do not choose a jurisdiction: those buckets have another address.
+2. Create an API token with the "Object Read & Write" permission for this bucket only. It gives the access key ID and the secret.
+3. In the bucket's settings add this CORS policy with the address of the app from `BETTER_AUTH_URL`, without a slash at the end. Browsers upload and read files directly, and without the policy uploads fail.
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://uroko.example.com"],
+    "AllowedMethods": ["GET", "PUT"],
+    "AllowedHeaders": ["content-type", "range"],
+    "ExposeHeaders": ["accept-ranges", "content-length", "content-range", "etag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
 The tests do not read `.env.local`. Set these in the shell, for example `PLAYWRIGHT_CHROMIUM_PATH=/path/to/chromium pnpm e2e`:
 
 | Variable                   | Value                                                    |
