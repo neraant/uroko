@@ -77,7 +77,6 @@ export const studentRu: TranslationType<typeof studentEn> = {
     empty: {
       lessons: "Уроков с этим учеником пока нет",
       homework: "Заданий для этого ученика пока нет",
-      payments: "Начислений и оплат пока нет",
       files: "Файлов этого ученика пока нет",
     },
   },

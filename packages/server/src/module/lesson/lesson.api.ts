@@ -10,8 +10,10 @@ import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.
 import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
 import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
 import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
+import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
 import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
+import { createLessonDiscountTransaction } from "#src/module/lesson/infrastructure/lesson-discount.drizzle.repository";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
 import { createLessonRouter } from "#src/module/lesson/transport/lesson.router";
 import type { NotificationApiType } from "#src/module/notification/notification.api";
@@ -25,6 +27,7 @@ type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "listNext">;
 
 export type LessonApiType = LessonReadsType & {
   bindTo: (client: DbClientType) => LessonReadsType;
+  setDiscount: SetDiscountUseCase["execute"];
 };
 
 export type LessonModuleDepsType = {
@@ -52,7 +55,11 @@ export function createLessonModule({ db, outbox, publish, modules }: LessonModul
       groups: modules().group.api.bindTo(client),
     }));
   const reads = createReads(db);
-  const api: LessonApiType = Object.assign(reads, { bindTo: createReads });
+  const setDiscount = new SetDiscountUseCase(createLessonDiscountTransaction(db, publish));
+  const api: LessonApiType = Object.assign(reads, {
+    bindTo: createReads,
+    setDiscount: setDiscount.execute.bind(setDiscount),
+  });
 
   const transaction: LessonTransactionType = (work) =>
     db.transaction((tx) =>
