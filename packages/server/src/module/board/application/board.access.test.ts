@@ -14,6 +14,7 @@ import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardDrizzleRepository } from "#src/module/board/infrastructure/board.drizzle.repository";
 import { createGroupModule } from "#src/module/group/group.api";
 import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createProfileModule } from "#src/module/profile/profile.api";
 import { createStudentModule } from "#src/module/student/student.api";
 import { ForbiddenError, NotFoundError } from "#src/shared/error/app.error";
 
@@ -49,10 +50,14 @@ describe("BoardAccess", () => {
 
   beforeEach(async () => {
     const { db } = database;
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    const lesson = createLessonModule({ db, modules: () => ({ student, group }) });
-    access = new BoardAccess(new BoardDrizzleRepository(db), () => lesson.api);
+    const deps = { db, modules: () => modules };
+    const modules = {
+      student: createStudentModule(deps),
+      group: createGroupModule(deps),
+      lesson: createLessonModule(deps),
+      profile: createProfileModule(deps),
+    };
+    access = new BoardAccess(new BoardDrizzleRepository(db), () => modules.lesson.api);
 
     await db.delete(lessonTable);
     await db.delete(groupTable);

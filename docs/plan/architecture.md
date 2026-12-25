@@ -193,6 +193,14 @@ Besides them: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BE
 
 `storage` also has multipart upload (create, upload a part, complete, abort) and reads an object as a stream. `video` has no recording, see [Call recording](#call-recording).
 
+## Files
+
+1. **Upload.** `useFileUploads` and `FileUploader` from `apps/web/src/shared/file/` send the files to the storage and give their IDs. The form sends the IDs to its own module.
+2. **Attaching.** The module checks that the target may be changed, locks it and calls `modules().file.api.bindTo(tx).replaceFiles(scope, { target, spaceOwnerId, fileIds })` in the same transaction. `spaceOwnerId` is the tutor of the target. The call replaces the whole list and refuses files the user may not attach. `listFiles` reads the files for a DTO, `copyFiles` is for copies made by the server: it also replaces the list and checks no access.
+3. **Access.** The module describes its targets in `fileAccess` under the names from `FileTarget` in `packages/server/src/shared/file/file.port.ts`. A check gets the scope, the ID of the target and a transaction. It checks `workspace` and reads through that transaction, because the target may not be committed yet. A target that nobody describes is closed.
+4. **Opening.** `getFileUrl(id)` gives `/api/files/<id>`. Each request checks access and redirects to a storage link valid for 60 seconds.
+5. **Deleting.** Removing the link is enough. The sweep deletes files that have no links and are older than a day.
+
 ## Background work
 
 1. **`outbox`.** A use case adds a row in its own transaction. After the commit the `job` port asks to process the queue, the use case does not have to. The handler claims a row briefly, closes the transaction, makes the external call and saves the result. A row may have a time before which it must not be taken: the port wakes the handler at that time, or the last sweep before it does if that is more than 30 minutes away.
