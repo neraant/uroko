@@ -20,7 +20,6 @@ import type { AppModuleType } from "#src/shared/module/app.module";
 type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfUser">;
 
 export type StudentApiType = StudentReadsType & {
-  /** The same reads inside a transaction. */
   bindTo: (client: DbClientType) => StudentReadsType;
 };
 

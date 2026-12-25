@@ -57,9 +57,10 @@ describe("app", () => {
   }
 
   async function signUp(): Promise<string> {
-    const response = await app.auth.handleRequest(
-      authRequest("/sign-up/email", { name: "Ada", email: "ada@example.com", password: "correct-horse-battery" }),
-    );
+    const credentials = { email: "ada@example.com", password: "correct-horse-battery" };
+    await app.auth.handleRequest(authRequest("/sign-up/email", { name: "Ada", ...credentials }));
+    await database.db.update(userTable).set({ emailVerified: true });
+    const response = await app.auth.handleRequest(authRequest("/sign-in/email", credentials));
     expect(response.status).toBe(200);
     return response.headers
       .getSetCookie()
@@ -90,6 +91,15 @@ describe("app", () => {
     await app.auth.getActor(new Headers({ cookie }), { refresh: false });
 
     expect(await database.db.select({ expiresAt: sessionTable.expiresAt }).from(sessionTable)).toEqual([{ expiresAt }]);
+  });
+
+  it("does not let Better Auth change the profile past its own rules", async () => {
+    const request = authRequest("/update-user", { name: "", image: "https://example.com/photo.png" });
+    request.headers.set("cookie", cookie);
+
+    const response = await app.auth.handleRequest(request);
+
+    expect(response.status).toBe(404);
   });
 
   it("updates the last visit at most once an hour", async () => {

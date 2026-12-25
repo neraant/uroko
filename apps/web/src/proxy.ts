@@ -1,13 +1,26 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
-import { isPublicPath, routes } from "@/shared/routes.const";
+import { LOCALE_COOKIE_OPTIONS } from "@/shared/i18n/locale-cookie.const";
+import { getLandingLocale, getSignInPath, isPublicPath, REQUEST_PATH_HEADER } from "@/shared/routes.const";
 
 export function proxy(request: NextRequest) {
-  if (isPublicPath(request.nextUrl.pathname) || getSessionCookie(request)) {
-    return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
+  const path = `${pathname}${search}`;
+  const landingLocale = getLandingLocale(pathname);
+
+  if (landingLocale) {
+    const response = NextResponse.next();
+    response.cookies.set({ ...LOCALE_COOKIE_OPTIONS, value: landingLocale });
+    return response;
   }
 
-  return NextResponse.redirect(new URL(routes.signIn, request.url));
+  if (isPublicPath(pathname) || getSessionCookie(request)) {
+    const headers = new Headers(request.headers);
+    headers.set(REQUEST_PATH_HEADER, path);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  return NextResponse.redirect(new URL(getSignInPath(path), request.url));
 }
 
 export const config = {

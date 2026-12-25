@@ -15,20 +15,19 @@ import {
   type PublishType,
 } from "#src/module/group/infrastructure/group.drizzle.repository";
 import { createGroupRouter } from "#src/module/group/transport/group.router";
-import type { StudentApiType } from "#src/module/student/student.api";
+import type { StudentPortType } from "#src/module/group/application/port/group.port";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
 type GroupReadsType = Pick<GroupDetailsQuery, "find" | "findOfTutor" | "isMember" | "listGroupIds" | "listNames">;
 
 export type GroupApiType = GroupReadsType & {
-  /** The same reads inside a transaction. */
   bindTo: (client: DbClientType) => GroupReadsType;
 };
 
 type GroupModuleDepsType = {
   db: DatabaseType;
   publish: PublishType;
-  modules: () => { student: { api: StudentApiType } };
+  modules: () => { student: { api: StudentPortType & { bindTo: (client: DbClientType) => StudentPortType } } };
 };
 
 export function createGroupModule({ db, publish, modules }: GroupModuleDepsType) {

@@ -12,14 +12,15 @@ import {
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { PlusIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { CreateGroupForm } from "@/module/group/components/create-group-form";
 
 export function CreateGroupDialog() {
   const t = useTranslations("group.create");
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <Dialog>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger render={<Button />}>
         <PlusIcon />
         {t("open")}
@@ -29,7 +30,7 @@ export function CreateGroupDialog() {
           <DialogTitle>{t("open")}</DialogTitle>
         </DialogHeader>
         <Suspense fallback={<FormSkeleton />}>
-          <CreateGroupForm />
+          <CreateGroupForm onCreated={() => setIsOpen(false)} />
         </Suspense>
       </DialogContent>
     </Dialog>

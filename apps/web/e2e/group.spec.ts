@@ -61,6 +61,7 @@ test("a tutor creates a group, sets a personal price and changes the members", a
   await page.screenshot({ path: testInfo.outputPath("card.png"), fullPage: true });
 
   await openMemberAction(page, "Ola Nowak", "Remove from group");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("remove.png") });
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(members).toHaveCount(2);
@@ -96,4 +97,29 @@ test("another tutor cannot open the group by its address", async ({ page, browse
   await expect(stranger.getByRole("alert").filter({ hasText: "This group no longer exists" })).toBeVisible();
   await expect(stranger.getByText("Private club")).toBeHidden();
   await stranger.context().close();
+});
+
+test("a tutor opens a group on a phone in Russian", async ({ page }, testInfo) => {
+  await signUp(page);
+  await createStudent(page, "Мия Новак", "RUB");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const saved = await page.request.patch("/api/v1/profile", { data: { locale: "ru" } });
+  expect(saved.status()).toBe(200);
+  await page.goto("/groups");
+  await page.getByRole("button", { name: "Новая группа" }).click();
+  await dialog(page).getByLabel("Название").fill("Английский A2");
+  await dialog(page).getByLabel("Цена урока для одного ученика").fill("1500,5");
+  await dialog(page).getByRole("combobox", { name: "Ученики" }).fill("Мия");
+  await page.getByRole("option", { name: "Мия Новак" }).click();
+  await page.keyboard.press("Tab");
+  await page.screenshot({ path: testInfo.outputPath("create-ru.png") });
+  await dialog(page).getByRole("button", { name: "Создать группу" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Английский A2" })).toBeVisible();
+  await expect(main(page).getByRole("listitem")).toContainText(/1\s500,50\s₽/);
+  await page.screenshot({ path: testInfo.outputPath("card-ru.png"), fullPage: true });
+  await page.getByRole("button", { name: "Действия: Мия Новак" }).click();
+  await page.getByRole("menuitem", { name: "Убрать из группы" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("remove-ru.png") });
 });

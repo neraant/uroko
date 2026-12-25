@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQueries } from "@tanstack/react-query";
 import { MoneyField } from "@workspace/design-system/components/forms/money-field";
 import { MultiComboboxField } from "@workspace/design-system/components/forms/multi-combobox-field";
 import { Column } from "@workspace/design-system/components/layout/column";
@@ -19,20 +19,26 @@ import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { routes } from "@/shared/routes.const";
 
-export function CreateGroupForm() {
+type CreateGroupFormProps = {
+  onCreated: () => void;
+};
+
+export function CreateGroupForm({ onCreated }: CreateGroupFormProps) {
   const t = useTranslations("group");
   const tValidation = useTranslations("common.validation");
   const router = useRouter();
   const toErrorMessage = useErrorMessage();
   const toIssueText = useIssueText();
   const queryClient = useQueryClient();
-  const { data: students } = useSuspenseQuery(orpc.student.options.queryOptions());
+  const [{ data: students }, { data: teaching }] = useSuspenseQueries({
+    queries: [orpc.student.options.queryOptions(), orpc.profile.getTeachingSettings.queryOptions()],
+  });
   const form = useForm<CreateGroupFormType>({
     resolver: zodResolver(createGroupFormSchema, { error: toIssueText }),
     defaultValues: {
       name: "",
       subject: "",
-      currency: students[0]?.currency ?? "USD",
+      currency: teaching.currency ?? students[0]?.currency ?? "USD",
       studentIds: [],
       personalPrices: {},
     },
@@ -43,6 +49,7 @@ export function CreateGroupForm() {
     orpc.group.create.mutationOptions({
       onSuccess: async ({ id }) => {
         await queryClient.invalidateQueries({ queryKey: orpc.group.key() });
+        onCreated();
         router.push(`${routes.groups}/${id}`);
       },
       onError: (error) => setError("root", { message: toErrorMessage(error) }),
