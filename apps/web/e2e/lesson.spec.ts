@@ -6,7 +6,7 @@ import { createUser, signIn, signUp, waitForForm, withDatabase } from "./helpers
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-// P01 to P03 add the screens for students, groups and invitations.
+// P02 and P03 add the screens for groups and invitations.
 async function addStudents(tutorId: string, userId: string): Promise<string> {
   const [miaId, leoId, groupId] = [randomUUID(), randomUUID(), randomUUID()];
   await withDatabase(async (db) => {

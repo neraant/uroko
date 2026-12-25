@@ -34,10 +34,12 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
     await page.screenshot({ path: testInfo.outputPath(`${path.split("/")[1]}.png`) });
   }
 
-  await page.goto("/students/any");
-  await expect(page).toHaveURL("/students/any/lessons");
+  const response = await page.request.post("/api/v1/students", { data: { name: "Mia Novak" } });
+  const { id } = (await response.json()) as { id: string };
+  await page.goto(`/students/${id}`);
+  await expect(page).toHaveURL(`/students/${id}/lessons`);
   await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
-  await expect(page).toHaveURL("/students/any/payments");
+  await expect(page).toHaveURL(`/students/${id}/payments`);
   await expect(page).toHaveTitle("Payments | Uroko");
   await expect(page.getByText("No charges or payments yet")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student-payments.png") });
