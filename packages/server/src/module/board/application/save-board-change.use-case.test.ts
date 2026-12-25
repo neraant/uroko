@@ -136,7 +136,7 @@ describe("SaveBoardChangeUseCase", () => {
   it("sends a saved change to the channel of the board, and only a signal when it is large", async () => {
     const events: unknown[] = [];
     const { unsubscribe } = await realtime.subscribe({
-      channels: [getBoardChannel(id)],
+      channel: getBoardChannel(id),
       onEvent: (_channel, event) => void events.push(event),
       onInterrupted: () => undefined,
     });
