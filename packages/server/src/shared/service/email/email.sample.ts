@@ -1,6 +1,7 @@
 import { Locale } from "@workspace/contract/shared/locale.schema";
 import { createSampleNotifications } from "#src/shared/notification/notification.sample";
 import type { EmailContentType } from "#src/shared/service/email/email.port";
+import { createAccountExistsEmail } from "#src/shared/service/email/template/account-exists.template";
 import { createConfirmEmail } from "#src/shared/service/email/template/confirm-email.template";
 import { createInvitationEmail } from "#src/shared/service/email/template/invitation.template";
 import { createNotificationEmail } from "#src/shared/service/email/template/notification.template";
@@ -18,5 +19,6 @@ export function createSampleEmails(baseUrl: string): EmailContentType[] {
     ...createSampleNotifications(locale).map((notification) =>
       createNotificationEmail({ notification, locale, timeZone: TIME_ZONES[locale], baseUrl }),
     ),
+    createAccountExistsEmail({ locale, url }),
   ]);
 }

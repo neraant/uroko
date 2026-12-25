@@ -1,4 +1,14 @@
-import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
+import {
+  createConfirmedPath,
+  RETURN_PATH_PARAM,
+  toReturnPath,
+  withReturnPath,
+} from "@workspace/contract/auth/auth.return-path";
+import { type ActorType, UserRole, type UserRoleType } from "@workspace/contract/auth/auth.schema";
+import { detectLocale, LOCALE_COOKIE, toLocale } from "@workspace/contract/shared/locale.detect";
+import { Locale, type LocaleType } from "@workspace/contract/shared/locale.schema";
 import type { WorkspaceType } from "@workspace/contract/shared/scope.schema";
 import type { DatabaseType } from "@workspace/database/client";
 import {
@@ -10,22 +20,63 @@ import {
 } from "@workspace/database/schema/auth.schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware } from "better-auth/api";
+import { parseCookies } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { and, eq, isNull, lte, ne, or } from "drizzle-orm";
 import { z } from "zod";
+import { AttemptLimiter } from "#src/module/auth/infrastructure/attempt.limiter";
+import { SignInGuard } from "#src/module/auth/infrastructure/sign-in.guard";
 import type { LoggerType } from "#src/shared/log/app.logger";
+import type { EmailContentType, EmailPortType } from "#src/shared/service/email/email.port";
+import { createAccountExistsEmail } from "#src/shared/service/email/template/account-exists.template";
+import { createConfirmEmail } from "#src/shared/service/email/template/confirm-email.template";
+import { createResetPasswordEmail } from "#src/shared/service/email/template/reset-password.template";
 
 export type BetterAuthAdapterDepsType = {
   db: DatabaseType;
   logger: LoggerType;
+  services: { email: EmailPortType };
   config: { secret: string; baseUrl: string; trustedOrigins: string[]; rateLimit: boolean };
 };
 
+type DeferType = (task: Promise<void>) => void;
+
+type StudentSignUpType = { name: string; email: string; password: string; returnPath: string };
+
+type RequestStateType = {
+  locale: LocaleType;
+  defer?: DeferType;
+  newUserRole?: UserRoleType;
+  isRepeatedSignUp?: boolean;
+  passwordResetEmail?: string;
+};
+
+type EmailKindType = "confirm" | "reset-password" | "account-exists";
+
+type AuthEventsType = {
+  sendConfirmEmail: (message: { email: string; url: string }) => Promise<void>;
+  sendResetPasswordEmail: (message: { email: string; url: string }) => Promise<void>;
+  repeatSignUp: (email: string) => Promise<void>;
+  completePasswordReset: (user: { id: string; email: string }) => Promise<void>;
+};
+
 const LAST_SEEN_STEP_MS = 60 * 60 * 1000;
+const RESET_LINK_SECONDS = 60 * 60;
+const CONFIRM_LINK_SECONDS = 24 * 60 * 60;
+const EMAIL_RULE = { max: 5, windowMs: 60 * 60 * 1000 };
+const RESET_PASSWORD_PATH = "/reset-password";
 
 const userRoleSchema = z.enum(UserRole);
+const signInBodySchema = z.object({ email: z.string() });
 
-function createBetterAuth({ db, logger, config }: BetterAuthAdapterDepsType) {
+const requestState = new AsyncLocalStorage<RequestStateType>();
+
+function createBetterAuth(
+  { db, logger, config }: BetterAuthAdapterDepsType,
+  signInGuard: SignInGuard,
+  events: AuthEventsType,
+) {
   return betterAuth({
     secret: config.secret,
     baseURL: config.baseUrl,
@@ -42,7 +93,52 @@ function createBetterAuth({ db, logger, config }: BetterAuthAdapterDepsType) {
       },
       transaction: true,
     }),
-    emailAndPassword: { enabled: true },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
+      sendResetPassword: ({ user, url }) =>
+        events.sendResetPasswordEmail({
+          email: user.email,
+          url: setCallbackPath(url, (returnPath) => withReturnPath(RESET_PASSWORD_PATH, returnPath)),
+        }),
+      onExistingUserSignUp: ({ user }) => events.repeatSignUp(user.email),
+      onPasswordReset: ({ user }) => events.completePasswordReset(user),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      // Someone else may have signed up with this address. Signing in with the password reveals it, an open session would not.
+      autoSignInAfterVerification: false,
+      expiresIn: CONFIRM_LINK_SECONDS,
+      sendVerificationEmail: ({ user, url }) =>
+        events.sendConfirmEmail({ email: user.email, url: setCallbackPath(url, createConfirmedPath) }),
+    },
+    verification: { storeIdentifier: "hashed" },
+    databaseHooks: {
+      user: {
+        create: {
+          before: (user) => {
+            const role = requestState.getStore()?.newUserRole;
+            return Promise.resolve({ data: role ? { ...user, role } : user });
+          },
+        },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const body = signInBodySchema.safeParse(ctx.body);
+        if (config.rateLimit && ctx.path === "/sign-in/email" && body.success) {
+          await signInGuard.checkAttempt(ctx, body.data.email);
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const email = ctx.context.newSession?.user.email ?? requestState.getStore()?.passwordResetEmail;
+        if (email) {
+          await signInGuard.trustDevice(ctx, email);
+        }
+      }),
+    },
     user: {
       additionalFields: {
         role: { type: "string", required: true, defaultValue: UserRole.Tutor, input: false },
@@ -67,11 +163,26 @@ export class BetterAuthAdapter {
   private readonly auth: ReturnType<typeof createBetterAuth>;
   private readonly db: DatabaseType;
   private readonly logger: LoggerType;
+  private readonly email: EmailPortType;
+  private readonly limiter: AttemptLimiter;
+  private readonly isRateLimited: boolean;
 
   constructor(deps: BetterAuthAdapterDepsType) {
-    this.auth = createBetterAuth(deps);
     this.db = deps.db;
     this.logger = deps.logger;
+    this.email = deps.services.email;
+    this.limiter = new AttemptLimiter(deps.db, deps.config.secret);
+    this.isRateLimited = deps.config.rateLimit;
+    this.auth = createBetterAuth(deps, new SignInGuard(this.limiter), {
+      sendConfirmEmail: ({ email, url }) =>
+        this.sendEmail("confirm", email, createConfirmEmail({ locale: this.getLocale(), url })),
+      sendResetPasswordEmail: ({ email, url }) =>
+        requestState.getStore()?.isRepeatedSignUp
+          ? this.sendEmail("account-exists", email, createAccountExistsEmail({ locale: this.getLocale(), url }))
+          : this.sendEmail("reset-password", email, createResetPasswordEmail({ locale: this.getLocale(), url })),
+      repeatSignUp: (email) => this.repeatSignUp(email),
+      completePasswordReset: (user) => this.completePasswordReset(user),
+    });
   }
 
   async getActor(headers: Headers, { refresh = true } = {}): Promise<ActorType | null> {
@@ -112,12 +223,87 @@ export class BetterAuthAdapter {
     return user ?? null;
   }
 
-  async handleRequest(request: Request): Promise<Response> {
+  /** The role is never taken from a request: the caller checks that the visitor was invited. */
+  async signUpStudent({ returnPath, ...body }: StudentSignUpType, headers: Headers): Promise<void> {
+    await requestState.run({ locale: readLocale(headers), newUserRole: UserRole.Student }, () =>
+      this.auth.api.signUpEmail({ body: { ...body, callbackURL: createConfirmedPath(returnPath) } }),
+    );
+  }
+
+  /** `defer` finishes the sending after the response, so its duration does not reveal that the account exists. */
+  async handleRequest(request: Request, { defer }: { defer?: DeferType } = {}): Promise<Response> {
     try {
-      return await this.auth.handler(request);
+      return await requestState.run({ locale: readLocale(request.headers), defer }, () => this.auth.handler(request));
     } catch (err) {
       this.logger.error({ err }, "auth request failed");
       return Response.json({ code: "INTERNAL_SERVER_ERROR", message: "Internal server error" }, { status: 500 });
     }
   }
+
+  private getLocale(): LocaleType {
+    return requestState.getStore()?.locale ?? Locale.En;
+  }
+
+  private async repeatSignUp(email: string): Promise<void> {
+    await requestState.run({ locale: this.getLocale(), ...requestState.getStore(), isRepeatedSignUp: true }, () =>
+      this.auth.api.requestPasswordReset({ body: { email, redirectTo: RESET_PASSWORD_PATH } }),
+    );
+  }
+
+  private async completePasswordReset({ id, email }: { id: string; email: string }): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.delete(verificationTable).where(eq(verificationTable.value, id));
+      const openedLinkFromMailbox = { emailVerified: true };
+      await tx.update(userTable).set(openedLinkFromMailbox).where(eq(userTable.id, id));
+    });
+    await this.limiter.reset(this.getEmailKey("reset-password", email));
+    await this.limiter.reset(this.getEmailKey("account-exists", email));
+    const state = requestState.getStore();
+    if (state) {
+      state.passwordResetEmail = email;
+    }
+  }
+
+  private async sendEmail(kind: EmailKindType, email: string, content: EmailContentType): Promise<void> {
+    const task = this.sendLimitedEmail(kind, email, content).catch((err: unknown) => {
+      this.logger.error({ err, kind }, "auth email was not sent");
+    });
+    const defer = requestState.getStore()?.defer;
+    if (defer) {
+      defer(task);
+      return;
+    }
+    await task;
+  }
+
+  private async sendLimitedEmail(kind: EmailKindType, email: string, content: EmailContentType): Promise<void> {
+    const key = this.getEmailKey(kind, email);
+    if (this.isRateLimited && !(await this.limiter.consume(key, EMAIL_RULE)).isAllowed) {
+      this.logger.warn({ kind }, "auth email skipped, too many for one address");
+      return;
+    }
+    try {
+      await this.email.send({ ...content, to: { email }, idempotencyKey: randomUUID() });
+    } catch (err) {
+      await this.limiter.giveBack(key);
+      throw err;
+    }
+  }
+
+  private getEmailKey(kind: EmailKindType, email: string): string {
+    return `email:${kind}:${this.limiter.hashEmail(email)}`;
+  }
+}
+
+// Anyone can ask for a link to someone else's address, so only the return address is taken from the request.
+function setCallbackPath(link: string, createPath: (returnPath: string | null) => string): string {
+  const url = new URL(link);
+  const requested = new URL(url.searchParams.get("callbackURL") ?? "", url.origin);
+  url.searchParams.set("callbackURL", createPath(toReturnPath(requested.searchParams.get(RETURN_PATH_PARAM))));
+  return url.toString();
+}
+
+function readLocale(headers: Headers): LocaleType {
+  const cookie = parseCookies(headers.get("cookie") ?? "").get(LOCALE_COOKIE);
+  return toLocale(cookie) ?? detectLocale(headers.get("accept-language"));
 }

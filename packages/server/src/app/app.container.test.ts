@@ -57,9 +57,10 @@ describe("app", () => {
   }
 
   async function signUp(): Promise<string> {
-    const response = await app.auth.handleRequest(
-      authRequest("/sign-up/email", { name: "Ada", email: "ada@example.com", password: "correct-horse-battery" }),
-    );
+    const credentials = { email: "ada@example.com", password: "correct-horse-battery" };
+    await app.auth.handleRequest(authRequest("/sign-up/email", { name: "Ada", ...credentials }));
+    await database.db.update(userTable).set({ emailVerified: true });
+    const response = await app.auth.handleRequest(authRequest("/sign-in/email", credentials));
     expect(response.status).toBe(200);
     return response.headers
       .getSetCookie()
