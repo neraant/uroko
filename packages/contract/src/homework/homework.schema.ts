@@ -1,0 +1,111 @@
+import { z } from "zod";
+import { fileDtoSchema } from "#src/file/file.schema";
+import { createPageSchema, paginationInputSchema } from "#src/shared/pagination.schema";
+import { textSchema } from "#src/shared/text.schema";
+
+export const HOMEWORK_LINKS_MAX = 20;
+export const HOMEWORK_FILES_MAX = 20;
+
+export const HomeworkView = { Assigned: "assigned", Draft: "draft", Template: "template" } as const;
+export const homeworkViewSchema = z.enum(HomeworkView);
+export type HomeworkViewType = z.infer<typeof homeworkViewSchema>;
+
+export const HomeworkWorkStatus = {
+  Assigned: "assigned",
+  Submitted: "submitted",
+  NeedsChanges: "needs_changes",
+  Accepted: "accepted",
+} as const;
+export const homeworkWorkStatusSchema = z.enum(HomeworkWorkStatus);
+export type HomeworkWorkStatusType = z.infer<typeof homeworkWorkStatusSchema>;
+
+const homeworkContentSchema = z.object({
+  title: textSchema.min(1).max(200),
+  description: textSchema.max(10_000),
+  links: z.array(z.url({ protocol: /^https?$/ }).max(2000)).max(HOMEWORK_LINKS_MAX),
+  fileIds: z.array(z.uuid()).max(HOMEWORK_FILES_MAX),
+  dueAt: z.date().nullable(),
+});
+
+export const createHomeworkInputSchema = homeworkContentSchema.extend({
+  groupId: z.uuid().nullable(),
+  studentIds: z.array(z.uuid()).max(200),
+  lessonId: z.uuid().nullable(),
+  isAssigned: z.boolean(),
+});
+export type CreateHomeworkInputType = z.infer<typeof createHomeworkInputSchema>;
+
+export const updateHomeworkInputSchema = createHomeworkInputSchema.extend({ id: z.uuid() });
+export type UpdateHomeworkInputType = z.infer<typeof updateHomeworkInputSchema>;
+
+export const homeworkIdSchema = z.object({ id: z.uuid() });
+export type HomeworkIdType = z.infer<typeof homeworkIdSchema>;
+
+export const listHomeworkInputSchema = paginationInputSchema.extend({
+  view: homeworkViewSchema,
+  studentId: z.uuid().optional(),
+  lessonId: z.uuid().optional(),
+});
+export type ListHomeworkInputType = z.infer<typeof listHomeworkInputSchema>;
+
+const submissionStateSchema = z.object({
+  status: homeworkWorkStatusSchema,
+  submittedAt: z.date().nullable(),
+  isLate: z.boolean(),
+});
+
+export const homeworkWorkDtoSchema = submissionStateSchema.extend({
+  id: z.uuid(),
+  studentId: z.uuid(),
+  studentName: z.string(),
+});
+export type HomeworkWorkDtoType = z.infer<typeof homeworkWorkDtoSchema>;
+
+export const homeworkListItemSchema = z.object({
+  id: z.uuid(),
+  view: homeworkViewSchema,
+  title: z.string(),
+  dueAt: z.date().nullable(),
+  assignedAt: z.date().nullable(),
+  createdAt: z.date(),
+  group: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  works: z.array(homeworkWorkDtoSchema),
+});
+export type HomeworkListItemType = z.infer<typeof homeworkListItemSchema>;
+
+export const homeworkPageSchema = createPageSchema(homeworkListItemSchema);
+export type HomeworkPageType = z.infer<typeof homeworkPageSchema>;
+
+export const homeworkDtoSchema = homeworkListItemSchema.extend({
+  description: z.string(),
+  links: z.array(z.string()),
+  files: z.array(fileDtoSchema),
+  changedAt: z.date().nullable(),
+  lesson: z.object({ id: z.uuid(), startsAt: z.date(), topic: z.string().nullable() }).nullable(),
+});
+export type HomeworkDtoType = z.infer<typeof homeworkDtoSchema>;
+
+export const givenHomeworkListItemSchema = submissionStateSchema.extend({
+  id: z.uuid(),
+  title: z.string(),
+  dueAt: z.date().nullable(),
+  assignedAt: z.date(),
+  tutorName: z.string(),
+});
+export type GivenHomeworkListItemType = z.infer<typeof givenHomeworkListItemSchema>;
+
+export const givenHomeworkPageSchema = createPageSchema(givenHomeworkListItemSchema);
+export type GivenHomeworkPageType = z.infer<typeof givenHomeworkPageSchema>;
+
+export const givenHomeworkDtoSchema = givenHomeworkListItemSchema.extend({
+  description: z.string(),
+  links: z.array(z.string()),
+  files: z.array(fileDtoSchema),
+  changedAt: z.date().nullable(),
+});
+
+export const listMyHomeworkInputSchema = paginationInputSchema.extend({
+  lessonId: z.uuid().optional(),
+});
+export type ListMyHomeworkInputType = z.infer<typeof listMyHomeworkInputSchema>;
+export type GivenHomeworkDtoType = z.infer<typeof givenHomeworkDtoSchema>;

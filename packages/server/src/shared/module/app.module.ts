@@ -4,6 +4,8 @@ import type { OutboxHandlersType, SweepStepType } from "#src/shared/outbox/outbo
 
 export type AccessCheckType = (scope: ScopeType, id: string) => Promise<boolean>;
 
+export type FileAccessCheckType<TTransaction> = (scope: ScopeType, id: string, tx: TTransaction) => Promise<boolean>;
+
 export type DeletionStepType<TTransaction> = {
   countLosses: (userId: string) => Promise<Record<string, number>>;
   addCleanupJobs: (userId: string, tx: TTransaction) => Promise<void>;
@@ -15,8 +17,8 @@ export type AppModuleType<TTransaction> = {
   events: EventHandlersType<TTransaction>;
   outbox: OutboxHandlersType;
   sweep: SweepStepType[];
-  /** By the kind of object a file is attached to, such as `lesson`. */
-  fileAccess: Record<string, AccessCheckType>;
+  /** By the kind of object a file is attached to, such as `lesson`. The object may be visible only in `tx` so far. */
+  fileAccess: Record<string, FileAccessCheckType<TTransaction>>;
   /** By the prefix of the channel, such as `chat` for `chat:<id>`. */
   channels: Record<string, AccessCheckType>;
   deletion: DeletionStepType<TTransaction>[];

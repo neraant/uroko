@@ -1,15 +1,74 @@
 import { z } from "zod";
-import { findOverlapsInputSchema, overlapDtoSchema } from "#src/lesson/lesson.schema";
+import {
+  busySlotDtoSchema,
+  createBusySlotInputSchema,
+  deleteBusySlotInputSchema,
+  updateBusySlotInputSchema,
+} from "#src/lesson/busy-slot.schema";
+import { calendarDtoSchema, calendarInputSchema } from "#src/lesson/calendar.schema";
+import {
+  createLessonInputSchema,
+  findOverlapsInputSchema,
+  lessonDefaultsDtoSchema,
+  lessonDtoSchema,
+  lessonPageSchema,
+  listLessonsInputSchema,
+  moveLessonInputSchema,
+  overlapDtoSchema,
+} from "#src/lesson/lesson.schema";
 import { oc } from "#src/shared/base.contract";
 
+const tags = ["Lesson"];
+
 export const lessonContract = {
+  create: oc
+    .route({ method: "POST", path: "/lessons", successStatus: 201, summary: "Create a lesson", tags })
+    .input(createLessonInputSchema)
+    .output(z.object({ id: z.uuid() })),
+  list: oc
+    .route({ method: "GET", path: "/lessons", summary: "List your upcoming or past lessons", tags })
+    .input(listLessonsInputSchema)
+    .output(lessonPageSchema),
+  defaults: oc
+    .route({ method: "GET", path: "/lessons/defaults", summary: "Read what a new lesson is filled in with", tags })
+    .output(lessonDefaultsDtoSchema),
   findOverlaps: oc
     .route({
       method: "GET",
       path: "/lessons/overlaps",
       summary: "List your lessons and busy time that cross a chosen time",
-      tags: ["Lesson"],
+      tags,
     })
     .input(findOverlapsInputSchema)
     .output(z.array(overlapDtoSchema)),
+  get: oc
+    .route({ method: "GET", path: "/lessons/{id}", summary: "Read a lesson", tags })
+    .input(z.object({ id: z.uuid() }))
+    .output(lessonDtoSchema),
+  move: oc
+    .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson", tags })
+    .input(moveLessonInputSchema)
+    .output(z.void()),
+  calendar: oc
+    .route({ method: "GET", path: "/calendar", summary: "List lessons and busy time in a period", tags })
+    .input(calendarInputSchema)
+    .output(calendarDtoSchema),
+  createBusySlot: oc
+    .route({
+      method: "POST",
+      path: "/busy-slots",
+      successStatus: 201,
+      summary: "Mark personal busy time",
+      tags,
+    })
+    .input(createBusySlotInputSchema)
+    .output(busySlotDtoSchema),
+  updateBusySlot: oc
+    .route({ method: "PUT", path: "/busy-slots/{id}", summary: "Change personal busy time", tags })
+    .input(updateBusySlotInputSchema)
+    .output(busySlotDtoSchema),
+  deleteBusySlot: oc
+    .route({ method: "DELETE", path: "/busy-slots/{id}", summary: "Delete personal busy time", tags })
+    .input(deleteBusySlotInputSchema)
+    .output(z.void()),
 };

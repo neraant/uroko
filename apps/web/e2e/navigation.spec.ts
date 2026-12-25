@@ -1,10 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { hashPassword } from "better-auth/crypto";
-import { createDatabase } from "@workspace/database/client";
-import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
-import { getTestDatabaseUrl } from "@workspace/database/testing";
-import { PASSWORD, signIn, signUp } from "./helpers";
+import { createUser, signIn, signUp } from "./helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -23,21 +18,7 @@ const TUTOR_SECTIONS = [
 const menu = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 async function signInAs(page: Page, role: "student" | "admin"): Promise<void> {
-  const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
-  const id = randomUUID();
-  const email = `${role}-${id}@example.com`;
-  try {
-    await db.insert(userTable).values({ id, name: "Mia Novak", email, role, emailVerified: true });
-    await db.insert(accountTable).values({
-      id,
-      accountId: id,
-      providerId: "credential",
-      userId: id,
-      password: await hashPassword(PASSWORD),
-    });
-  } finally {
-    await close();
-  }
+  const { email } = await createUser(role, "Mia Novak");
   await signIn(page, email);
 }
 
@@ -53,12 +34,14 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
     await page.screenshot({ path: testInfo.outputPath(`${path.split("/")[1]}.png`) });
   }
 
-  await page.goto("/students/any");
-  await expect(page).toHaveURL("/students/any/lessons");
+  const response = await page.request.post("/api/v1/students", { data: { name: "Mia Novak" } });
+  const { id } = (await response.json()) as { id: string };
+  await page.goto(`/students/${id}`);
+  await expect(page).toHaveURL(`/students/${id}/lessons`);
   await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
-  await expect(page).toHaveURL("/students/any/payments");
+  await expect(page).toHaveURL(`/students/${id}/payments`);
   await expect(page).toHaveTitle("Payments | Uroko");
-  await expect(page.getByText("No charges or payments yet")).toBeVisible();
+  await expect(page.getByText("No charges yet")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student-payments.png") });
 
   await page.goto("/admin");
@@ -93,6 +76,7 @@ test("a student sees only their own sections", async ({ page }, testInfo) => {
     "Payments",
     "Settings",
   ]);
+  await expect(page.getByText("Your next lesson, homework and new messages")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student.png") });
 
   for (const path of ["/students", "/groups/any", "/boards", "/homework/review", "/settings/teaching", "/admin/log"]) {
@@ -111,6 +95,9 @@ test("an admin starts in the admin section and can open a tutor's screens", asyn
 
   await page.goto("/students");
   await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
+
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
 test("a screen that fails to load keeps the menu and recovers", async ({ page }, testInfo) => {

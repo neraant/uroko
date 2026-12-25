@@ -30,6 +30,12 @@ export const commonEn = {
     title: "Coming soon",
     description: "We’re still building this screen.",
   },
+  audience: {
+    label: "Student or group",
+    placeholder: "Start typing a name",
+    student: "Student",
+    group: "Group",
+  },
   signOut: "Sign out",
   language: {
     label: "Language",
@@ -66,12 +72,15 @@ export const commonEn = {
     tooShort: "Use at least {minimum, plural, one {# character} other {# characters}}",
     tooLong: "Use at most {maximum, plural, one {# character} other {# characters}}",
     email: "Enter a valid email, like name@example.com",
+    url: "Enter a full link, like https://example.com",
     invalid: "Check this value",
   },
   error: {
     title: "Something went wrong",
     generic: "Something went wrong on our side. Try again in a minute.",
     tooManyRequests: "Too many attempts in a row. Wait a minute and try again.",
+    retryInSeconds: "Too many attempts in a row. Try again in {count, plural, one {# second} other {# seconds}}.",
+    retryInMinutes: "Too many attempts in a row. Try again in {count, plural, one {# minute} other {# minutes}}.",
     tryAgain: "Try again",
     goHome: "Go home",
   },

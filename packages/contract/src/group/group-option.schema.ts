@@ -6,5 +6,6 @@ export const groupOptionDtoSchema = z.object({
   name: z.string(),
   lessonPrice: z.int(),
   currency: currencySchema,
+  studentIds: z.array(z.uuid()),
 });
 export type GroupOptionDtoType = z.infer<typeof groupOptionDtoSchema>;

@@ -1,15 +1,21 @@
 "use client";
 
-import { PageContainer } from "@workspace/design-system/components/layout/page";
-import { useTranslations } from "next-intl";
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { Column } from "@workspace/design-system/components/layout/column";
+import { use, Suspense } from "react";
+import { ChatRoom } from "@/module/chat/components/chat-room";
+import { ChatTitle } from "@/module/chat/components/chat-title";
 
-export default function Page() {
-  const t = useTranslations("chat.card");
+export default function Page({ params }: PageProps<"/chats/[id]">) {
+  const { id } = use(params);
 
   return (
-    <PageContainer title={t("title")}>
-      <ComingSoon />
-    </PageContainer>
+    <Column className="h-[calc(100dvh-6rem)] md:h-[calc(100dvh-3rem)]">
+      <Suspense fallback={<ChatTitle.Skeleton />}>
+        <ChatTitle chatId={id} />
+      </Suspense>
+      <Suspense fallback={<ChatRoom.Skeleton />}>
+        <ChatRoom chatId={id} />
+      </Suspense>
+    </Column>
   );
 }
