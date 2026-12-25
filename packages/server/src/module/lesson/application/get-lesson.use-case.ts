@@ -28,6 +28,7 @@ export class GetLessonUseCase {
     const getTitle = isTutor
       ? await this.titles.forTutor(lesson.tutorId, [lesson])
       : await this.titles.forStudent([lesson]);
+    const priced = pickPrice(isTutor ? lesson.participants : visible);
 
     return {
       id: lesson.id,
@@ -39,6 +40,9 @@ export class GetLessonUseCase {
       status: lesson.status,
       access,
       isTutor,
+      seriesId: lesson.seriesId,
+      price: priced.price,
+      currency: priced.currency,
       participants: visible.map((participant) => ({
         studentId: participant.studentId,
         name: names.get(participant.studentId) ?? "",
@@ -47,4 +51,18 @@ export class GetLessonUseCase {
       })),
     };
   }
+}
+
+function pickPrice(participants: { price: number; currency: LessonDtoType["currency"] }[]): {
+  price: number;
+  currency: LessonDtoType["currency"];
+} {
+  const counts = new Map<string, { price: number; currency: LessonDtoType["currency"]; count: number }>();
+  for (const participant of participants) {
+    const key = `${participant.price}:${participant.currency}`;
+    const current = counts.get(key);
+    counts.set(key, { price: participant.price, currency: participant.currency, count: (current?.count ?? 0) + 1 });
+  }
+  const chosen = [...counts.values()].toSorted((a, b) => b.count - a.count)[0];
+  return chosen ?? { price: 0, currency: "EUR" };
 }

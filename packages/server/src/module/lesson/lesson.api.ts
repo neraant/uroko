@@ -2,9 +2,12 @@ import type { DatabaseType, DbClientType, TransactionType } from "@workspace/dat
 import { NotificationType } from "@workspace/contract/notification/notification.schema";
 import type { createAuthModule } from "#src/module/auth/auth.api";
 import type { GroupApiType } from "#src/module/group/group.api";
+import { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
 import { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
+import { CreateSeriesUseCase } from "#src/module/lesson/application/create-series.use-case";
 import { DeleteBusySlotUseCase } from "#src/module/lesson/application/delete-busy-slot.use-case";
+import { ExtendSeriesUseCase } from "#src/module/lesson/application/extend-series.use-case";
 import { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
@@ -13,6 +16,7 @@ import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.qu
 import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
 import { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
+import type { SeriesTransactionType } from "#src/module/lesson/application/port/lesson-series.port";
 import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
@@ -21,12 +25,17 @@ import { BusySlotDrizzleRepository } from "#src/module/lesson/infrastructure/bus
 import { CalendarDrizzleRepository } from "#src/module/lesson/infrastructure/calendar.drizzle.repository";
 import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
 import { createLessonDiscountTransaction } from "#src/module/lesson/infrastructure/lesson-discount.drizzle.repository";
+import {
+  createSeriesTransaction,
+  LessonSeriesDrizzleRepository,
+} from "#src/module/lesson/infrastructure/lesson-series.drizzle.repository";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
 import { createLessonRouter } from "#src/module/lesson/transport/lesson.router";
 import type { NotificationApiType } from "#src/module/notification/notification.api";
 import type { ProfileApiType } from "#src/module/profile/profile.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppEventNameType, AppEventType } from "#src/shared/event/app.event";
+import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
@@ -39,6 +48,7 @@ export type LessonApiType = LessonReadsType & {
 
 export type LessonModuleDepsType = {
   db: DatabaseType;
+  logger: LoggerType;
   outbox: { bindTo: (client: DbClientType) => OutboxPortType };
   publish: <TName extends AppEventNameType>(tx: TransactionType, event: AppEventType<TName>) => Promise<void>;
   modules: () => {
@@ -50,7 +60,7 @@ export type LessonModuleDepsType = {
   };
 };
 
-export function createLessonModule({ db, outbox, publish, modules }: LessonModuleDepsType) {
+export function createLessonModule({ db, logger, outbox, publish, modules }: LessonModuleDepsType) {
   const createPeople = (client: DbClientType): LessonPeoplePortType => ({
     students: modules().student.api.bindTo(client),
     groups: modules().group.api.bindTo(client),
@@ -86,15 +96,36 @@ export function createLessonModule({ db, outbox, publish, modules }: LessonModul
       }),
     );
 
+  const seriesTransaction: SeriesTransactionType = createSeriesTransaction(db, (tx) => ({
+    people: createPeople(tx),
+    notifyCreated: ({ userId, studentId, lesson, series }) =>
+      modules().notification.api.notify(tx, {
+        type: NotificationType.LessonChanged,
+        data: { change: "created", lesson: { ...lesson, topic: null }, series },
+        userId,
+        studentId,
+        uniqueKey: `lesson-series-created:${series.firstLessons[0].startsAt.toISOString()}:${studentId}`,
+      }),
+    publish: (event) => publish(tx, event),
+    outbox: outbox.bindTo(tx),
+  }));
+
   const lessons = new LessonDrizzleRepository(db);
+  const series = new LessonSeriesDrizzleRepository(db);
   const getPeople = () => createPeople(db);
   const titles = new LessonTitleQuery(getPeople);
   const busySlots = new BusySlotDrizzleRepository(db);
+  const extendSeries = new ExtendSeriesUseCase(seriesTransaction, series, logger);
 
   return {
     api,
     router: createLessonRouter({
       createLesson: new CreateLessonUseCase(transaction),
+      createSeries: new CreateSeriesUseCase(seriesTransaction, async (tutorId) => {
+        const preferences = await modules().profile.api.findPreferences(tutorId);
+        return preferences?.timeZone ?? null;
+      }),
+      changeLesson: new ChangeLessonUseCase(seriesTransaction),
       listLessons: new ListLessonsUseCase(lessons, titles, getPeople),
       getLesson: new GetLessonUseCase(reads, titles, getPeople),
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
@@ -122,7 +153,7 @@ export function createLessonModule({ db, outbox, publish, modules }: LessonModul
         ),
     },
     outbox: {},
-    sweep: [],
+    sweep: [{ name: "extend-series", run: (now) => extendSeries.execute(now) }],
     fileAccess: {},
     channels: {},
     deletion: [],

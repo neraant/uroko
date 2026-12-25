@@ -6,6 +6,7 @@ import {
   updateBusySlotInputSchema,
 } from "#src/lesson/busy-slot.schema";
 import { calendarDtoSchema, calendarInputSchema } from "#src/lesson/calendar.schema";
+import { changeLessonInputSchema, createSeriesInputSchema } from "#src/lesson/lesson-series.schema";
 import {
   createLessonInputSchema,
   findOverlapsInputSchema,
@@ -25,6 +26,14 @@ export const lessonContract = {
     .route({ method: "POST", path: "/lessons", successStatus: 201, summary: "Create a lesson", tags })
     .input(createLessonInputSchema)
     .output(z.object({ id: z.uuid() })),
+  createSeries: oc
+    .route({ method: "POST", path: "/lessons/series", successStatus: 201, summary: "Create a lesson series", tags })
+    .input(createSeriesInputSchema)
+    .output(z.object({ id: z.uuid() })),
+  change: oc
+    .route({ method: "PUT", path: "/lessons/{id}", summary: "Change a lesson or its series", tags })
+    .input(changeLessonInputSchema)
+    .output(z.void()),
   list: oc
     .route({ method: "GET", path: "/lessons", summary: "List your upcoming or past lessons", tags })
     .input(listLessonsInputSchema)
