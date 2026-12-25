@@ -2,6 +2,7 @@ import {
   invitationPreviewDtoSchema,
   invitationTokenInputSchema,
   inviteStudentInputSchema,
+  signUpInvitedInputSchema,
   studentAccessDtoSchema,
   studentIdInputSchema,
 } from "#src/invitation/invitation.schema";
@@ -30,6 +31,14 @@ export const invitationContract = {
     .route({ method: "GET", path: "/invitations/{token}", summary: "Show who invites", tags })
     .input(invitationTokenInputSchema)
     .output(invitationPreviewDtoSchema),
+  signUp: oc
+    .route({
+      method: "POST",
+      path: "/invitations/{token}/sign-up",
+      summary: "Create a student account and send a confirmation email",
+      tags,
+    })
+    .input(signUpInvitedInputSchema),
   accept: oc
     .route({ method: "POST", path: "/invitations/{token}/accept", summary: "Connect to the tutor", tags })
     .input(invitationTokenInputSchema),

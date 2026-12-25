@@ -6,6 +6,7 @@ import { InviteStudentUseCase } from "#src/module/invitation/application/invite-
 import type {
   InvitationTransactionType,
   StudentPortType,
+  StudentSignUpPortType,
   UserPortType,
 } from "#src/module/invitation/application/port/invitation.port";
 import { PreviewInvitationUseCase } from "#src/module/invitation/application/preview-invitation.use-case";
@@ -14,6 +15,7 @@ import {
   createInvitationEmailJob,
   INVITATION_EMAIL_KIND,
 } from "#src/module/invitation/application/send-invitation-email.job";
+import { SignUpInvitedUseCase } from "#src/module/invitation/application/sign-up-invited.use-case";
 import { StudentAccessReader } from "#src/module/invitation/application/student-access.reader";
 import { InvitationDrizzleRepository } from "#src/module/invitation/infrastructure/invitation.drizzle.repository";
 import { createInvitationLink } from "#src/module/invitation/infrastructure/invitation.link";
@@ -31,7 +33,7 @@ type InvitationModuleDepsType = {
   publish: ReturnType<typeof createTransactionalEventBus<TransactionType>>["publish"];
   modules: () => {
     student: { api: { links: (client?: DbClientType) => StudentPortType } };
-    auth: { api: UserPortType };
+    auth: { api: UserPortType & StudentSignUpPortType };
   };
 };
 
@@ -39,6 +41,9 @@ export function createInvitationModule({ db, services, config, outbox, publish, 
   const link = createInvitationLink(config);
   const invitations = new InvitationDrizzleRepository(db);
   const users: UserPortType = { findUser: (userId) => modules().auth.api.findUser(userId) };
+  const accounts: StudentSignUpPortType = {
+    signUpStudent: (...args) => modules().auth.api.signUpStudent(...args),
+  };
   const students: Pick<StudentPortType, "findCard"> = {
     findCard: (id) => modules().student.api.links().findCard(id),
   };
@@ -62,6 +67,7 @@ export function createInvitationModule({ db, services, config, outbox, publish, 
       revoke: new RevokeInvitationUseCase(transaction, access),
       disconnect: new DisconnectStudentUseCase(transaction, access),
       preview: new PreviewInvitationUseCase({ invitations, students, users, link }),
+      signUp: new SignUpInvitedUseCase(invitations, accounts, link),
       accept: new AcceptInvitationUseCase(transaction, link),
     }),
     events: {},

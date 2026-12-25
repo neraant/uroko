@@ -7,6 +7,7 @@ import type { GetStudentAccessUseCase } from "#src/module/invitation/application
 import type { InviteStudentUseCase } from "#src/module/invitation/application/invite-student.use-case";
 import type { PreviewInvitationUseCase } from "#src/module/invitation/application/preview-invitation.use-case";
 import type { RevokeInvitationUseCase } from "#src/module/invitation/application/revoke-invitation.use-case";
+import type { SignUpInvitedUseCase } from "#src/module/invitation/application/sign-up-invited.use-case";
 import {
   authedMiddleware,
   type RequestContextType,
@@ -24,6 +25,7 @@ export type InvitationUseCasesType = {
   revoke: RevokeInvitationUseCase;
   disconnect: DisconnectStudentUseCase;
   preview: PreviewInvitationUseCase;
+  signUp: SignUpInvitedUseCase;
   accept: AcceptInvitationUseCase;
 };
 
@@ -34,6 +36,7 @@ export function createInvitationRouter(useCases: InvitationUseCasesType) {
     revoke: tutor.revoke.handler(({ input, context }) => useCases.revoke.execute(context.scope, input)),
     disconnect: tutor.disconnect.handler(({ input, context }) => useCases.disconnect.execute(context.scope, input)),
     preview: os.preview.handler(({ input }) => useCases.preview.execute(input)),
+    signUp: os.signUp.handler(({ input, context }) => useCases.signUp.execute(input, context.headers)),
     accept: authed.accept.handler(({ input, context }) => useCases.accept.execute(context.scope, input)),
   });
 }

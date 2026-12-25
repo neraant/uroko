@@ -6,7 +6,7 @@ import { Typography } from "@workspace/design-system/components/ui/typography";
 import { UserAvatar } from "@workspace/design-system/components/ui/user-avatar";
 import Link from "next/link";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 import { routes } from "@/shared/routes.const";
 
 const NO_VALUE = "—";

@@ -9,7 +9,7 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { Input } from "@workspace/design-system/components/ui/input";
 import { toast } from "@workspace/design-system/components/ui/toast";
 import { CopyIcon } from "lucide-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useAccessMutation } from "@/module/invitation/hooks/use-access-mutation";
 import { orpc } from "@/shared/orpc/orpc.client";
 
@@ -18,10 +18,22 @@ type InvitationLinkProps = {
   invitation: Extract<StudentAccessDtoType, { state: typeof InvitationState.Invited }>;
 };
 
-export function InvitationLink({ studentId, invitation: { url, email, expiresAt } }: InvitationLinkProps) {
+export function InvitationLink({ studentId: id, invitation: { url, email, expiresAt } }: InvitationLinkProps) {
   const t = useTranslations("invitation.access");
   const format = useFormatter();
-  const revoke = useMutation(orpc.invitation.revoke.mutationOptions(useAccessMutation(studentId)));
+  const locale = useLocale();
+  const { onSuccess, onError } = useAccessMutation(id);
+  const revoke = useMutation(orpc.invitation.revoke.mutationOptions({ onSuccess, onError }));
+  const resend = useMutation(
+    orpc.invitation.create.mutationOptions({
+      onSuccess: (access) => {
+        onSuccess(access);
+        toast.add({ title: t("sentAgain"), type: "success" });
+      },
+      onError,
+    }),
+  );
+  const isPending = resend.isPending || revoke.isPending;
   const date = format.dateTime(expiresAt, "dateTime");
 
   async function copy() {
@@ -44,7 +56,12 @@ export function InvitationLink({ studentId, invitation: { url, email, expiresAt 
           <CopyIcon aria-hidden />
           {t("copy")}
         </Button>
-        <Button variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate({ id: studentId })}>
+        {email && (
+          <Button variant="outline" disabled={isPending} onClick={() => resend.mutate({ id, email, locale })}>
+            {t("sendAgain")}
+          </Button>
+        )}
+        <Button variant="ghost" disabled={isPending} onClick={() => revoke.mutate({ id })}>
           {t("revoke")}
         </Button>
       </Row>

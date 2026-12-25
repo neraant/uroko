@@ -309,7 +309,7 @@ describe("password accounts", () => {
 
   it("creates a student only through the server, and leads them back to the invitation", async () => {
     const input = { name: "Mia", email: "mia@example.com", password: PASSWORD, returnPath: "/invite/abc" };
-    await auth.signUpStudent(input, new Headers({ cookie: "uroko_locale=ru" }));
+    await auth.signUpStudent(input, crypto.randomUUID(), new Headers({ cookie: "uroko_locale=ru" }));
 
     expect(emails).toMatchObject([{ subject: "Подтвердите почту" }]);
     expect((await send(lastLink())).headers.get("location")).toBe("/sign-in?confirmed=1&next=%2Finvite%2Fabc");

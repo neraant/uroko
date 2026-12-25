@@ -65,6 +65,7 @@ const LAST_SEEN_STEP_MS = 60 * 60 * 1000;
 const RESET_LINK_SECONDS = 60 * 60;
 const CONFIRM_LINK_SECONDS = 24 * 60 * 60;
 const EMAIL_RULE = { max: 5, windowMs: 60 * 60 * 1000 };
+const INVITED_SIGN_UP_RULE = { max: 10, windowMs: 60 * 60 * 1000 };
 const RESET_PASSWORD_PATH = "/reset-password";
 
 const userRoleSchema = z.enum(UserRole);
@@ -224,10 +225,21 @@ export class BetterAuthAdapter {
   }
 
   /** The role is never taken from a request: the caller checks that the visitor was invited. */
-  async signUpStudent({ returnPath, ...body }: StudentSignUpType, headers: Headers): Promise<void> {
+  async signUpStudent(
+    { returnPath, ...body }: StudentSignUpType,
+    invitationId: string,
+    headers: Headers,
+  ): Promise<{ isAllowed: boolean }> {
+    if (this.isRateLimited) {
+      const { isAllowed } = await this.limiter.consume(`invited-sign-up:${invitationId}`, INVITED_SIGN_UP_RULE);
+      if (!isAllowed) {
+        return { isAllowed };
+      }
+    }
     await requestState.run({ locale: readLocale(headers), newUserRole: UserRole.Student }, () =>
       this.auth.api.signUpEmail({ body: { ...body, callbackURL: createConfirmedPath(returnPath) } }),
     );
+    return { isAllowed: true };
   }
 
   /** `defer` finishes the sending after the response, so its duration does not reveal that the account exists. */

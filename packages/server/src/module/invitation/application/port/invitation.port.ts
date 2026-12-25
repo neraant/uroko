@@ -3,6 +3,7 @@ import type { AppEventType } from "#src/shared/event/app.event";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
 export type InvitationLinkType = {
+  getPath: (token: string) => string;
   getUrl: (invitationId: string) => string;
   hashToken: (token: string) => string;
   hashTokenOf: (invitationId: string) => string;
@@ -35,6 +36,12 @@ export type StudentPortType = {
 
 export type UserPortType = {
   findUser(userId: string): Promise<{ name: string; email: string } | null>;
+};
+
+type StudentAccountType = { name: string; email: string; password: string; returnPath: string };
+
+export type StudentSignUpPortType = {
+  signUpStudent(account: StudentAccountType, invitationId: string, headers: Headers): Promise<{ isAllowed: boolean }>;
 };
 
 export type InvitationContextType = {

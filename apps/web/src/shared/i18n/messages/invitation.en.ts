@@ -3,6 +3,23 @@ import { InvitationErrorCode } from "@workspace/contract/invitation/invitation.e
 export const invitationEn = {
   page: {
     title: "Invitation",
+    heading: "{tutorName} invites you to Uroko",
+    signUp: "Create an account, and you’ll see your lessons, homework and payments.",
+    accept: "Accept, and you’ll see your lessons, homework and payments with this tutor.",
+    signedInAs: "You’re signed in as {email}.",
+    submit: "Accept invitation",
+    accepted: "You’re connected to {tutorName}",
+    otherAccount: "Use another account",
+    wrongRole: {
+      title: "You need a student account",
+      description:
+        "You’re signed in as {email}, and this is not a student account. Sign out and create one with another email.",
+      action: "Sign out and continue",
+    },
+    invalid: {
+      title: "This invitation doesn’t work",
+      action: "Go to Uroko",
+    },
   },
   access: {
     title: "Access to Uroko",
@@ -21,8 +38,9 @@ export const invitationEn = {
     connectedAs: "The student signs in as {email}.",
     email: "Student’s email",
     send: "Send invitation",
-    sendAgain: "Send a new invitation",
-    sendAgainHint: "The current link will stop working.",
+    sendAgain: "Send again",
+    sentAgain: "A new invitation is sent. The old link no longer works.",
+    replaceHint: "The email will have a new link, and the current one will stop working.",
     createLink: "Get a link",
     link: "Invitation link",
     copy: "Copy link",
@@ -44,6 +62,7 @@ export const invitationEn = {
       "You have sent this student 5 emails in a day. Copy the link and send it yourself.",
     [InvitationErrorCode.AlreadyConnected]: "This student is already connected.",
     [InvitationErrorCode.AnotherCard]: "Your account is already connected to this tutor.",
+    [InvitationErrorCode.TooManySignUps]: "Too many attempts with this invitation. Try again in an hour.",
     [InvitationErrorCode.StudentAccountRequired]: "Only a student account can accept an invitation.",
   },
 } as const;

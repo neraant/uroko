@@ -13,7 +13,7 @@ const BASE_URL = "http://localhost:3000";
 const SECRET = "test-secret-test-secret-test-secret";
 const UNREACHABLE_DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:1/postgres";
 
-const PUBLIC_PROCEDURES: string[] = ["invitation.preview"];
+const PUBLIC_PROCEDURES: string[] = ["invitation.preview", "invitation.signUp"];
 
 describe("app", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;

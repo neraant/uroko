@@ -28,10 +28,9 @@ export function InviteStudentForm({ studentId: id, access }: InviteStudentFormPr
   const locale = useLocale();
   const toIssueText = useIssueText();
   const isInvited = access.state === InvitationState.Invited;
-  const invitedEmail = isInvited ? access.email : null;
   const { control, handleSubmit } = useForm({
     resolver: zodResolver(inviteEmailSchema, { error: toIssueText }),
-    defaultValues: { email: invitedEmail ?? access.cardEmail ?? "" },
+    defaultValues: { email: access.cardEmail ?? "" },
   });
   const { mutate, isPending } = useMutation(orpc.invitation.create.mutationOptions(useAccessMutation(id)));
 
@@ -43,12 +42,12 @@ export function InviteStudentForm({ studentId: id, access }: InviteStudentFormPr
           name="email"
           type="email"
           label={t("email")}
-          description={isInvited ? t("sendAgainHint") : undefined}
+          description={isInvited ? t("replaceHint") : undefined}
           autoComplete="off"
         />
         <Row gap="sm">
           <SubmitButton loading={isPending} variant={isInvited ? "outline" : "default"}>
-            {isInvited ? t("sendAgain") : t("send")}
+            {t("send")}
           </SubmitButton>
           {!isInvited && (
             <Button variant="outline" disabled={isPending} onClick={() => mutate({ id, email: null, locale })}>

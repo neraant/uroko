@@ -57,7 +57,9 @@ function AccessDetails({ studentId, access }: StudentAccessProps & { access: Stu
       ) : (
         <Card.Description>{t(`reason.${access.reason}`)}</Card.Description>
       )}
-      <InviteStudentForm key={`${access.state}:${access.cardEmail}`} studentId={studentId} access={access} />
+      {(access.state === InvitationState.NotInvited || !access.email) && (
+        <InviteStudentForm key={`${access.state}:${access.cardEmail}`} studentId={studentId} access={access} />
+      )}
     </>
   );
 }

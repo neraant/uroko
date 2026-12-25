@@ -10,6 +10,7 @@ import type { DbClientType, TransactionType } from "@workspace/database/client";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthModule } from "#src/module/auth/auth.api";
 import { createInvitationModule } from "#src/module/invitation/invitation.api";
@@ -51,13 +52,13 @@ describe("invitations", () => {
 
     const { db } = database;
     const logger = createLogger("silent");
-    const config = { secret: "test-secret", baseUrl: BASE_URL, trustedOrigins: [BASE_URL], rateLimit: false };
+    const config = { secret: "test-secret", baseUrl: BASE_URL, trustedOrigins: [BASE_URL], rateLimit: true };
     const bus = createTransactionalEventBus<TransactionType>();
     const remember = (event: AppEventType) => Promise.resolve(void events.push(event));
     bus.subscribe({ "student.connected": remember, "student.disconnected": remember });
     outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
     const modules = {
-      auth: createAuthModule({ db, logger, config }),
+      auth: createAuthModule({ db, logger, config, services: { email } }),
       student: { api: { links: (client: DbClientType = db) => new StudentLinkDrizzleRepository(client) } },
     };
     const invitation = createInvitationModule({
@@ -244,6 +245,25 @@ describe("invitations", () => {
 
     const input = { id: cardId, email: null, locale: Locale.En };
     expect(await call(router.create, input, as(admin, tutor))).toMatchObject({ state: "invited" });
+  });
+
+  it("creates a student account only by an open link, at most 10 an hour", async () => {
+    const signUp = (token: string, address: string) =>
+      call(router.signUp, { token, name: "Sam", email: address, password: "correct-horse-battery" }, as(tutor));
+    const token = await inviteForToken();
+
+    await signUp(token, EMAIL);
+    const [account] = await database.db.select().from(userTable).where(eq(userTable.email, EMAIL));
+    expect(account).toMatchObject({ role: UserRole.Student, emailVerified: false });
+    const [mail] = await email.mailbox.list({ to: EMAIL });
+    expect(decodeURIComponent(decodeURIComponent(mail?.text ?? ""))).toContain(`next=/invite/${token}`);
+
+    await Promise.all(Array.from({ length: 9 }, (_, index) => signUp(token, `sam-${index}@example.com`)));
+    await expect(signUp(token, "late@example.com")).rejects.toMatchObject(failure(InvitationErrorCode.TooManySignUps));
+
+    await call(router.revoke, { id: cardId }, as(tutor));
+    await expect(signUp(token, "late@example.com")).rejects.toMatchObject(failure(InvitationErrorCode.Closed));
+    expect(await database.db.$count(userTable, eq(userTable.email, "late@example.com"))).toBe(0);
   });
 
   it("limits the emails to one student to 5 a day, links stay available", async () => {
