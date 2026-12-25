@@ -24,6 +24,7 @@ export type VideoPortType = {
     room: string;
     identity: string;
     name: string;
+    attributes?: Record<string, string>;
     expiresInSeconds: number;
   }) => Promise<string>;
   listRooms: () => Promise<string[]>;

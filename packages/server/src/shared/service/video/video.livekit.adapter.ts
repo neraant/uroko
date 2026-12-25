@@ -85,11 +85,11 @@ export function createLiveKitVideo({ url, apiKey, apiSecret, logger }: LiveKitCo
 
     closeRoom: (room) => sendOrIfMissing(rooms.deleteRoom(room), undefined),
 
-    signToken: ({ room, identity, name, expiresInSeconds }) => {
+    signToken: ({ room, identity, name, attributes, expiresInSeconds }) => {
       if (expiresInSeconds <= 0 || expiresInSeconds > MAX_TOKEN_LIFETIME_SECONDS) {
         throw new RangeError(`A token must live from 1 to ${MAX_TOKEN_LIFETIME_SECONDS} seconds`);
       }
-      const token = new AccessToken(apiKey, apiSecret, { identity, name, ttl: expiresInSeconds });
+      const token = new AccessToken(apiKey, apiSecret, { identity, name, attributes, ttl: expiresInSeconds });
       token.addGrant({ roomJoin: true, room });
       return token.toJwt();
     },
