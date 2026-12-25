@@ -16,7 +16,6 @@ export function createSampleEmails(baseUrl: string): EmailContentType[] {
     createConfirmEmail({ locale, url }),
     createResetPasswordEmail({ locale, url }),
     createInvitationEmail({ locale, tutorName: "Grace Hopper", url }),
-    createAccountExistsEmail({ locale, url }),
     ...createSampleNotifications(locale).map((notification) =>
       createNotificationEmail({ notification, locale, timeZone: TIME_ZONES[locale], baseUrl }),
     ),
