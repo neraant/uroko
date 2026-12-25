@@ -93,6 +93,15 @@ describe("app", () => {
     expect(await database.db.select({ expiresAt: sessionTable.expiresAt }).from(sessionTable)).toEqual([{ expiresAt }]);
   });
 
+  it("does not let Better Auth change the profile past its own rules", async () => {
+    const request = authRequest("/update-user", { name: "", image: "https://example.com/photo.png" });
+    request.headers.set("cookie", cookie);
+
+    const response = await app.auth.handleRequest(request);
+
+    expect(response.status).toBe(404);
+  });
+
   it("updates the last visit at most once an hour", async () => {
     const visitAfter = async (minutes: number): Promise<{ before: Date; after: Date | null | undefined }> => {
       const before = new Date(Date.now() - minutes * 60_000);
