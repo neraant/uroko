@@ -1,19 +1,20 @@
 "use client";
 
+import type { FileDtoType } from "@workspace/contract/file/file.schema";
+import { FileKind, getFileType } from "@workspace/contract/file/file.type";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@workspace/design-system/components/ui/sheet";
 import type { PropsWithChildren } from "react";
+import { getFileDownloadUrl } from "@/shared/file/file-url";
 import { FileView } from "@/shared/file/viewer/file-view";
-import type { ViewerFileType } from "@/shared/file/viewer/viewer-file.type";
-import { toViewerKind } from "@/shared/file/viewer/viewer-kind";
 
-type FileLinkProps = PropsWithChildren<{ file: ViewerFileType; className?: string }>;
+type FileLinkProps = PropsWithChildren<{ file: Pick<FileDtoType, "id" | "name">; className?: string }>;
 
 export function FileLink({ file, className, children }: FileLinkProps) {
-  const kind = toViewerKind(file.contentType);
+  const kind = getFileType(file.name)?.kind ?? FileKind.Other;
 
-  if (!kind) {
+  if (kind === FileKind.Other) {
     return (
-      <a href={file.downloadUrl} download className={className}>
+      <a href={getFileDownloadUrl(file.id)} download className={className}>
         {children}
       </a>
     );

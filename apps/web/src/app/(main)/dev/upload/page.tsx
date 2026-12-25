@@ -2,14 +2,14 @@
 
 import { PageContainer } from "@workspace/design-system/components/layout/page";
 import { useTranslations } from "next-intl";
-import { DevFileList } from "@/module/dev-file/components/dev-file-list";
+import { DevUpload } from "@/module/dev-upload/components/dev-upload";
 
 export default function Page() {
-  const t = useTranslations("file.devFiles");
+  const t = useTranslations("file.devUpload");
 
   return (
     <PageContainer title={t("title")} description={t("description")}>
-      <DevFileList />
+      <DevUpload />
     </PageContainer>
   );
 }

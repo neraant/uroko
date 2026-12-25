@@ -13,7 +13,7 @@ export class GetUsedSpaceUseCase {
 
   async execute({ workspace }: ScopeType): Promise<UsedSpaceType> {
     const [filesBytes, recordingsBytes] = await Promise.all([
-      this.files.sumReadyFiles(workspace.userId),
+      this.files.sumAttachedFiles(workspace.userId),
       this.getRecordings().getUsedBytes(workspace.userId),
     ]);
     return { filesBytes, recordingsBytes };

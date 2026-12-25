@@ -1,5 +1,7 @@
 "use client";
 
+import type { FileDtoType } from "@workspace/contract/file/file.schema";
+import { FileKind, type FileKindType } from "@workspace/contract/file/file.type";
 import { ErrorIllustration } from "@workspace/design-system/components/illustrations/illustrations";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Row } from "@workspace/design-system/components/layout/row";
@@ -10,19 +12,23 @@ import { cn } from "@workspace/design-system/lib/utils";
 import { DownloadIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef, useState } from "react";
+import { getFileDownloadUrl, getFileUrl } from "@/shared/file/file-url";
 import { AudioView } from "@/shared/file/viewer/audio-view";
 import { ImageView } from "@/shared/file/viewer/image-view";
 import { PdfView } from "@/shared/file/viewer/pdf-view";
-import type { ViewerFileType } from "@/shared/file/viewer/viewer-file.type";
-import type { ViewerKindType } from "@/shared/file/viewer/viewer-kind";
 
-const VIEWS = { image: ImageView, pdf: PdfView, audio: AudioView };
+const VIEWS = { [FileKind.Image]: ImageView, [FileKind.Pdf]: PdfView, [FileKind.Audio]: AudioView };
 const ZOOM_LEVELS = [1, 1.5, 2, 3, 4];
 
-type FileViewProps = { file: ViewerFileType; kind: ViewerKindType; title: ReactNode; className?: string };
+type FileViewProps = {
+  file: Pick<FileDtoType, "id" | "name">;
+  kind: Exclude<FileKindType, typeof FileKind.Other>;
+  title: ReactNode;
+  className?: string;
+};
 
 export function FileView(props: FileViewProps) {
-  return <OpenedFile key={props.file.url} {...props} />;
+  return <OpenedFile key={props.file.id} {...props} />;
 }
 
 function OpenedFile({ file, kind, title, className }: FileViewProps) {
@@ -41,7 +47,7 @@ function OpenedFile({ file, kind, title, className }: FileViewProps) {
     <Column gap="none" className={cn("min-h-0 flex-1", className)}>
       <Row as="header" gap="sm" wrap={false} className="border-b border-border p-3">
         <div className="min-w-0 flex-1">{title}</div>
-        {kind !== "audio" && (
+        {kind !== FileKind.Audio && (
           <>
             <Button
               variant="ghost"
@@ -68,7 +74,7 @@ function OpenedFile({ file, kind, title, className }: FileViewProps) {
           </>
         )}
         <a
-          href={file.downloadUrl}
+          href={getFileDownloadUrl(file.id)}
           download
           aria-label={t("download")}
           className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
@@ -88,7 +94,7 @@ function OpenedFile({ file, kind, title, className }: FileViewProps) {
               actions={
                 <>
                   <Button onClick={tryAgain}>{t("tryAgain")}</Button>
-                  <a href={file.downloadUrl} download className={buttonVariants({ variant: "outline" })}>
+                  <a href={getFileDownloadUrl(file.id)} download className={buttonVariants({ variant: "outline" })}>
                     {t("download")}
                   </a>
                 </>
@@ -97,7 +103,8 @@ function OpenedFile({ file, kind, title, className }: FileViewProps) {
           </div>
         ) : (
           <View
-            file={file}
+            name={file.name}
+            url={getFileUrl(file.id)}
             zoom={ZOOM_LEVELS[zoomIndex] ?? 1}
             onReady={() => setStatus("ready")}
             onError={() => setStatus("failed")}

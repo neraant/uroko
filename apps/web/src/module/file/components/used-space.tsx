@@ -7,16 +7,16 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { FileTextIcon, type LucideIcon, VideoIcon } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
-import { formatBytes } from "@/shared/format/bytes.format";
+import { useFormatFileSize } from "@/shared/file/use-format-file-size";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 export function UsedSpace() {
   use(browser());
   const t = useTranslations("file.usedSpace");
-  const locale = useLocale();
+  const formatFileSize = useFormatFileSize();
   const { data: space } = useSuspenseQuery(orpc.file.usedSpace.queryOptions({ staleTime: 0 }));
 
   return (
@@ -26,7 +26,7 @@ export function UsedSpace() {
           {t("total")}
         </Typography>
         <Typography as="p" variant="heading-lg">
-          {formatBytes(space.filesBytes + space.recordingsBytes, locale)}
+          {formatFileSize(space.filesBytes + space.recordingsBytes)}
         </Typography>
       </Card>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -40,7 +40,7 @@ export function UsedSpace() {
 type SpacePartProps = { icon: LucideIcon; title: string; hint: string; bytes: number };
 
 function SpacePart({ icon: Icon, title, hint, bytes }: SpacePartProps) {
-  const locale = useLocale();
+  const formatFileSize = useFormatFileSize();
 
   return (
     <Card as="section" aria-label={title}>
@@ -51,7 +51,7 @@ function SpacePart({ icon: Icon, title, hint, bytes }: SpacePartProps) {
         </Typography>
       </Row>
       <Typography as="p" variant="heading-sm">
-        {formatBytes(bytes, locale)}
+        {formatFileSize(bytes)}
       </Typography>
       <Typography variant="text-sm" color="muted">
         {hint}

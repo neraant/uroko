@@ -1,19 +1,3 @@
-import type { DevFileNameType } from "@/module/dev-file/utils/dev-file.const";
-
-const toBytes = (text: string) => new TextEncoder().encode(text);
-
-const PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
-  <rect width="900" height="1200" fill="#fffdf5"/>
-  <path d="${Array.from({ length: 19 }, (_, line) => `M0 ${line * 60 + 90}H900`).join("")}" stroke="#bcd3f2" stroke-width="2"/>
-  <path d="M110 0V1200" stroke="#f0a3a3" stroke-width="3"/>
-  <g font-family="cursive" font-size="44" fill="#26316b">
-    <text x="140" y="140">Homework, 12 May</text>
-    <text x="140" y="260">1. She has lived here since 2019.</text>
-    <text x="140" y="380">2. They were cooking when I came.</text>
-    <text x="140" y="500">3. If I knew, I would tell you.</text>
-  </g>
-</svg>`;
-
 type PdfPageType = { width: number; height: number; lines: string[] };
 
 const PAGES: PdfPageType[] = [
@@ -53,7 +37,7 @@ function createPdf(pages: PdfPageType[]): string {
   return `${pdf}xref\n0 ${size}\n0000000000 65535 f \n${offsets.join("")}trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF`;
 }
 
-function createWav(): Uint8Array {
+function createWav(): Buffer {
   const sampleRate = 8000;
   const notes = [262, 294, 330, 349, 392, 440, 494, 523];
   const samples = Int16Array.from({ length: sampleRate * notes.length }, (_, index) => {
@@ -78,10 +62,7 @@ function createWav(): Uint8Array {
   return Buffer.concat([header, Buffer.from(samples.buffer)]);
 }
 
-export const SAMPLE_BODIES: Record<DevFileNameType, Uint8Array> = {
-  "Homework photo.svg": toBytes(PHOTO),
-  "Exercises.pdf": toBytes(createPdf(PAGES)),
-  "Listening.wav": createWav(),
-  "Damaged.pdf": toBytes("This is not a PDF"),
-  "Vocabulary.csv": toBytes("word,translation\nbridge,puente\n"),
-};
+export const PDF_FILE = { name: "Exercises.pdf", mimeType: "application/pdf", buffer: Buffer.from(createPdf(PAGES)) };
+export const DAMAGED_PDF_FILE = { ...PDF_FILE, name: "Damaged.pdf", buffer: Buffer.from("This is not a PDF") };
+export const AUDIO_FILE = { name: "Listening.wav", mimeType: "audio/wav", buffer: createWav() };
+export const TEXT_FILE = { name: "Vocabulary.txt", mimeType: "text/plain", buffer: Buffer.from("bridge - puente") };

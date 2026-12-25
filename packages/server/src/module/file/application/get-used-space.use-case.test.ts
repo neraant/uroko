@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
+import { fileLinkTable } from "@workspace/database/schema/file-link.schema";
 import { fileTable } from "@workspace/database/schema/file.schema";
 import { lessonTable } from "@workspace/database/schema/lesson.schema";
 import {
@@ -43,7 +44,7 @@ describe("GetUsedSpaceUseCase", () => {
 
     await insertFile({ ownerId: tutor.userId, size: 3 * GIGABYTE });
     await insertFile({ ownerId: tutor.userId, uploadedBy: student.userId, size: 200 });
-    await insertFile({ ownerId: tutor.userId, size: 5000, status: "uploading" });
+    await insertFile({ ownerId: tutor.userId, size: 5000, isAttached: false });
     await insertFile({ ownerId: otherTutor.userId, size: 7 });
     await insertRecording(tutor.userId, { fileSizes: [4 * GIGABYTE, 10], chunkSizes: [1, 2] });
     await insertRecording(tutor.userId, { fileSizes: [100], chunkSizes: [] });
@@ -54,27 +55,35 @@ describe("GetUsedSpaceUseCase", () => {
     await database.drop();
   });
 
-  async function insertFile(file: { ownerId: string; size: number; uploadedBy?: string; status?: "uploading" }) {
+  type SampleFileType = { ownerId: string; size: number; uploadedBy?: string; isAttached?: boolean };
+
+  async function insertFile({ isAttached = true, ...file }: SampleFileType) {
     const id = randomUUID();
     await database.db
       .insert(fileTable)
-      .values({ id, storageKey: id, name: "file", contentType: "text/plain", status: "ready", ...file });
+      .values({ id, storageKey: id, name: "file.txt", contentType: "text/plain", status: "ready", ...file });
+    if (isAttached) {
+      const { lessonId } = await insertLesson(file.ownerId);
+      await database.db.insert(fileLinkTable).values({ id: randomUUID(), fileId: id, lessonId });
+    }
+  }
+
+  async function insertLesson(tutorId: string) {
+    const [studentId, lessonId, now] = [randomUUID(), randomUUID(), new Date()];
+    const endsAt = new Date(now.getTime() + 60_000);
+    await database.db.insert(studentTable).values({ id: studentId, tutorId, name: "Student", currency: "EUR" });
+    await database.db
+      .insert(lessonTable)
+      .values({ id: lessonId, tutorId, studentId, startsAt: now, endsAt, format: "uroko" });
+    return { lessonId };
   }
 
   async function insertRecording(tutorId: string, sizes: { fileSizes: number[]; chunkSizes: number[] }) {
-    const [studentId, lessonId, recordingId, unassembledId] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    const [recordingId, unassembledId] = [randomUUID(), randomUUID()];
+    const { lessonId } = await insertLesson(tutorId);
     const segment = { recordingId, tabId: "tab", contentType: "video/webm" };
     const now = new Date();
 
-    await database.db.insert(studentTable).values({ id: studentId, tutorId, name: "Student", currency: "EUR" });
-    await database.db.insert(lessonTable).values({
-      id: lessonId,
-      tutorId,
-      studentId,
-      startsAt: now,
-      endsAt: new Date(now.getTime() + 60_000),
-      format: "uroko",
-    });
     await database.db.insert(recordingTable).values({ id: recordingId, lessonId });
     await database.db.insert(recordingSegmentTable).values([
       { ...segment, id: unassembledId, position: 1 },
@@ -100,7 +109,7 @@ describe("GetUsedSpaceUseCase", () => {
     }
   }
 
-  it("counts the tutor's files and recordings separately, with students' files and unassembled chunks", async () => {
+  it("counts the tutor's files and recordings separately, with students' files and unassembled chunks but without unsent files", async () => {
     expect(await useCase.execute({ actor: tutor, workspace: tutor })).toEqual({
       filesBytes: 3 * GIGABYTE + 200,
       recordingsBytes: 4 * GIGABYTE + 113,

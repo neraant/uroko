@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useRef } from "react";
 import type { ViewProps } from "@/shared/file/viewer/view-props.type";
 
-export function AudioView({ file, onReady, onError }: ViewProps) {
+export function AudioView({ name, url, onReady, onError }: ViewProps) {
   const isLoadedRef = useRef(false);
   const resumeRef = useRef({ time: 0, speed: 1, isPlaying: false });
 
@@ -32,8 +32,8 @@ export function AudioView({ file, onReady, onError }: ViewProps) {
       <audio
         controls
         preload="metadata"
-        src={file.url}
-        aria-label={file.name}
+        src={url}
+        aria-label={name}
         onLoadedMetadata={handleLoaded}
         onError={handleError}
         className="w-full max-w-xl"

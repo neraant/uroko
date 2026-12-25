@@ -7,7 +7,7 @@ import { ZoomArea } from "@/shared/file/viewer/zoom-area";
 
 type OpenedPdfType = { document: PDFDocumentProxy; firstPageRatio: number; attempt: number };
 
-export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
+export function PdfView({ name, url, zoom, onReady, onError }: ViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [pdf, setPdf] = useState<OpenedPdfType>();
@@ -20,7 +20,7 @@ export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
 
     async function open() {
       try {
-        const document = await openPdf(file.url, abort.signal);
+        const document = await openPdf(url, abort.signal);
         const { width, height } = (await document.getPage(1)).getViewport({ scale: 1 });
         if (!abort.signal.aborted) {
           setPdf({ document, firstPageRatio: width / height, attempt });
@@ -35,7 +35,7 @@ export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
 
     void open();
     return () => abort.abort();
-  }, [file.url, attempt]);
+  }, [url, attempt]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
@@ -46,7 +46,7 @@ export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
   }, []);
 
   return (
-    <ZoomArea label={file.name} zoom={zoom} startsAt="top" contentRef={contentRef} className="flex flex-col gap-3">
+    <ZoomArea label={name} zoom={zoom} startsAt="top" contentRef={contentRef} className="flex flex-col gap-3">
       {pdf &&
         width > 0 &&
         Array.from({ length: pdf.document.numPages }, (_, index) => (

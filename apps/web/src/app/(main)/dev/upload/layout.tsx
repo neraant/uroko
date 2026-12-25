@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import type { PropsWithChildren } from "react";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("file.devFiles");
+  const t = await getTranslations("file.devUpload");
   return { title: t("title"), robots: { index: false } };
 }
 

@@ -1,5 +1,5 @@
 export type FileSpaceRepositoryType = {
-  sumReadyFiles: (ownerId: string) => Promise<number>;
+  sumAttachedFiles: (ownerId: string) => Promise<number>;
 };
 
 export type RecordingSpacePortType = {
