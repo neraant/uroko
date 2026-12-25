@@ -1,7 +1,12 @@
 "use client";
 
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { Suspense } from "react";
+import { ProfileForm } from "@/module/profile/components/profile-form";
 
 export default function Page() {
-  return <ComingSoon />;
+  return (
+    <Suspense fallback={<ProfileForm.Skeleton />}>
+      <ProfileForm />
+    </Suspense>
+  );
 }
