@@ -22,4 +22,16 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
   card: {
     title: "Урок",
   },
+  materials: {
+    title: "Материалы",
+    empty: "Здесь появятся тема и файлы урока.",
+  },
+  plan: {
+    title: "План",
+    empty: "Здесь появится план урока.",
+  },
+  attendance: {
+    title: "Посещаемость",
+    empty: "После урока здесь будет видно, кто на нём был.",
+  },
 };

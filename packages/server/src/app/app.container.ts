@@ -123,7 +123,7 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
   const openScope = createOpenScope({
     getActor: (headers) => auth.api.getActor(headers),
     findWorkspace: (userId) => auth.api.findWorkspace(userId),
-    logAdminCall: admin.api.logCall,
+    logAdminCall: (scope, call) => admin.api.logCall(scope, call),
   });
 
   const handlers = createOrpcHandlers({
@@ -169,7 +169,7 @@ function createAppFromEnv() {
     apiDocs: env.NODE_ENV !== "production",
   });
   services.job.start(newApp.jobs);
-  services.video.startEvents(newApp.modules.call.api.handleVideoEvent);
+  services.video.startEvents((event) => newApp.modules.call.api.handleVideoEvent(event));
   return newApp;
 }
 

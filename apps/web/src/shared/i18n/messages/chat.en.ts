@@ -9,4 +9,8 @@ export const chatEn = {
   card: {
     title: "Chat",
   },
+  lesson: {
+    title: "Chat",
+    empty: "Messages with the participants will appear here.",
+  },
 } as const;

@@ -19,4 +19,16 @@ export const lessonEn = {
   card: {
     title: "Lesson",
   },
+  materials: {
+    title: "Materials",
+    empty: "The topic and files of the lesson will appear here.",
+  },
+  plan: {
+    title: "Plan",
+    empty: "The lesson plan will appear here.",
+  },
+  attendance: {
+    title: "Attendance",
+    empty: "After the lesson you’ll see here who was there.",
+  },
 } as const;
