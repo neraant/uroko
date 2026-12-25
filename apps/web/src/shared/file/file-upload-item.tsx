@@ -6,8 +6,8 @@ import { Typography } from "@workspace/design-system/components/ui/typography";
 import { RotateCwIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useErrorMessage } from "@/shared/error/use-error-message";
-import { getFileUrl } from "@/shared/file/file-url";
 import type { FileUploadType } from "@/shared/file/use-file-uploads";
+import { FileLink } from "@/shared/file/viewer/file-link";
 import { useFormatFileSize } from "@/shared/file/use-format-file-size";
 
 type FileUploadItemProps = { upload: FileUploadType; onRetry: () => void; onRemove: () => void };
@@ -23,9 +23,9 @@ export function FileUploadItem({ upload, onRetry, onRemove }: FileUploadItemProp
         <Row gap="sm" wrap={false}>
           <Typography as="span" variant="label" truncate>
             {upload.status === "ready" ? (
-              <a href={getFileUrl(upload.uploaded.id)} target="_blank" rel="noreferrer" className="underline">
+              <FileLink file={upload.uploaded} className="underline">
                 {name}
-              </a>
+              </FileLink>
             ) : (
               name
             )}

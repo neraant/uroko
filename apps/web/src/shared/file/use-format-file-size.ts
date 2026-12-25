@@ -2,6 +2,7 @@ import { useFormatter } from "next-intl";
 
 const KILOBYTE = 1024;
 const MEGABYTE = 1024 * KILOBYTE;
+const GIGABYTE = 1024 * MEGABYTE;
 
 export function useFormatFileSize(): (bytes: number) => string {
   const format = useFormatter();
@@ -12,7 +13,9 @@ export function useFormatFileSize(): (bytes: number) => string {
         ? [bytes, "byte"]
         : bytes < MEGABYTE
           ? [bytes / KILOBYTE, "kilobyte"]
-          : [bytes / MEGABYTE, "megabyte"];
+          : bytes < GIGABYTE
+            ? [bytes / MEGABYTE, "megabyte"]
+            : [bytes / GIGABYTE, "gigabyte"];
     return format.number(value, {
       style: "unit",
       unit,
