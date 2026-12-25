@@ -2,16 +2,9 @@
 
 import { type LocaleType, localeSchema } from "@workspace/contract/shared/locale.schema";
 import { cookies } from "next/headers";
-import { LOCALE_COOKIE } from "@workspace/contract/shared/locale.detect";
-
-const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+import { LOCALE_COOKIE_OPTIONS } from "@/shared/i18n/locale-cookie.const";
 
 export async function changeLocale(locale: LocaleType): Promise<void> {
   const store = await cookies();
-  store.set(LOCALE_COOKIE, localeSchema.parse(locale), {
-    maxAge: ONE_YEAR_SECONDS,
-    sameSite: "lax",
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-  });
+  store.set({ ...LOCALE_COOKIE_OPTIONS, value: localeSchema.parse(locale) });
 }

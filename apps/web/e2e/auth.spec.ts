@@ -20,8 +20,8 @@ test("a new user signs up, signs out and signs in again", async ({ page }) => {
 });
 
 test("an anonymous visitor is sent to sign in, and wrong credentials show an error", async ({ page }) => {
-  await page.goto("/");
-  await expect(page).toHaveURL("/sign-in");
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL("/sign-in?next=%2Fdashboard");
   await waitForForm(page);
 
   await page.getByLabel("Email").fill(`nobody-${randomUUID()}@example.com`);
@@ -29,7 +29,7 @@ test("an anonymous visitor is sent to sign in, and wrong credentials show an err
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByText("Wrong email or password.")).toBeVisible({ timeout: 15_000 });
-  await expect(page).toHaveURL("/sign-in");
+  await expect(page).toHaveURL("/sign-in?next=%2Fdashboard");
 });
 
 test("sign-in submitted before hydration keeps the password out of the URL", async ({ page }) => {
