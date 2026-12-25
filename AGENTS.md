@@ -38,7 +38,7 @@ Copy `apps/web/src/app/(main)/(app)/examples`.
 - Interface texts live in `apps/web/src/shared/i18n/messages/<module>.{en,ru}.ts` and are read with `useTranslations("<module>")`, or `getTranslations` in a layout. No literal texts in components. Russian uses the formal "you".
 - Every error code a user can meet has a text under `errors` in its module's file. `useErrorMessage()` finds it by the code.
 - Form schemas carry no messages: pass `{ error: useIssueText() }` to `zodResolver`.
-- Dates: `useFormatter().dateTime(value, "date" | "time" | "dateTime")`. Money: `formatMoney` in `shared/format`.
+- Dates: `useFormatter().dateTime(value, "date" | "time" | "dateTime")`. Money: `formatMoney` in `packages/contract/src/shared/money.format.ts`.
 
 ## Commands
 
