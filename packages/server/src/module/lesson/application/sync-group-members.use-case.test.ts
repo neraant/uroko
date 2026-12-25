@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import { LessonFormat, type LessonFormatType, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
+import type { TransactionType } from "@workspace/database/client";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { groupTable } from "@workspace/database/schema/group.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -11,6 +12,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
 import { createLesson, type LessonMemberType, type LessonType } from "#src/module/lesson/domain/lesson.entity";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
+import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
 const TUTOR_ID = "tutor-1";
 const GROUP_ID = randomUUID();
@@ -103,7 +106,11 @@ describe("SyncGroupMembersUseCase", () => {
     await saveLesson(PAST, members(ANNA, BORIS));
     await saveLesson(FUTURE, members(ANNA, BORIS));
 
-    await useCase.removeMember(GROUP_ID, BORIS);
+    const bus = createTransactionalEventBus<TransactionType>();
+    bus.subscribe(createLessonModule({ db: database.db }).events);
+    await database.db.transaction((tx) =>
+      bus.publish(tx, { type: "group.memberRemoved", actorId: TUTOR_ID, groupId: GROUP_ID, studentId: BORIS }),
+    );
 
     expect(await readParticipants()).toEqual([[`${ANNA} 1500 EUR`, `${BORIS} 1500 EUR`].sort(), [`${ANNA} 1500 EUR`]]);
   });
