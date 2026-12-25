@@ -81,4 +81,8 @@ export const callRu: TranslationType<typeof callEn> = {
     title: "Звонок",
     empty: "Отсюда вы будете подключаться к звонку.",
   },
+  lesson: {
+    title: "Звонок",
+    empty: "Отсюда вы будете подключаться к звонку.",
+  },
 };

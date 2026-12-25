@@ -77,4 +77,8 @@ export const callEn = {
     title: "Call",
     empty: "You’ll join the lesson call from here.",
   },
+  lesson: {
+    title: "Call",
+    empty: "You’ll join the lesson call from here.",
+  },
 } as const;
