@@ -75,7 +75,7 @@ The live adapters are being added one by one. Until the last one is merged, `liv
   {
     "AllowedOrigins": ["https://uroko.example.com"],
     "AllowedMethods": ["GET", "PUT"],
-    "AllowedHeaders": ["content-type", "range"],
+    "AllowedHeaders": ["content-type", "if-none-match", "range"],
     "ExposeHeaders": ["accept-ranges", "content-length", "content-range", "etag"],
     "MaxAgeSeconds": 3600
   }
