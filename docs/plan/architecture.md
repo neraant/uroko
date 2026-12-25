@@ -7,19 +7,19 @@ One Next.js app on Vercel and Postgres. The code is split into modules by the ru
 | Module         | Responsible for                                  | Tasks         |
 | -------------- | ------------------------------------------------ | ------------- |
 | `auth`         | sign-in, sessions, roles, second factor          | F07, A01, A02 |
-| `profile`      | profile, tutor settings, account deletion        | A03, A04      |
+| `profile`      | profile, tutor settings, account deletion        | A03–A05       |
 | `student`      | card, notes, archive, link to an account         | P01, P04, P06 |
 | `group`        | groups and members                               | P02           |
 | `invitation`   | invitations and disconnecting                    | P03           |
 | `lesson`       | lessons, series, busy time, requests, attendance | L01–L07       |
 | `file`         | upload, access, viewing, space                   | S01, S02, P05 |
 | `chat`         | chats and materials                              | H01–H03       |
-| `board`        | boards, templates, drawing rights                | B01–B06       |
+| `board`        | boards, templates, drawing rights                | B01–B07       |
 | `call`         | joining, room, moderation, workspace             | C01–C05, C08  |
 | `recording`    | capture, assembly, access, retention             | C06, C07, C09 |
 | `google`       | connection, sync, busy time, Meet                | G01–G03       |
 | `homework`     | assignments, submission, review, annotations     | W01–W04       |
-| `billing`      | charges, payments, packages                      | M01–M04       |
+| `billing`      | charges, payments, packages                      | M01–M05       |
 | `dashboard`    | summaries, no tables of its own                  | D01, D02      |
 | `notification` | notification center, emails, reminders           | N01–N03       |
 | `admin`        | users, overview, log                             | X01–X04       |
@@ -44,7 +44,33 @@ Only the foundation edits the container. The factory of every module returns the
 | `channels`   | who may listen to this module's channel                                     |
 | `deletion`   | what is lost when a user is deleted and what to delete outside the database |
 
-`app.container.ts` collects the lists and passes them to `outbox`, `file`, `realtime` and `profile`. Modules that need each other get a port as a function `() => api` and call it on a request, not during assembly.
+The types are in `packages/server/src/shared/module/app.module.ts`. `app.container.ts` registers `outbox`, `sweep` and `events`. The modules `file` and `profile` read `fileAccess` and `deletion` of the others themselves.
+
+Every factory gets the same object, and a feature declares only the parts it needs, so the container does not change:
+
+| Part                       | What it is                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `db`, `logger`, `services` | the database, the log and the ports of all external services                   |
+| `config`                   | `secret` and `baseUrl` of the app                                              |
+| `outbox`                   | `outbox.bindTo(tx)` gives the queue inside a transaction                       |
+| `publish`                  | `publish(tx, event)` sends a bus event                                         |
+| `modules`                  | a function that returns all modules. Call it on a request, not during assembly |
+
+`student` and `billing` need each other like this, each with a small type of its own:
+
+```ts
+type StudentModuleDepsType = {
+  db: DatabaseType;
+  modules: () => { billing: { api: BillingPortType } };
+};
+
+export function createStudentModule({ db, modules }: StudentModuleDepsType) {
+  const listDebts: BillingPortType["listDebts"] = (tutorId) => modules().billing.api.listDebts(tutorId);
+```
+
+Never take the type of another module's factory or `api` here: two modules that do it to each other make TypeScript infer a circular type. A function that the other module does not have yet fails the typecheck, so add it there first. A module that collects a list from all others declares `modules: () => Record<string, { fileAccess: Record<string, AccessCheckType> }>`.
+
+Routes in `apps/web` reach a module through `getApp().modules.<name>.api`.
 
 ### Links between modules
 
