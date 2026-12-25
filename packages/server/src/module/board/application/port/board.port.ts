@@ -1,3 +1,5 @@
+import type { LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
+import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
 
@@ -21,14 +23,12 @@ export type BoardTransactionType = <T>(
   work: (repos: { boards: BoardCompactionRepositoryType }) => Promise<T>,
 ) => Promise<T>;
 
-export type StudentLessonType = {
-  id: string;
-  status: "scheduled" | "completed" | "cancelled";
-  studentId: string;
-  isStudentActive: boolean;
+export type OpenedLessonType = {
+  lesson: { id: string; status: LessonStatusType };
+  access: "full" | "readOnly" | "history";
+  studentId: string | null;
 };
 
 export type LessonPortType = {
-  /** Lessons the student cannot open now are left out. */
-  findStudentLessons(userId: string, lessonIds: string[]): Promise<StudentLessonType[]>;
+  openMany(scope: ScopeType, ids: string[]): Promise<OpenedLessonType[]>;
 };

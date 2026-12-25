@@ -10,6 +10,7 @@ import {
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
 import { createBoardRouter } from "#src/module/board/transport/board.router";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { ServicesType } from "#src/shared/service/service.factory";
@@ -18,11 +19,12 @@ type BoardModuleDepsType = {
   db: DatabaseType;
   logger: LoggerType;
   services: Pick<ServicesType, "realtime">;
+  modules: () => { lesson: { api: LessonApiType } };
 };
 
-export function createBoardModule({ db, logger, services }: BoardModuleDepsType) {
+export function createBoardModule({ db, logger, services, modules }: BoardModuleDepsType) {
   const boards = new BoardDrizzleRepository(db);
-  const access = new BoardAccess(boards, () => ({ findStudentLessons: () => Promise.resolve([]) }));
+  const access = new BoardAccess(boards, () => modules().lesson.api);
   const compactor = new BoardCompactor(createBoardTransaction(db));
   const forgetRights = () => {
     access.forgetRights();

@@ -16,6 +16,9 @@ import {
   BoardDrizzleRepository,
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
+import { createGroupModule } from "#src/module/group/group.api";
+import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createStudentModule } from "#src/module/student/student.api";
 import { NotFoundError } from "#src/shared/error/app.error";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
@@ -61,7 +64,10 @@ describe("SaveBoardChangeUseCase", () => {
     boards = new BoardDrizzleRepository(db);
     const logger = createLogger("silent");
     realtime = createDevRealtime(logger);
-    const access = new BoardAccess(boards, () => ({ findStudentLessons: () => Promise.resolve([]) }));
+    const student = createStudentModule({ db });
+    const group = createGroupModule({ db, modules: () => ({ student }) });
+    const lesson = createLessonModule({ db, modules: () => ({ student, group }) });
+    const access = new BoardAccess(boards, () => lesson.api);
     const compactor = new BoardCompactor(createBoardTransaction(db));
     readBoard = new ReadBoardUseCase(boards, access);
     useCase = new SaveBoardChangeUseCase(boards, access, compactor, realtime, logger);
