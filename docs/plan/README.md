@@ -3,6 +3,7 @@
 - [SPEC.md](../../SPEC.md): numbered acceptance criteria.
 - [architecture.md](architecture.md): modules, data, access, external services. Read it before any task.
 - [decisions.md](decisions.md): what was decided and why.
+- [deferred.md](deferred.md): what is left out of the first version.
 - [tasks/](tasks): one file per task.
 
 ## How to use it
@@ -17,7 +18,7 @@ The header of a task:
 
 | Field      | Meaning                                                                    |
 | ---------- | -------------------------------------------------------------------------- |
-| `status`   | `todo` or `done`                                                           |
+| `status`   | `todo`, `done` or `deferred`                                               |
 | `pr`       | the PR number, required for `done`                                         |
 | `depends`  | tasks that must be in `master` before the start                            |
 | `locks`    | what the task occupies. Two tasks that share a lock do not run in parallel |
@@ -37,7 +38,7 @@ The "Areas" section lists files. A lock named after a module means its folders i
 | 3. Communication     | H01–H03, B01–B07, C01–C09               | Chats, board, calls, recording                                |
 | 4. Study and money   | W01–W04, M01–M05, G01–G03, D01–D02, N02 | Homework, payments, Google, dashboards, reminders             |
 | 5. Service           | X01–X04, Z01–Z03, U01                   | Admin area, landing page, animations                          |
-| 6. Verification      | V01–V08                                 | Every criterion checked in the app, README and report         |
+| 6. Verification      | V01, V02, V08                           | Every criterion checked in the app, README and report         |
 
 Stages 1–5 overlap in time, the dependencies set the order. F08 and F09 come first: almost everything waits for them. After that start S01, L01, B01 and C01 first when there is a choice, the longest chains go through them.
 
