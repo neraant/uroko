@@ -81,5 +81,11 @@ test("two people draw together, one loses the connection, and nothing is lost", 
   await ada.reload();
   await expect(canvas(ada)).toBeVisible();
   await expectShapes(ada, everything);
+
+  const undo = mia.getByRole("button", { name: "Undo" });
+  while (await undo.isEnabled()) {
+    await undo.click();
+  }
+  await expectShapes(ada, ["arrow", "rectangle"]);
   await miaContext.close();
 });

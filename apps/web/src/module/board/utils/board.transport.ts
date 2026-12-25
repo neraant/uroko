@@ -1,7 +1,6 @@
 import { ORPCError } from "@orpc/client";
 import { queryOptions } from "@tanstack/react-query";
 import { MAX_BOARD_CHANGE_BYTES } from "@workspace/contract/board/board.schema";
-import * as Y from "yjs";
 import { fromBase64, toBase64 } from "@/module/board/utils/base64";
 import type { BoardTransportType } from "@/module/board/utils/board-sync";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -38,12 +37,4 @@ export function createBoardTransport(id: string): BoardTransportType {
       error instanceof ORPCError && error.status < SERVER_ERROR && error.status !== TOO_MANY_REQUESTS,
     maxChangeBytes: MAX_BOARD_CHANGE_BYTES,
   };
-}
-
-export function createBoardDocument(content: Uint8Array): Y.Doc {
-  const doc = new Y.Doc();
-  if (content.byteLength > 0) {
-    Y.applyUpdate(doc, content);
-  }
-  return doc;
 }

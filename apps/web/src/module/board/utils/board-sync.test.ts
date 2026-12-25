@@ -16,7 +16,8 @@ function createServer() {
       const sync = new BoardSync(
         local,
         {
-          load: (stateVector) => Promise.resolve(Y.encodeStateAsUpdate(doc, stateVector)),
+          load: (stateVector) =>
+            this.failure ? Promise.reject(this.failure) : Promise.resolve(Y.encodeStateAsUpdate(doc, stateVector)),
           save: (change) => {
             this.requests.push(change.byteLength);
             if (this.failure) {
@@ -93,6 +94,20 @@ describe("BoardSync", () => {
 
     expect(server.requests).toHaveLength(1);
     expect(statuses).toEqual(["saving", "rejected"]);
+  });
+
+  it("asks for missed changes again when the first try fails", async () => {
+    const server = createServer();
+    const { sync, map } = server.connect();
+    server.doc.getMap("elements").set("theirs", 1);
+    server.failure = new Error("no connection");
+    void sync.refresh();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(map.toJSON()).toEqual({});
+
+    server.failure = undefined;
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(map.toJSON()).toEqual({ theirs: 1 });
   });
 
   it("sends the rest after the board is closed", async () => {

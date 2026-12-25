@@ -13,6 +13,7 @@ export type BoardTransportType = {
 
 const FIRST_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 10_000;
+const REFRESH_RETRY_MS = 3_000;
 
 /**
  * Sends local changes of a document one request at a time and applies other people's changes. Unsent changes wait for
@@ -21,6 +22,7 @@ const MAX_RETRY_MS = 10_000;
 export class BoardSync {
   private readonly unsent: Uint8Array[] = [];
   private status: BoardSyncStateType["status"] = "saved";
+  private isClosed = false;
   private isSending = false;
   private retryDelay = FIRST_RETRY_MS;
   private wakeUp: VoidFunction | undefined;
@@ -44,13 +46,25 @@ export class BoardSync {
   /** Call when the connection is back: missed changes arrive and waiting ones leave at once. */
   async refresh(): Promise<void> {
     this.wakeUp?.();
-    const missed = await this.transport.load(Y.encodeStateVector(this.doc));
-    if (missed.byteLength > 0) {
-      this.receive(missed);
+    while (!this.isClosed) {
+      try {
+        const missed = await this.transport.load(Y.encodeStateVector(this.doc));
+        if (missed.byteLength > 0) {
+          this.receive(missed);
+        }
+        return;
+      } catch (error) {
+        if (this.transport.isRejection(error)) {
+          this.setState({ status: "rejected", error });
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_MS));
+      }
     }
   }
 
   close(): void {
+    this.isClosed = true;
     this.doc.off("update", this.onUpdate);
   }
 
