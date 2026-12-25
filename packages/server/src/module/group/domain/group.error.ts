@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError, ValidationError } from "#src/shared/error
 export const GroupErrors = {
   notFound: () => new NotFoundError(GroupErrorCode.NotFound, "Group not found"),
   memberNotFound: () => new NotFoundError(GroupErrorCode.MemberNotFound, "Group member not found"),
+  studentNotFound: () => new NotFoundError(GroupErrorCode.StudentNotFound, "Active student not found"),
   memberExists: () => new ConflictError(GroupErrorCode.MemberExists, "The student is already in the group"),
   personalPriceRequired: () =>
     new ValidationError(
