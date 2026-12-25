@@ -1,3 +1,4 @@
+import { inArray } from "drizzle-orm";
 import type { DbClientType } from "#src/client";
 import { chatMemberTable, chatTable, messageTable } from "#src/schema/chat.schema";
 import type { SeededPeopleType } from "./seed-people";
@@ -32,6 +33,13 @@ export async function seedChats(db: DbClientType, people: SeededPeopleType): Pro
     .onConflictDoNothing();
 
   const yesterday = new Date(Date.now() - DAY_MS);
+  const joinedAt = new Date(Date.now() - 2 * DAY_MS);
+  await db
+    .update(chatMemberTable)
+    .set({ createdAt: joinedAt })
+    .where(
+      inArray(chatMemberTable.chatId, [withMia.id, withLeo.id, withSofia.id, withMiaAtSecondTutor.id, inGroup.id]),
+    );
   await db
     .insert(messageTable)
     .values([

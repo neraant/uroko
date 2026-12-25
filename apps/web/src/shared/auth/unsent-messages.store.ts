@@ -66,4 +66,18 @@ export const unsentMessages = {
       key,
       get(key).filter(({ messageId }) => !messageIds.includes(messageId)),
     ),
+  clear: () => {
+    loaded.clear();
+    try {
+      const keys = Array.from({ length: sessionStorage.length }, (_, index) => sessionStorage.key(index));
+      for (const key of keys) {
+        if (key?.startsWith("uroko.unsent-messages.")) {
+          sessionStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // The storage can be blocked. The in-memory messages are already gone.
+    }
+    listeners.forEach((listener) => listener());
+  },
 };

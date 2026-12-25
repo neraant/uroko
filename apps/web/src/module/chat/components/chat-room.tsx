@@ -35,12 +35,10 @@ export function ChatRoom({ chatId }: ChatRoomProps) {
   useMarkRead(chatId, messages.findLast(({ isOwn }) => !isOwn)?.position);
 
   if (isChatNotFound(feed.error)) {
-    // The user has lost access while the chat was open, so what is loaded must not stay on the screen.
     throw feed.error;
   }
   return (
     <Column className="min-h-0 flex-1">
-      {/* The reversed column keeps the newest message in view and does not jump when older ones are added. */}
       <div
         role="log"
         aria-label={t("messages")}

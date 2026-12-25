@@ -2,7 +2,7 @@ import { useMutation, useMutationState, useQueryClient, useSuspenseQuery } from 
 import type { MessageDtoType, SendMessageInputType } from "@workspace/contract/chat/chat.schema";
 import { useEffect, useSyncExternalStore } from "react";
 import { messagesQuery } from "@/module/chat/utils/chat.query";
-import { type UnsentMessageType, unsentMessages } from "@/module/chat/utils/unsent-messages.store";
+import { type UnsentMessageType, unsentMessages } from "@/shared/auth/unsent-messages.store";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { orpc } from "@/shared/orpc/orpc.client";
 

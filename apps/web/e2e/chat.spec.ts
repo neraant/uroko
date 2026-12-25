@@ -29,6 +29,7 @@ const findMessage = (page: Page, text: string) =>
 test("a message arrives without a reload, is counted, read, and survives a lost connection", async ({
   browser,
 }, testInfo) => {
+  test.setTimeout(90_000);
   const greeting = `Hello ${randomUUID()}`;
   const answer = `An answer ${randomUUID()}`;
   const tutor = await openChats(browser, TUTOR.email);

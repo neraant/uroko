@@ -1,7 +1,11 @@
 import type { DbClientType } from "@workspace/database/client";
 import { messageTable } from "@workspace/database/schema/chat.schema";
-import { and, desc, eq, lt } from "drizzle-orm";
-import type { MessageRepositoryType, NewMessageType } from "#src/module/chat/application/port/chat.port";
+import { and, desc, eq, gte, lt, lte } from "drizzle-orm";
+import type {
+  MessageRepositoryType,
+  MessageWindowType,
+  NewMessageType,
+} from "#src/module/chat/application/port/chat.port";
 import type { MessageType } from "#src/module/chat/domain/chat.entity";
 
 const { id, chatId, position, authorId, text, createdAt } = messageTable;
@@ -19,11 +23,20 @@ export class MessageDrizzleRepository implements MessageRepositoryType {
     return message ?? null;
   }
 
-  async listByChat(query: { chatId: string; before?: number; limit: number }): Promise<MessageType[]> {
+  async listByChat(
+    query: { chatId: string; before?: number; limit: number } & MessageWindowType,
+  ): Promise<MessageType[]> {
     return this.db
       .select(messageColumns)
       .from(messageTable)
-      .where(and(eq(chatId, query.chatId), query.before === undefined ? undefined : lt(position, query.before)))
+      .where(
+        and(
+          eq(chatId, query.chatId),
+          query.before === undefined ? undefined : lt(position, query.before),
+          query.since === undefined ? undefined : gte(createdAt, query.since),
+          query.until === undefined ? undefined : lte(createdAt, query.until),
+        ),
+      )
       .orderBy(desc(position))
       .limit(query.limit);
   }

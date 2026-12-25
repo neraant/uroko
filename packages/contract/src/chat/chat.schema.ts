@@ -26,7 +26,14 @@ export type ListMessagesInputType = z.infer<typeof listMessagesInputSchema>;
 export const markChatReadInputSchema = z.object({ id: z.uuid(), position: positionSchema });
 export type MarkChatReadInputType = z.infer<typeof markChatReadInputSchema>;
 
-const messageAuthorSchema = z.object({ userId: z.string(), name: z.string(), role: z.enum(UserRole) });
+const messageAuthorSchema = z.union([
+  z.object({ role: z.literal(UserRole.Admin) }),
+  z.object({
+    userId: z.string(),
+    name: z.string(),
+    role: z.enum([UserRole.Tutor, UserRole.Student]),
+  }),
+]);
 export type MessageAuthorType = z.infer<typeof messageAuthorSchema>;
 
 export const messageDtoSchema = z.object({

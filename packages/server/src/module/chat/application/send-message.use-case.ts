@@ -1,6 +1,6 @@
 import type { MessageDtoType, SendMessageInputType } from "@workspace/contract/chat/chat.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import { canWrite } from "#src/module/chat/application/chat.access";
+import { canWrite, openMemberChat } from "#src/module/chat/application/chat.access";
 import type { ChatNotifier } from "#src/module/chat/application/chat.notifier";
 import { toMessageDto } from "#src/module/chat/application/mapper/message.mapper";
 import type { ChatTransactionType } from "#src/module/chat/application/port/chat.port";
@@ -17,7 +17,7 @@ export class SendMessageUseCase {
     { id: chatId, messageId, text }: SendMessageInputType,
   ): Promise<MessageDtoType> {
     const message = await this.transaction(async ({ chats, messages, outbox, students }) => {
-      const chat = await chats.lockForMember(chatId, workspace.userId);
+      const chat = await openMemberChat(chats, students, { chatId, userId: workspace.userId, lock: true });
       if (!chat) {
         throw ChatErrors.notFound();
       }

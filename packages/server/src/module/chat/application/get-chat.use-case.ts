@@ -1,6 +1,6 @@
 import { type ChatDtoType, ChatKind, type GetChatInputType } from "@workspace/contract/chat/chat.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import { canWrite } from "#src/module/chat/application/chat.access";
+import { canWrite, openMemberChat } from "#src/module/chat/application/chat.access";
 import { readChatTitles } from "#src/module/chat/application/chat.titles";
 import type { ChatDirectoryType, ChatRepositoryType } from "#src/module/chat/application/port/chat.port";
 import { ChatErrors } from "#src/module/chat/domain/chat.error";
@@ -13,7 +13,7 @@ export class GetChatUseCase {
 
   async execute({ workspace }: ScopeType, { id }: GetChatInputType): Promise<ChatDtoType> {
     const { userId } = workspace;
-    const chat = await this.chats.findForMember(id, userId);
+    const chat = await openMemberChat(this.chats, this.directory, { chatId: id, userId });
     if (!chat) {
       throw ChatErrors.notFound();
     }

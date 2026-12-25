@@ -1,11 +1,12 @@
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { chatMemberTable, chatTable, messageTable } from "@workspace/database/schema/chat.schema";
-import { and, count, desc, eq, getTableColumns, gt, isNull, lt, max, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, gt, gte, isNull, lt, lte, max, ne, sql } from "drizzle-orm";
 import type {
   ChatRepositoryType,
   ChatSummaryType,
   ChatTransactionPortsType,
   ChatTransactionType,
+  MessageWindowType,
 } from "#src/module/chat/application/port/chat.port";
 import type { ChatType } from "#src/module/chat/domain/chat.entity";
 import { MessageDrizzleRepository } from "#src/module/chat/infrastructure/message.drizzle.repository";
@@ -25,12 +26,36 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
     return chat ?? null;
   }
 
+  async findMember(chatId: string, userId: string) {
+    const [member] = await this.db
+      .select({
+        userId: chatMemberTable.userId,
+        createdAt: chatMemberTable.createdAt,
+        lastReadPosition: chatMemberTable.lastReadPosition,
+      })
+      .from(chatMemberTable)
+      .where(and(eq(chatMemberTable.chatId, chatId), eq(chatMemberTable.userId, userId)));
+    return member ?? null;
+  }
+
   async listByMember(userId: string): Promise<ChatSummaryType[]> {
+    return this.selectSummaries(eq(chatMemberTable.userId, userId), {});
+  }
+
+  async summarizeForMember(chatId: string, userId: string, window: MessageWindowType): Promise<ChatSummaryType | null> {
+    const [chat] = await this.selectSummaries(
+      and(eq(chatMemberTable.userId, userId), eq(chatTable.id, chatId)),
+      window,
+    );
+    return chat ?? null;
+  }
+
+  private selectSummaries(filter: ReturnType<typeof eq> | ReturnType<typeof and>, window: MessageWindowType) {
     const { authorId, text, createdAt, position } = messageTable;
     const last = this.db
       .select({ authorId, text, createdAt })
       .from(messageTable)
-      .where(eq(messageTable.chatId, chatTable.id))
+      .where(and(eq(messageTable.chatId, chatTable.id), inWindow(window)))
       .orderBy(desc(position))
       .limit(1)
       .as("last_message");
@@ -43,6 +68,7 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
           gt(position, chatMemberTable.lastReadPosition),
           isNull(messageTable.deletedAt),
           sql`${authorId} IS DISTINCT FROM ${chatMemberTable.userId}`,
+          inWindow(window),
         ),
       )
       .as("unread");
@@ -57,7 +83,7 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
       .innerJoin(chatTable, eq(chatTable.id, chatMemberTable.chatId))
       .leftJoinLateral(last, sql`true`)
       .innerJoinLateral(unread, sql`true`)
-      .where(eq(chatMemberTable.userId, userId))
+      .where(filter)
       .orderBy(desc(sql`coalesce(${last.createdAt}, ${openedAt})`), desc(chatTable.id));
   }
 
@@ -69,12 +95,17 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
     return row?.position ?? 0;
   }
 
-  async markRead({ chatId, userId, position }: { chatId: string; userId: string; position: number }): Promise<boolean> {
+  async markRead({
+    chatId,
+    userId,
+    position,
+    ...window
+  }: { chatId: string; userId: string; position: number } & MessageWindowType): Promise<boolean> {
     const newest = this.db
       .select({ position: max(messageTable.position) })
       .from(messageTable)
-      .where(eq(messageTable.chatId, chatId));
-    const readPosition = sql`least(${position}::bigint, (${newest}))`;
+      .where(and(eq(messageTable.chatId, chatId), inWindow(window)));
+    const readPosition = sql`least(${position}::bigint, coalesce((${newest}), 0))`;
     const { rowCount } = await this.db
       .update(chatMemberTable)
       .set({ lastReadPosition: readPosition })
@@ -103,6 +134,13 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
       .innerJoin(chatMemberTable, eq(chatMemberTable.chatId, chatTable.id))
       .where(and(eq(chatTable.id, chatId), eq(chatMemberTable.userId, userId)));
   }
+}
+
+function inWindow({ since, until }: MessageWindowType) {
+  return and(
+    since === undefined ? undefined : gte(messageTable.createdAt, since),
+    until === undefined ? undefined : lte(messageTable.createdAt, until),
+  );
 }
 
 export const createChatTransaction =

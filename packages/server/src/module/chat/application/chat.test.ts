@@ -30,8 +30,9 @@ const tutor = toActor("tutor", UserRole.Tutor);
 const otherTutor = toActor("other-tutor", UserRole.Tutor);
 const mia = toActor("mia", UserRole.Student);
 const leo = toActor("leo", UserRole.Student);
+const nina = toActor("nina", UserRole.Student);
 const admin = toActor("admin", UserRole.Admin);
-const people = [tutor, otherTutor, mia, leo, admin];
+const people = [tutor, otherTutor, mia, leo, nina, admin];
 
 async function createTestApp() {
   const database = await createTestDatabase();
@@ -92,7 +93,7 @@ describe("chat", () => {
   async function connect(studentId: string, user: ActorType): Promise<void> {
     await app.database.db.transaction(async (tx) => {
       await tx.update(studentTable).set({ userId: user.userId }).where(eq(studentTable.id, studentId));
-      await app.events["student.connected"]({ studentId }, tx);
+      await app.events["student.connected"]({ type: "student.connected", actorId: null, studentId }, tx);
     });
   }
 
@@ -213,7 +214,10 @@ describe("chat", () => {
       const released = createSignal();
       const transaction = createChatTransaction(app.database.db, () => ({
         outbox: { rescheduleSweep: () => Promise.resolve() },
-        students: { isActiveStudent: () => Promise.resolve(true) },
+        students: {
+          findStudentRelation: () => Promise.resolve({ id: miaCard, archivedAt: null, access: "active" }),
+          isGroupMember: () => Promise.resolve(true),
+        },
       }));
 
       const slow = transaction(async ({ chats, messages }) => {
@@ -257,7 +261,8 @@ describe("chat", () => {
       await send(app.as(admin, tutor), chatId, "From support");
 
       const { items } = await app.as(mia).messages({ id: chatId });
-      expect(items).toMatchObject([{ isOwn: false, author: { userId: admin.userId, role: UserRole.Admin } }]);
+      expect(items).toMatchObject([{ isOwn: false, author: { role: UserRole.Admin } }]);
+      expect(items[0]?.author).toEqual({ role: UserRole.Admin });
       expect([await readUnread(tutor, chatId), await readUnread(mia, chatId)]).toEqual([1, 1]);
     });
 
@@ -376,7 +381,7 @@ describe("chat", () => {
       const setDisconnected = (disconnectedAt: Date | null, event: "student.connected" | "student.disconnected") =>
         app.database.db.transaction(async (tx) => {
           await tx.update(studentTable).set({ disconnectedAt }).where(eq(studentTable.id, miaCard));
-          await app.events[event]({ studentId: miaCard }, tx);
+          await app.events[event]({ type: event, actorId: null, studentId: miaCard }, tx);
         });
 
       await setDisconnected(new Date(), "student.disconnected");
@@ -385,6 +390,95 @@ describe("chat", () => {
 
       await setDisconnected(null, "student.connected");
       expect(await readTexts(mia, chatId)).toEqual(["Hello"]);
+    });
+
+    it("does not mark messages sent while the student was disconnected as read", async () => {
+      const chatId = await openDirectChat();
+      const hello = await send(app.as(tutor), chatId, "Hello");
+      await app.as(mia).markRead({ id: chatId, position: hello.position });
+
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ disconnectedAt: new Date() }).where(eq(studentTable.id, miaCard));
+        await app.events["student.disconnected"](
+          { type: "student.disconnected", actorId: null, studentId: miaCard },
+          tx,
+        );
+      });
+      await send(app.as(tutor), chatId, "While you were away");
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ disconnectedAt: null }).where(eq(studentTable.id, miaCard));
+        await app.events["student.connected"]({ type: "student.connected", actorId: null, studentId: miaCard }, tx);
+      });
+
+      expect(await readUnread(mia, chatId)).toBe(1);
+      expect((await app.as(tutor).get({ id: chatId })).readPosition).toBe(hello.position);
+    });
+
+    it("ends when the card loses its account, including group chats", async () => {
+      await connect(miaCard, mia);
+      await createGroup(miaCard);
+      const directId = await findChat(mia, ChatKind.Direct);
+      const groupId = await findChat(mia, ChatKind.Group);
+
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ userId: null }).where(eq(studentTable.id, miaCard));
+        await app.events["student.connected"]({ type: "student.connected", actorId: null, studentId: miaCard }, tx);
+      });
+
+      expect(await readTitles(mia)).toEqual([]);
+      expect(await refusal(app.as(mia).messages({ id: directId }))).toBe(ChatErrorCode.NotFound);
+      expect(await refusal(app.as(mia).messages({ id: groupId }))).toBe(ChatErrorCode.NotFound);
+      expect(await readTitles(tutor)).toEqual(["English", "Mia (card)"]);
+    });
+
+    it("ends the previous card's chats when the same account connects to another card", async () => {
+      const oldDirectId = await openDirectChat();
+      await createGroup(miaCard);
+      const oldGroupId = await findChat(mia, ChatKind.Group);
+      await send(app.as(tutor), oldDirectId, "Old card");
+
+      const nextCard = randomUUID();
+      await app.database.db.insert(studentTable).values({
+        id: nextCard,
+        tutorId: tutor.userId,
+        name: "Mia next",
+        currency: "EUR",
+      });
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ disconnectedAt: new Date() }).where(eq(studentTable.id, miaCard));
+        await app.events["student.disconnected"](
+          { type: "student.disconnected", actorId: null, studentId: miaCard },
+          tx,
+        );
+      });
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ userId: null }).where(eq(studentTable.id, miaCard));
+        await tx.update(studentTable).set({ userId: mia.userId }).where(eq(studentTable.id, nextCard));
+        await app.events["student.connected"]({ type: "student.connected", actorId: null, studentId: nextCard }, tx);
+      });
+
+      expect(await refusal(app.as(mia).messages({ id: oldDirectId }))).toBe(ChatErrorCode.NotFound);
+      expect(await refusal(app.as(mia).messages({ id: oldGroupId }))).toBe(ChatErrorCode.NotFound);
+      expect(await readTexts(tutor, oldDirectId)).toEqual(["Old card"]);
+      expect(await readTitles(mia)).toEqual(["tutor (account)"]);
+    });
+
+    it("hides the previous direct chat from another account connected to the same card", async () => {
+      const chatId = await openDirectChat();
+      await send(app.as(tutor), chatId, "For Mia");
+      await send(app.as(mia), chatId, "From Mia");
+
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ userId: nina.userId }).where(eq(studentTable.id, miaCard));
+        await app.events["student.connected"]({ type: "student.connected", actorId: null, studentId: miaCard }, tx);
+      });
+
+      expect(await refusal(app.as(mia).messages({ id: chatId }))).toBe(ChatErrorCode.NotFound);
+      expect(await readTexts(nina, chatId)).toEqual([]);
+      expect(await readTexts(tutor, chatId)).toEqual(["From Mia", "For Mia"]);
+
+      await send(app.as(tutor), chatId, "For Nina");
+      expect(await readTexts(nina, chatId)).toEqual(["For Nina"]);
     });
 
     it("lets an archived student only read, the tutor can still write", async () => {
@@ -397,6 +491,27 @@ describe("chat", () => {
       expect(await readTexts(mia, chatId)).toEqual(["Come back any time"]);
       expect(await app.as(mia).get({ id: chatId })).toMatchObject({ canWrite: false });
       expect(await app.as(tutor).get({ id: chatId })).toMatchObject({ canWrite: true });
+    });
+
+    it("lets an archived student read only past group messages", async () => {
+      await connect(miaCard, mia);
+      await createGroup(miaCard);
+      const chatId = await findChat(mia, ChatKind.Group);
+      await send(app.as(tutor), chatId, "Before archive");
+
+      await app.database.db.transaction(async (tx) => {
+        await tx.update(studentTable).set({ archivedAt: new Date() }).where(eq(studentTable.id, miaCard));
+        await app.events["student.archived"]({ type: "student.archived", actorId: null, studentId: miaCard }, tx);
+      });
+      await send(app.as(tutor), chatId, "After archive");
+
+      expect(await readTexts(mia, chatId)).toEqual(["Before archive"]);
+      expect(await readTexts(tutor, chatId)).toEqual(["After archive", "Before archive"]);
+      expect(await refusal(send(app.as(mia), chatId, "Thanks"))).toBe(ChatErrorCode.ReadOnly);
+
+      await app.as(mia).markRead({ id: chatId, position: Number.MAX_SAFE_INTEGER });
+      await app.database.db.update(studentTable).set({ archivedAt: null }).where(eq(studentTable.id, miaCard));
+      expect(await readUnread(mia, chatId)).toBe(1);
     });
   });
 });
