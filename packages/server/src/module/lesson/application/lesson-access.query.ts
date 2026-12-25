@@ -1,10 +1,11 @@
+import { LessonAccess } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   LessonAccessRepositoryType,
   LessonModulesPortType,
   NextLessonType,
 } from "#src/module/lesson/application/port/lesson-access.port";
-import { LessonAccess, type LessonDetailsType, type OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
+import type { LessonDetailsType, OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
 
 export class LessonAccessQuery {
   constructor(
