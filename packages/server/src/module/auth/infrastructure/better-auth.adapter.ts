@@ -23,7 +23,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
 import { parseCookies } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
-import { and, eq, isNull, lte, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { AttemptLimiter } from "#src/module/auth/infrastructure/attempt.limiter";
 import { SignInGuard } from "#src/module/auth/infrastructure/sign-in.guard";
@@ -228,6 +228,16 @@ export class BetterAuthAdapter {
       .from(userTable)
       .where(and(eq(userTable.id, userId), ne(userTable.role, UserRole.Admin)));
     return workspace ?? null;
+  }
+
+  async findUsers(userIds: string[]): Promise<WorkspaceType[]> {
+    if (userIds.length === 0) {
+      return [];
+    }
+    return this.db
+      .select({ userId: userTable.id, name: userTable.name, role: userTable.role })
+      .from(userTable)
+      .where(inArray(userTable.id, userIds));
   }
 
   async findUser(userId: string): Promise<{ name: string; email: string } | null> {
