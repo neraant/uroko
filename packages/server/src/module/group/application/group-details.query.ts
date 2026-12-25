@@ -30,7 +30,6 @@ export class GroupDetailsQuery {
     return new Map((await this.groups.listNames(ids)).map(({ id, name }) => [id, name]));
   }
 
-  /** The groups the student is in now. */
   async listGroupIds(studentId: string): Promise<string[]> {
     return this.groups.listGroupIds(studentId);
   }

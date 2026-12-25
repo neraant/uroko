@@ -17,7 +17,6 @@ export class LessonAccessQuery {
     return this.lessons.find(id);
   }
 
-  /** `null` if there is no such lesson or it is closed for the workspace. */
   async open({ workspace }: ScopeType, id: string): Promise<OpenedLessonType | null> {
     const lesson = await this.lessons.find(id);
     if (!lesson) {
@@ -43,7 +42,6 @@ export class LessonAccessQuery {
     return this.lessons.listNotEndedIds(tutorId, new Date());
   }
 
-  /** The nearest scheduled lesson by the student's ID. Students without one are not in the map. */
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));

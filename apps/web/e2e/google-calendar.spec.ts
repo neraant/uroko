@@ -48,6 +48,7 @@ test("a tutor connects Google Calendar, reconnects after losing access and disco
   await page.getByRole("button", { name: "Disconnect" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByText("Lessons that are already there will stay")).toBeVisible();
+  await expect(dialog).toHaveCSS("opacity", "1");
   await screenshot("disconnect");
   await dialog.getByRole("button", { name: "Disconnect" }).click();
   await expect(connect).toBeVisible();
