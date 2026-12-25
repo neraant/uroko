@@ -218,6 +218,10 @@ The state lives in Postgres. Inngest only wakes the handler, so the rules are th
 
 Down: one SSE connection per tab, `/api/realtime`, channels `user:<id>`, `chat:<id>`, `board:<id>`, `lesson:<id>`. Up: ordinary API calls. The server saves first and publishes after. After reconnecting the client requests the current state, so a lost event does not lose data.
 
+- **Server** (`packages/server/src/shared/realtime`): the module's `channels` field decides who may listen. The check runs on connecting and again after `announceAccessChange(realtime, userId)`, which a module calls once a change of rights is committed. Events that arrive during the check wait for its result.
+- **Browser** (`apps/web/src/shared/realtime`): `useChannel(channel, { onEvent, onSync })`, and `useUserChannel` for the channel of the open workspace. `onSync` runs when the channel is connected, when events may have been missed and when access has changed, and loads the current state with an ordinary request.
+- The set of channels is part of the address, so a new channel means a new connection. The old one works until the new one is ready. An event may arrive twice.
+
 A tab hidden for more than a minute closes the connection, except during a call, and refreshes when it is visible again.
 
 The board sends Yjs changes in batches every 250 ms, at most 4 requests per second. The cursor travels in the same request. Without drawing it is sent only while it moves and only when someone else is on the board. Cursors are not saved.

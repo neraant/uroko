@@ -7,5 +7,10 @@
       "production": true
     }
   },
-  "buildCommand": "pnpm --filter @workspace/database db:migrate:build && pnpm build"
+  "buildCommand": "pnpm --filter @workspace/database db:migrate:build && pnpm build",
+  "functions": {
+    "src/app/api/realtime/route.ts": {
+      "supportsCancellation": true
+    }
+  }
 }

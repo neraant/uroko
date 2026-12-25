@@ -24,6 +24,7 @@ import { readEnv } from "#src/shared/env";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger, type LoggerType } from "#src/shared/log/app.logger";
 import { createOpenScope } from "#src/shared/orpc/scope";
+import { createRealtimeHandler } from "#src/shared/realtime/realtime.handler";
 import { createServices, type ServicesType } from "#src/shared/service/service.factory";
 
 type AppConfigType = {
@@ -91,7 +92,7 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     analytics: create(createAnalyticsModule),
   };
   const { auth, admin } = modules;
-  const example = createExampleModule(db); // TEMPLATE-EXAMPLE
+  const example = createExampleModule(db, services.realtime); // TEMPLATE-EXAMPLE
 
   outbox.register(Object.values(modules));
   for (const { events } of Object.values(modules)) {
@@ -134,12 +135,20 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     apiDocs,
   });
 
+  const handleRealtime = createRealtimeHandler({
+    realtime: services.realtime,
+    openScope,
+    logger,
+    modules: Object.values(modules),
+  });
+
   return {
     auth: auth.api,
     services,
     jobs: outbox.jobs,
     modules,
     openScope,
+    handleRealtime,
     ...handlers,
   };
 }
