@@ -1,11 +1,27 @@
-import type { TransactionType } from "@workspace/database/client";
-import { studentRouter } from "#src/module/student/transport/student.router";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import { ListStudentOptionsUseCase } from "#src/module/student/application/list-student-options.use-case";
+import { StudentRelationQuery } from "#src/module/student/application/student-relation.query";
+import { StudentRelationDrizzleRepository } from "#src/module/student/infrastructure/student-relation.drizzle.repository";
+import { createStudentRouter } from "#src/module/student/transport/student.router";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
-export function createStudentModule() {
+type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfUser">;
+
+export type StudentApiType = StudentReadsType & {
+  /** The same reads inside a transaction. */
+  bindTo: (client: DbClientType) => StudentReadsType;
+};
+
+const createReads = (client: DbClientType) => new StudentRelationQuery(new StudentRelationDrizzleRepository(client));
+
+export function createStudentModule({ db }: { db: DatabaseType }) {
+  const api: StudentApiType = Object.assign(createReads(db), { bindTo: createReads });
+
   return {
-    api: {},
-    router: studentRouter,
+    api,
+    router: createStudentRouter({
+      listStudentOptions: new ListStudentOptionsUseCase(new StudentRelationDrizzleRepository(db)),
+    }),
     events: {},
     outbox: {},
     sweep: [],
