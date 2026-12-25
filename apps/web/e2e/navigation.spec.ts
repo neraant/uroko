@@ -55,11 +55,11 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
 
   await page.goto("/students/any");
   await expect(page).toHaveURL("/students/any/lessons");
-  await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
-  await expect(page).toHaveURL("/students/any/payments");
-  await expect(page).toHaveTitle("Payments | Uroko");
-  await expect(page.getByText("No charges or payments yet")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("student-payments.png") });
+  await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Files" }).click();
+  await expect(page).toHaveURL("/students/any/files");
+  await expect(page).toHaveTitle("Files | Uroko");
+  await expect(page.getByText("No files for this student yet")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("student-files.png") });
 
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

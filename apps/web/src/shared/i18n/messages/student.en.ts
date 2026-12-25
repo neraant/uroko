@@ -19,7 +19,6 @@ export const studentEn = {
     empty: {
       lessons: "No lessons with this student yet",
       homework: "No homework for this student yet",
-      payments: "No charges or payments yet",
       files: "No files for this student yet",
       notes: "No notes about this student yet",
     },

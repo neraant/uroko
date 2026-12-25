@@ -11,6 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createGroupModule } from "#src/module/group/group.api";
 import { createLessonModule, type LessonApiType } from "#src/module/lesson/lesson.api";
 import { createStudentModule } from "#src/module/student/student.api";
+import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
 const HOUR_MS = 3_600_000;
 
@@ -33,7 +34,11 @@ describe("lesson for other modules", () => {
     const { db } = database;
     const student = createStudentModule({ db });
     const group = createGroupModule({ db, modules: () => ({ student }) });
-    lessons = createLessonModule({ db, modules: () => ({ student, group }) }).api;
+    lessons = createLessonModule({
+      db,
+      publish: createTransactionalEventBus().publish,
+      modules: () => ({ student, group }),
+    }).api;
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
         id: userId,

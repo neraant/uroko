@@ -57,7 +57,7 @@ describe("RecalculateLessonChargesUseCase", () => {
   });
 
   async function readCharges() {
-    const rows = await charges.listByLesson(LESSON_ID);
+    const rows = [...(await charges.listByStudent(MIA_ID)), ...(await charges.listByStudent(LEO_ID))];
     return Object.fromEntries(rows.map(({ studentId, ...charge }) => [studentId, charge]));
   }
 
@@ -107,6 +107,7 @@ describe("RecalculateLessonChargesUseCase", () => {
   it("creates one charge per student when recalculated in parallel", async () => {
     await Promise.all(Array.from({ length: 5 }, () => useCase.execute(completed)));
 
-    expect(await charges.listByLesson(LESSON_ID)).toHaveLength(2);
+    expect(await charges.listByStudent(MIA_ID)).toHaveLength(1);
+    expect(await charges.listByStudent(LEO_ID)).toHaveLength(1);
   });
 });
