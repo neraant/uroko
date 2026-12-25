@@ -17,6 +17,7 @@ import { SubmitButton } from "@workspace/design-system/components/ui/submit-butt
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { authClient } from "@/shared/auth/auth.client";
+import { unsentMessages } from "@/shared/auth/unsent-messages.store";
 import { useSessionChange } from "@/shared/auth/use-session-change";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { routes } from "@/shared/routes.const";
@@ -35,6 +36,7 @@ export function DevicesCard() {
         setErrorMessage(toErrorMessage(error));
         return;
       }
+      unsentMessages.clear();
       changeSession(routes.signIn);
     });
   }
