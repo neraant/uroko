@@ -107,7 +107,7 @@ describe("SyncGroupMembersUseCase", () => {
     await saveLesson(FUTURE, members(ANNA, BORIS));
 
     const bus = createTransactionalEventBus<TransactionType>();
-    bus.subscribe(createLessonModule({ db: database.db }).events);
+    bus.subscribe(createLessonModule({ db: database.db, modules: () => expect.unreachable() }).events);
     await database.db.transaction((tx) =>
       bus.publish(tx, { type: "group.memberRemoved", actorId: TUTOR_ID, groupId: GROUP_ID, studentId: BORIS }),
     );

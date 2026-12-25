@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { textSchema } from "#src/shared/text.schema";
 
-export const busySlotFieldsSchema = z.object({
+const busySlotFieldsSchema = z.object({
   title: textSchema.max(120).nullable(),
-  startsAt: z.date(),
-  endsAt: z.date(),
+  startsAt: z.coerce.date<Date | string>(),
+  endsAt: z.coerce.date<Date | string>(),
 });
 
 const isOrdered = ({ startsAt, endsAt }: { startsAt: Date; endsAt: Date }) => endsAt > startsAt;

@@ -33,7 +33,10 @@ describe("lesson for other modules", () => {
     const { db } = database;
     const student = createStudentModule({ db });
     const group = createGroupModule({ db, modules: () => ({ student }) });
-    lessons = createLessonModule({ db, modules: () => ({ student, group }) }).api;
+    lessons = createLessonModule({
+      db,
+      modules: () => ({ auth: { api: { findWorkspace: () => Promise.resolve(null) } }, student, group }),
+    }).api;
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
         id: userId,

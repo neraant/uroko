@@ -1,8 +1,15 @@
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import type { GroupApiType } from "#src/module/group/group.api";
+import { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
+import { DeleteBusySlotUseCase } from "#src/module/lesson/application/delete-busy-slot.use-case";
 import { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
+import type { CalendarModulesPortType } from "#src/module/lesson/application/port/calendar.port";
+import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
+import { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
+import { BusySlotDrizzleRepository } from "#src/module/lesson/infrastructure/busy-slot.drizzle.repository";
+import { CalendarDrizzleRepository } from "#src/module/lesson/infrastructure/calendar.drizzle.repository";
 import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
 import { createLessonRouter } from "#src/module/lesson/transport/lesson.router";
@@ -18,7 +25,11 @@ export type LessonApiType = LessonReadsType & {
 
 type LessonModuleDepsType = {
   db: DatabaseType;
-  modules: () => { student: { api: StudentApiType }; group: { api: GroupApiType } };
+  modules: () => {
+    auth: { api: CalendarModulesPortType["users"] };
+    student: { api: StudentApiType };
+    group: { api: GroupApiType };
+  };
 };
 
 export function createLessonModule({ db, modules }: LessonModuleDepsType) {
@@ -28,10 +39,21 @@ export function createLessonModule({ db, modules }: LessonModuleDepsType) {
       groups: modules().group.api.bindTo(client),
     }));
   const api: LessonApiType = Object.assign(createReads(db), { bindTo: createReads });
+  const busySlots = new BusySlotDrizzleRepository(db);
 
   return {
     api,
-    router: createLessonRouter({ findOverlaps: new FindOverlapsUseCase(new LessonDrizzleRepository(db)) }),
+    router: createLessonRouter({
+      findOverlaps: new FindOverlapsUseCase(new LessonDrizzleRepository(db)),
+      readCalendar: new ReadCalendarUseCase(new CalendarDrizzleRepository(db), busySlots, () => ({
+        users: modules().auth.api,
+        students: modules().student.api,
+        groups: modules().group.api,
+      })),
+      createBusySlot: new CreateBusySlotUseCase(busySlots),
+      updateBusySlot: new UpdateBusySlotUseCase(busySlots),
+      deleteBusySlot: new DeleteBusySlotUseCase(busySlots),
+    }),
     events: {
       "group.memberRemoved": ({ groupId, studentId }, tx) =>
         new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx)).removeMember(groupId, studentId),
