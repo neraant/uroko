@@ -30,7 +30,7 @@ Anton agreed on 2026-12-25 to leave these 22 tasks out of the first version. The
 Also incomplete until these tasks are done:
 
 - 4.6.1.2: the tutor dashboard has no move requests (L05).
-- 4.8.5: used space has no recordings (C09).
+- 4.8.5: used space already counts recordings, but there are none (C06, C09).
 - 2.1.5: no admin joins a call (X01).
 
 **Do not create an admin account in production before X01.** The admin role works on the server, but its second factor does not exist yet. Sign-up cannot create an admin.
