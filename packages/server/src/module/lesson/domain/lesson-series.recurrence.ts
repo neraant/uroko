@@ -53,13 +53,11 @@ export function toOccurrenceStart({ startTime, timeZone }: OccurrenceTimeType, d
   return new Date(start.epochMilliseconds);
 }
 
-export function getGenerationHorizon(now: Date, timeZone: string): string {
-  return Temporal.Instant.fromEpochMilliseconds(now.getTime())
-    .toZonedDateTimeISO(timeZone)
-    .toPlainDate()
-    .add({ months: GENERATED_MONTHS })
-    .toString();
-}
+export const getToday = (now: Date, timeZone: string): string =>
+  Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(timeZone).toPlainDate().toString();
+
+export const getGenerationHorizon = (now: Date, timeZone: string): string =>
+  Temporal.PlainDate.from(getToday(now, timeZone)).add({ months: GENERATED_MONTHS }).toString();
 
 export const getDayBefore = (date: string): string => Temporal.PlainDate.from(date).subtract({ days: 1 }).toString();
 

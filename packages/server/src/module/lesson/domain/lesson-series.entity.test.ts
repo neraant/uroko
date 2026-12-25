@@ -15,6 +15,7 @@ const ALONE = { studentId: "anna", groupId: null } as LessonAudienceType;
 const newSeries: LessonSeriesType = {
   id: "series",
   tutorId: "tutor",
+  audience: { studentId: "anna", groupId: null },
   recurrence: {
     startDate: "2027-01-04",
     isoWeekdays: [1],

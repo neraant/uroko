@@ -9,10 +9,12 @@ import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createGroupModule } from "#src/module/group/group.api";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
 import { createLesson, type LessonMemberType, type LessonType } from "#src/module/lesson/domain/lesson.entity";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
 import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createStudentModule } from "#src/module/student/student.api";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
 const TUTOR_ID = "tutor-1";
@@ -107,7 +109,9 @@ describe("SyncGroupMembersUseCase", () => {
     await saveLesson(FUTURE, members(ANNA, BORIS));
 
     const bus = createTransactionalEventBus<TransactionType>();
-    bus.subscribe(createLessonModule({ db: database.db }).events);
+    const student = createStudentModule({ db: database.db });
+    const group = createGroupModule({ db: database.db, modules: () => ({ student }) });
+    bus.subscribe(createLessonModule({ db: database.db, modules: () => ({ student, group }) }).events);
     await database.db.transaction((tx) =>
       bus.publish(tx, { type: "group.memberRemoved", actorId: TUTOR_ID, groupId: GROUP_ID, studentId: BORIS }),
     );

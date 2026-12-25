@@ -1,5 +1,4 @@
-import type { LessonFormatType } from "@workspace/contract/lesson/lesson.schema";
-import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
+import { type LessonFormatType, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import {
   assertFitsFormat,
   createLesson,
@@ -9,9 +8,11 @@ import {
   type LessonType,
   type MoneyType,
 } from "#src/module/lesson/domain/lesson.entity";
+import { LessonSeriesErrors } from "#src/module/lesson/domain/lesson-series.error";
 import {
   getDayBefore,
   getGenerationHorizon,
+  getToday,
   listOccurrenceDates,
   type OccurrenceTimeType,
   type RecurrenceType,
@@ -21,22 +22,32 @@ import {
 
 type PlaceType = { format: LessonFormatType; meetUrl: string | null };
 
-type SeriesTemplateType = PlaceType & {
+export type SeriesTemplateType = PlaceType & {
   startTime: string;
   durationMinutes: number;
   price: MoneyType;
   topic: string | null;
 };
 
+export type AudienceRefType = { studentId: string; groupId: null } | { studentId: null; groupId: string };
+
 export type LessonSeriesType = SeriesTemplateType &
   OccurrenceTimeType & {
     id: string;
     tutorId: string;
+    audience: AudienceRefType;
     recurrence: RecurrenceType;
     generatedUntil: string;
   };
 
-export type SeriesLessonType = LessonType & PlaceType & { seriesId: string; seriesDate: string; topic: string | null };
+type SeriesLinkType = { seriesId: string; seriesDate: string };
+
+export type SeriesLessonType = LessonType & PlaceType & SeriesLinkType & { topic: string | null };
+
+export type EditableLessonType = Omit<SeriesLessonType, keyof SeriesLinkType> &
+  (SeriesLinkType | { seriesId: null; seriesDate: null });
+
+type NewSeriesType = Omit<LessonSeriesType, "generatedUntil">;
 
 type ExtendSeriesType = {
   series: LessonSeriesType;
@@ -54,6 +65,21 @@ type ChangeSeriesType = {
   now: Date;
   createId: () => string;
 };
+
+export function createSeries({
+  series,
+  ...generation
+}: Omit<ExtendSeriesType, "series"> & { series: NewSeriesType }): ReturnType<typeof extendSeries> & {
+  firstLessonId: string;
+} {
+  const { startDate } = series.recurrence;
+  if (startDate < getToday(generation.now, series.timeZone)) throw LessonSeriesErrors.startsInPast();
+
+  const created = extendSeries({ ...generation, series: { ...series, generatedUntil: getDayBefore(startDate) } });
+  const [first] = created.lessons;
+  if (!first) throw LessonSeriesErrors.noLessons();
+  return { ...created, firstLessonId: first.id };
+}
 
 export function extendSeries({ series, audience, now, createId }: ExtendSeriesType): {
   series: LessonSeriesType;
@@ -106,6 +132,24 @@ export function changeSeries({ series, lessons, audience, fromDate, changes, now
         ...(isUpcoming(lesson, now) ? followSeries(lesson, series, current, audience) : lesson),
         seriesId: current.id,
       })),
+  };
+}
+
+export function changeLesson<TLesson extends EditableLessonType>(
+  lesson: TLesson,
+  { price, durationMinutes, ...changes }: Partial<Omit<SeriesTemplateType, "startTime">>,
+  audience: LessonAudienceType,
+): TLesson {
+  const changed = { ...lesson, ...changes };
+  assertFitsFormat(changed.format, changed.participants.length);
+  return {
+    ...changed,
+    endsAt: durationMinutes === undefined ? lesson.endsAt : getEndsAt(lesson.startsAt, durationMinutes),
+    participants: price
+      ? lesson.participants.map((participant) =>
+          hasPersonalPrice(participant, audience) ? participant : { ...participant, ...price },
+        )
+      : lesson.participants,
   };
 }
 
