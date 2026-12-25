@@ -69,22 +69,18 @@ test("other files are downloaded, and a damaged one offers a download", async ({
   expect((await damagedDownload).suggestedFilename()).toBe("Damaged.pdf");
 });
 
-test("the viewer fits a phone and speaks Russian", async ({ page, browser }, testInfo) => {
+test("the viewer fits a phone and speaks Russian", async ({ page }, testInfo) => {
   await signUp(page);
-  const phone = await browser.newPage({
-    locale: "ru-RU",
-    viewport: { width: 390, height: 844 },
-    storageState: await page.context().storageState(),
-  });
-  await upload(phone, [PDF_FILE, DAMAGED_PDF_FILE]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
+  await upload(page, [PDF_FILE, DAMAGED_PDF_FILE]);
 
-  const pdf = await open(phone, "Exercises.pdf");
+  const pdf = await open(page, "Exercises.pdf");
   await expect(pdf.getByRole("group", { name: "Страница 1", exact: true }).locator("canvas")).toBeVisible();
-  await phone.screenshot({ path: testInfo.outputPath("phone-pdf.png") });
-  await phone.keyboard.press("Escape");
+  await page.screenshot({ path: testInfo.outputPath("phone-pdf.png") });
+  await page.keyboard.press("Escape");
 
-  const damaged = await open(phone, "Damaged.pdf");
+  const damaged = await open(page, "Damaged.pdf");
   await expect(damaged.getByRole("alert")).toContainText("Не удалось открыть файл");
-  await phone.screenshot({ path: testInfo.outputPath("phone-damaged.png") });
-  await phone.close();
+  await page.screenshot({ path: testInfo.outputPath("phone-damaged.png") });
 });
