@@ -72,6 +72,7 @@ export const commonEn = {
     tooShort: "Use at least {minimum, plural, one {# character} other {# characters}}",
     tooLong: "Use at most {maximum, plural, one {# character} other {# characters}}",
     email: "Enter a valid email, like name@example.com",
+    url: "Enter a full link, like https://example.com",
     invalid: "Check this value",
   },
   error: {

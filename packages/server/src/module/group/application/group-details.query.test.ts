@@ -71,7 +71,9 @@ describe("group for other modules", () => {
 
     expect(await groups.findOfTutor(tutor.userId, GROUP_ID)).toMatchObject({ id: GROUP_ID });
     expect(await groups.findOfTutor(otherTutor.userId, GROUP_ID)).toBeNull();
-    expect(await listOptions.execute(toScope(tutor))).toHaveLength(1);
+    const [option] = await listOptions.execute(toScope(tutor));
+    expect(option).toMatchObject({ id: GROUP_ID, name: "A2", lessonPrice: 15_00, currency: "EUR" });
+    expect(option?.studentIds.toSorted()).toEqual([LEO_ID, SOFIA_ID].toSorted());
     expect(await listOptions.execute(toScope(otherTutor))).toEqual([]);
   });
 
