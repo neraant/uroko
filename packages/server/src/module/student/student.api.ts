@@ -8,6 +8,7 @@ import { ListStudentsUseCase } from "#src/module/student/application/list-studen
 import { ListSubjectsUseCase } from "#src/module/student/application/list-subjects.use-case";
 import { StudentRelationQuery } from "#src/module/student/application/student-relation.query";
 import { UpdateStudentUseCase } from "#src/module/student/application/update-student.use-case";
+import { StudentLinkDrizzleRepository } from "#src/module/student/infrastructure/student-link.drizzle.repository";
 import { StudentRelationDrizzleRepository } from "#src/module/student/infrastructure/student-relation.drizzle.repository";
 import {
   createStudentTransaction,
@@ -20,6 +21,8 @@ type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "lis
 
 export type StudentApiType = StudentReadsType & {
   bindTo: (client: DbClientType) => StudentReadsType;
+  /** Connects a card to an account and disconnects it, only for the `invitation` module. */
+  links: (client?: DbClientType) => StudentLinkDrizzleRepository;
 };
 
 type StudentModuleDepsType = {
@@ -30,7 +33,10 @@ type StudentModuleDepsType = {
 const createReads = (client: DbClientType) => new StudentRelationQuery(new StudentRelationDrizzleRepository(client));
 
 export function createStudentModule({ db, modules }: StudentModuleDepsType) {
-  const api: StudentApiType = Object.assign(createReads(db), { bindTo: createReads });
+  const api: StudentApiType = Object.assign(createReads(db), {
+    bindTo: createReads,
+    links: (client: DbClientType = db) => new StudentLinkDrizzleRepository(client),
+  });
   const students = new StudentDrizzleRepository(db);
 
   return {

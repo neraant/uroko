@@ -319,13 +319,17 @@ describe("password accounts", () => {
 
   it("creates a student only through the server, and leads them back to the invitation", async () => {
     const input = { name: "Mia", email: "mia@example.com", password: PASSWORD, returnPath: "/invite/abc" };
-    await auth.signUpStudent(input, new Headers({ cookie: "uroko_locale=ru" }));
+    await auth.signUpStudent(input, crypto.randomUUID(), new Headers({ cookie: "uroko_locale=ru" }));
 
     expect(emails).toMatchObject([{ subject: "Подтвердите почту" }]);
     expect((await send(lastLink())).headers.get("location")).toBe("/sign-in?confirmed=1&next=%2Finvite%2Fabc");
     const readRole = async (email: string) =>
       (await database.db.select({ role: userTable.role }).from(userTable).where(eq(userTable.email, email)))[0]?.role;
     expect(await readRole("mia@example.com")).toBe("student");
+
+    await auth.signUpStudent(input, crypto.randomUUID(), new Headers());
+    expect(emails.at(-1)?.subject).toBe("You already have an account");
+    expect((await send(lastLink())).headers.get("location")).toContain("/reset-password?next=%2Finvite%2Fabc");
 
     await signUp({ email: "eve@example.com", role: "student" });
     expect(await readRole("eve@example.com")).not.toBe("student");
