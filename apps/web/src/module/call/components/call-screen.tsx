@@ -1,6 +1,5 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { type CallDtoType, CallStatus } from "@workspace/contract/call/call.schema";
 import { ScheduleIllustration } from "@workspace/design-system/components/illustrations/illustrations";
 import { Column } from "@workspace/design-system/components/layout/column";
@@ -14,15 +13,16 @@ import { type PropsWithChildren, use, useState } from "react";
 import { browser } from "react-dom";
 import { CallRoom } from "@/module/call/components/call-room";
 import { DeviceTest } from "@/module/call/components/device-test";
+import { useCall } from "@/module/call/hooks/use-call";
 import { useCallStatusText } from "@/module/call/hooks/use-call-status-text";
-import { callQuery, isJoinable } from "@/module/call/utils/call.query";
+import { isJoinable } from "@/module/call/utils/call.query";
 import { routes } from "@/shared/routes.const";
 
 type CallScreenProps = PropsWithChildren<{ lessonId: string }>;
 
 export function CallScreen({ lessonId, children }: CallScreenProps) {
   use(browser());
-  const { data: call, refetch } = useSuspenseQuery(callQuery(lessonId));
+  const { call, refetch } = useCall(lessonId, { keepWhenHidden: true });
   const [isEntering, setIsEntering] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const isInRoom = attempt > 0;

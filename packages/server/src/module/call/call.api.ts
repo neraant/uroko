@@ -1,3 +1,5 @@
+import { callInputSchema } from "@workspace/contract/call/call.schema";
+import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
 import type { DatabaseType, TransactionType } from "@workspace/database/client";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
@@ -28,7 +30,8 @@ export function createCallModule({ db, services: { video, realtime }, modules }:
     sweep: [],
     fileAccess: {},
     channels: {
-      lesson: async (scope, id) => (await lessons.open(scope, id))?.access === "full",
+      [ChannelKind.Lesson]: async (scope, id) =>
+        callInputSchema.safeParse({ id }).success && (await lessons.open(scope, id))?.access === "full",
     },
     deletion: [],
   } satisfies AppModuleType<TransactionType>;

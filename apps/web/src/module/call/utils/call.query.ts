@@ -16,9 +16,6 @@ const JOINABLE: readonly CallStatusType[] = [CallStatus.Early, CallStatus.Waitin
 export const isJoinable = ({ status }: CallDtoType): boolean => JOINABLE.includes(status);
 
 function getRefetchDelay(call: CallDtoType | undefined): number | false {
-  if (call?.status === CallStatus.Waiting) {
-    return MIN_DELAY_MS;
-  }
   if (call?.status !== CallStatus.Early) {
     return false;
   }

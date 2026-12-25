@@ -55,16 +55,14 @@ describe("joining a call", () => {
     const lesson = createLessonModule({ db, modules: () => ({ student, group }) });
     getCall = new GetCallUseCase(new CallSessionDrizzleRepository(db), lesson.api);
     joinCall = createJoinCall(video);
-    await db
-      .insert(userTable)
-      .values(
-        [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
-          id: userId,
-          email,
-          name,
-          role,
-        })),
-      );
+    await db.insert(userTable).values(
+      [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
+        id: userId,
+        email,
+        name,
+        role,
+      })),
+    );
   });
 
   beforeEach(async () => {
@@ -124,7 +122,7 @@ describe("joining a call", () => {
     const lesson = await addLesson();
     const events: unknown[] = [];
     await realtime.subscribe({
-      channels: [`lesson:${lesson.id}`],
+      channel: `lesson:${lesson.id}`,
       onEvent: (_, event) => events.push(event),
       onInterrupted: () => {},
     });

@@ -89,7 +89,8 @@ test("a student waits for the tutor and enters the call when the tutor starts it
 
   for (const page of [tutorPage, studentPage]) {
     const participants = page.getByRole("region", { name: "In the call" }).getByRole("listitem");
-    await expect(participants).toHaveCount(2);
+    // LiveKit tells about people without a camera and microphone every 3 seconds.
+    await expect(participants).toHaveCount(2, { timeout: 10_000 });
     await expect(participants.filter({ hasText: "Anna Petrova" })).toContainText("Tutor");
     await expect(participants.filter({ hasText: "Mia Novak" })).toBeVisible();
   }
