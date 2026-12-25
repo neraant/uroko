@@ -31,7 +31,14 @@ export function UsedSpace() {
       </Card>
       <div className="grid gap-4 sm:grid-cols-2">
         <SpacePart icon={FileTextIcon} title={t("files")} hint={t("filesHint")} bytes={space.filesBytes} />
-        <SpacePart icon={VideoIcon} title={t("recordings")} hint={t("recordingsHint")} bytes={space.recordingsBytes} />
+        {space.recordingsBytes > 0 && (
+          <SpacePart
+            icon={VideoIcon}
+            title={t("recordings")}
+            hint={t("recordingsHint")}
+            bytes={space.recordingsBytes}
+          />
+        )}
       </div>
     </Column>
   );
@@ -65,7 +72,6 @@ function UsedSpaceSkeleton() {
     <Column gap="lg" aria-hidden>
       <Skeleton className="h-32" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-36" />
         <Skeleton className="h-36" />
       </div>
     </Column>

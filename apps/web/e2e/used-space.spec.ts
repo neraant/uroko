@@ -7,14 +7,14 @@ import { fileTable } from "@workspace/database/schema/file.schema";
 import { getTestDatabaseUrl } from "@workspace/database/testing";
 import { signUp } from "./helpers";
 
-test("a tutor sees how much space files and recordings take", async ({ page }, testInfo) => {
+test("a tutor sees how much space files take", async ({ page }, testInfo) => {
   await signUp(page);
   const session = await page.request.get("/api/auth/get-session");
   const { user } = (await session.json()) as { user: { id: string } };
   await page.goto("/settings/storage");
   const files = page.getByRole("region", { name: "Files" });
   await expect(files).toContainText("0 bytes");
-  await expect(page.getByRole("region", { name: "Recordings" })).toContainText("0 bytes");
+  await expect(page.getByRole("region", { name: "Recordings" })).toHaveCount(0);
 
   await attachFile(user.id, 48.2 * 1024 * 1024);
   await page.reload();
