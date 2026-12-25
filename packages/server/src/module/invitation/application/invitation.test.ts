@@ -6,7 +6,7 @@ import { call } from "@orpc/server";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { InvitationErrorCode } from "@workspace/contract/invitation/invitation.error-code";
 import { Locale } from "@workspace/contract/shared/locale.schema";
-import type { TransactionType } from "@workspace/database/client";
+import type { DbClientType, TransactionType } from "@workspace/database/client";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
@@ -14,7 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createAuthModule } from "#src/module/auth/auth.api";
 import { createInvitationModule } from "#src/module/invitation/invitation.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
-import { createStudentModule } from "#src/module/student/student.api";
+import { StudentLinkDrizzleRepository } from "#src/module/student/infrastructure/student-link.drizzle.repository";
 import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
@@ -56,7 +56,10 @@ describe("invitations", () => {
     const remember = (event: AppEventType) => Promise.resolve(void events.push(event));
     bus.subscribe({ "student.connected": remember, "student.disconnected": remember });
     outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
-    const modules = { auth: createAuthModule({ db, logger, config }), student: createStudentModule({ db }) };
+    const modules = {
+      auth: createAuthModule({ db, logger, config }),
+      student: { api: { links: (client: DbClientType = db) => new StudentLinkDrizzleRepository(client) } },
+    };
     const invitation = createInvitationModule({
       db,
       services: { email },
