@@ -56,8 +56,9 @@ UI and imports only itself, `shared/`, the design system and the contract.
 - **List and read.** Scope the query to the workspace and select DTO fields, without the entity. Order by `(createdAt, id)`,
   index both after the owner, give `createdAt` `precision: 3`, and use `src/shared/pagination`.
 - **Entity.** Start with a plain type, as here. Make it a class once it has rules of its own to protect.
-- **Call another module.** Module B returns `{ api, router }` from its factory, as `auth` does. The container passes
-  `b.api` into the factory of A, and A's `application/port` declares the small type it needs.
+- **Call another module.** The factory declares `modules: () => { billing: { api: BillingPortType } }`, and
+  `application/port` declares the small port type. Call `modules()` on a request, not in the factory. See "Module
+  assembly" in `docs/plan/architecture.md`.
 - **One transaction across modules.** B's factory accepts `DbClientType`, so A can build B on its `tx`. If two modules
   need each other, merge them or move the orchestration into one of them.
 - **Another module must change together with ours.** Publish an event of `src/shared/event` with our `tx`. The handlers of
