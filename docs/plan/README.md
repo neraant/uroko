@@ -50,6 +50,12 @@ Stages 1–5 overlap in time, the dependencies set the order. F08 and F09 come f
 5. Review by a separate agent that did not write the code (`correctness-review` and `security-review`).
 6. Fix serious findings, wait for green CI, merge, check `master`. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
 
+When to merge:
+
+- The PR's own checks are green and the branch contains a recent `master`. Do not wait for the CI run on `master` to finish.
+- A later merge may cancel a run on `master`. The newest finished run counts.
+- If `master` turns red, whoever merged last fixes it or reverts their PR.
+
 A note that a later task needs goes into the file of that task, in the same PR. Of the task files, a thread reads only its own and those it refers to, so a note in a chat message does not reach it.
 
 Before F01 the repository has no code and no CI. CI with two jobs (`check` and `e2e`) comes with the base.
