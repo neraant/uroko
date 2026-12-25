@@ -7,6 +7,7 @@ import type {
   GroupQueryType,
   GroupRepositoryType,
   GroupTransactionType,
+  StudentPortType,
 } from "#src/module/group/application/port/group.port";
 import type { GroupMemberType, GroupType } from "#src/module/group/domain/group.entity";
 import { GroupErrors } from "#src/module/group/domain/group.error";
@@ -107,9 +108,24 @@ const toGroup = (row: typeof groupTable.$inferSelect): GroupType => ({
 const isMember = (groupId: string, studentId: string) =>
   and(eq(groupMemberTable.groupId, groupId), eq(groupMemberTable.studentId, studentId));
 
-type PublishType = <TName extends AppEventNameType>(tx: TransactionType, event: AppEventType<TName>) => Promise<void>;
+export type PublishType = <TName extends AppEventNameType>(
+  tx: TransactionType,
+  event: AppEventType<TName>,
+) => Promise<void>;
+
+type GroupTransactionDepsType = {
+  db: DatabaseType;
+  publish: PublishType;
+  bindStudents: (tx: TransactionType) => StudentPortType;
+};
 
 export const createGroupTransaction =
-  (db: DatabaseType, publish: PublishType): GroupTransactionType =>
+  ({ db, publish, bindStudents }: GroupTransactionDepsType): GroupTransactionType =>
   (work) =>
-    db.transaction((tx) => work({ groups: new GroupDrizzleRepository(tx), publish: (event) => publish(tx, event) }));
+    db.transaction((tx) =>
+      work({
+        groups: new GroupDrizzleRepository(tx),
+        students: bindStudents(tx),
+        publish: (event) => publish(tx, event),
+      }),
+    );

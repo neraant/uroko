@@ -1,4 +1,4 @@
-import type { GroupDtoType } from "@workspace/contract/group/group.schema";
+import type { GroupDtoType, GroupIdInputType } from "@workspace/contract/group/group.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { GroupRepositoryType, StudentPortType } from "#src/module/group/application/port/group.port";
 import { GroupErrors } from "#src/module/group/domain/group.error";
@@ -6,10 +6,10 @@ import { GroupErrors } from "#src/module/group/domain/group.error";
 export class GetGroupUseCase {
   constructor(
     private readonly groups: GroupRepositoryType,
-    private readonly students: StudentPortType,
+    private readonly getStudents: () => StudentPortType,
   ) {}
 
-  async execute({ workspace }: ScopeType, { id }: { id: string }): Promise<GroupDtoType> {
+  async execute({ workspace }: ScopeType, { id }: GroupIdInputType): Promise<GroupDtoType> {
     const group = await this.groups.find({ id, tutorId: workspace.userId });
     if (!group) {
       throw GroupErrors.notFound();
@@ -17,7 +17,7 @@ export class GetGroupUseCase {
 
     const members = await this.groups.listMembers(id);
     const studentIds = members.map(({ studentId }) => studentId);
-    const students = await this.students.findStudents({ tutorId: group.tutorId, studentIds });
+    const students = await this.getStudents().listOfTutor(group.tutorId, studentIds);
     const prices = new Map(members.map(({ studentId, lessonPrice }) => [studentId, lessonPrice]));
 
     const { name, subject, lessonPrice, currency, createdAt } = group;

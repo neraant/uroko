@@ -12,6 +12,7 @@ import {
   createGroupTransaction,
   GroupDrizzleRepository,
 } from "#src/module/group/infrastructure/group.drizzle.repository";
+import { createStudentModule } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
@@ -30,13 +31,16 @@ describe("RemoveGroupMemberUseCase", () => {
 
   beforeAll(async () => {
     database = await createTestDatabase();
-    await database.db
+    const { db } = database;
+    await db
       .insert(userTable)
       .values([tutor, otherTutor, admin].map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
     groups = new GroupDrizzleRepository(database.db);
     const bus = createTransactionalEventBus<TransactionType>();
     bus.subscribe({ "group.memberRemoved": (event) => Promise.resolve(void events.push(event)) });
-    useCase = new RemoveGroupMemberUseCase(createGroupTransaction(database.db, bus.publish));
+    useCase = new RemoveGroupMemberUseCase(
+      createGroupTransaction({ db, publish: bus.publish, bindStudents: createStudentModule({ db }).api.bindTo }),
+    );
   });
 
   beforeEach(async () => {

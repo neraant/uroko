@@ -29,7 +29,7 @@ describe("group for other modules", () => {
     database = await createTestDatabase();
     const { db } = database;
     const student = createStudentModule({ db });
-    groups = createGroupModule({ db, modules: () => ({ student }) }).api;
+    groups = createGroupModule({ db, publish: () => Promise.resolve(), modules: () => ({ student }) }).api;
 
     await db
       .insert(userTable)

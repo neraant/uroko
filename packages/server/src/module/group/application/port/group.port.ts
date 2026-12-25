@@ -21,6 +21,7 @@ export type GroupRepositoryType = {
 export type GroupTransactionType = <T>(
   work: (tx: {
     groups: GroupRepositoryType;
+    students: StudentPortType;
     publish: (event: AppEventType<"group.created" | "group.memberAdded" | "group.memberRemoved">) => Promise<void>;
   }) => Promise<T>,
 ) => Promise<T>;
@@ -29,5 +30,5 @@ export type StudentInfoType = { id: string; name: string; currency: CurrencyType
 
 export type StudentPortType = {
   /** Leaves out the students of other tutors. */
-  findStudents(query: { tutorId: string; studentIds: string[] }): Promise<StudentInfoType[]>;
+  listOfTutor(tutorId: string, ids: string[]): Promise<StudentInfoType[]>;
 };

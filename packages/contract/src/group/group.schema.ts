@@ -3,7 +3,7 @@ import { currencySchema } from "#src/shared/currency.schema";
 import { createPageSchema } from "#src/shared/pagination.schema";
 import { textSchema } from "#src/shared/text.schema";
 
-const MAX_MEMBERS_AT_CREATION = 100;
+export const MAX_MEMBERS_AT_CREATION = 100;
 
 const priceSchema = z.int().min(0).max(1_000_000_000);
 
@@ -34,6 +34,12 @@ export type GroupMemberChangeInputType = z.infer<typeof groupMemberInputSchema>;
 export const removeGroupMemberInputSchema = groupMemberInputSchema.pick({ id: true, studentId: true });
 export type RemoveGroupMemberInputType = z.infer<typeof removeGroupMemberInputSchema>;
 
+export const groupIdInputSchema = groupMemberInputSchema.pick({ id: true });
+export type GroupIdInputType = z.infer<typeof groupIdInputSchema>;
+
+export const createdGroupSchema = z.object({ id: z.uuid() });
+export type CreatedGroupType = z.infer<typeof createdGroupSchema>;
+
 const groupSummarySchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -49,15 +55,14 @@ export type GroupListItemType = z.infer<typeof groupListItemSchema>;
 export const groupPageSchema = createPageSchema(groupListItemSchema);
 export type GroupPageType = z.infer<typeof groupPageSchema>;
 
-export const groupDtoSchema = groupSummarySchema.extend({
-  members: z.array(
-    z.object({
-      studentId: z.uuid(),
-      name: z.string(),
-      currency: currencySchema,
-      isArchived: z.boolean(),
-      personalPrice: z.int().nullable(),
-    }),
-  ),
+const groupMemberDtoSchema = z.object({
+  studentId: z.uuid(),
+  name: z.string(),
+  currency: currencySchema,
+  isArchived: z.boolean(),
+  personalPrice: z.int().nullable(),
 });
+export type GroupMemberDtoType = z.infer<typeof groupMemberDtoSchema>;
+
+export const groupDtoSchema = groupSummarySchema.extend({ members: z.array(groupMemberDtoSchema) });
 export type GroupDtoType = z.infer<typeof groupDtoSchema>;
