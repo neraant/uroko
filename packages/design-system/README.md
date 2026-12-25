@@ -20,6 +20,8 @@ Components take their built-in texts and the date format from `LabelsProvider` (
 
 `DatePicker` and `DateField` use `YYYY-MM-DD`, `TimePicker` and `TimeField` use 24-hour `HH:mm`, in every language. They give `null` while the field is empty or the time cannot be read.
 
+`MoneyInput` and `MoneyField` use an integer in minor units with two fraction digits (D-31). They give `null` for an empty field and `NaN` for text that is not an amount, so `z.int()` rejects it. `currency` only shows the code next to the amount.
+
 `FileDropzone` passes on every dropped file, also those that do not match `accept`: check type and size in the caller.
 
 ## Empty screens
