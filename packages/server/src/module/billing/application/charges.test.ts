@@ -13,6 +13,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createBillingModule } from "#src/module/billing/billing.api";
 import { createGroupModule } from "#src/module/group/group.api";
 import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createProfileModule } from "#src/module/profile/profile.api";
 import { createStudentModule } from "#src/module/student/student.api";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
@@ -37,14 +38,14 @@ describe("charges", () => {
     database = await createTestDatabase();
     const { db } = database;
     bus = createTransactionalEventBus<TransactionType>();
-    const studentModule = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student: studentModule }) });
-    const lesson = createLessonModule({
-      db,
-      publish: bus.publish,
-      modules: () => ({ student: studentModule, group }),
-    });
-    billing = createBillingModule({ db, modules: () => ({ student: studentModule, lesson }) });
+    const deps = { db, publish: bus.publish, modules: () => modules };
+    const modules = {
+      student: createStudentModule(deps),
+      group: createGroupModule(deps),
+      lesson: createLessonModule(deps),
+      profile: createProfileModule(deps),
+    };
+    billing = createBillingModule(deps);
     bus.subscribe(billing.events);
 
     await db

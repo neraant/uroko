@@ -10,7 +10,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ListGroupOptionsUseCase } from "#src/module/group/application/list-group-options.use-case";
 import { createGroupModule, type GroupApiType } from "#src/module/group/group.api";
 import { GroupDetailsDrizzleRepository } from "#src/module/group/infrastructure/group-details.drizzle.repository";
+import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createProfileModule } from "#src/module/profile/profile.api";
 import { createStudentModule } from "#src/module/student/student.api";
+import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
 const tutor: ActorType = { userId: "tutor-1", email: "tutor@example.com", name: "Tutor", role: UserRole.Tutor };
 const otherTutor: ActorType = { userId: "tutor-2", email: "other@example.com", name: "Other", role: UserRole.Tutor };
@@ -28,8 +31,14 @@ describe("group for other modules", () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    const student = createStudentModule({ db });
-    groups = createGroupModule({ db, modules: () => ({ student }) }).api;
+    const deps = { db, publish: createTransactionalEventBus().publish, modules: () => modules };
+    const modules = {
+      student: createStudentModule(deps),
+      group: createGroupModule(deps),
+      lesson: createLessonModule(deps),
+      profile: createProfileModule(deps),
+    };
+    groups = modules.group.api;
 
     await db
       .insert(userTable)

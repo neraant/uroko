@@ -3,7 +3,6 @@ import { expect, type Page, test } from "@playwright/test";
 import { createDatabase } from "@workspace/database/client";
 import { chargeTable } from "@workspace/database/schema/billing.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
-import { studentTable } from "@workspace/database/schema/student.schema";
 import { getTestDatabaseUrl } from "@workspace/database/testing";
 import { signUp } from "./helpers";
 
@@ -16,10 +15,11 @@ async function addStudentWithLesson(page: Page): Promise<string> {
   const me = await page.request.get("/api/v1/auth/me");
   const { workspace } = (await me.json()) as { workspace: { userId: string } };
   const tutorId = workspace.userId;
+  const created = await page.request.post("/api/v1/students", { data: { name: "Mia Novak", currency: "EUR" } });
+  const { id: studentId } = (await created.json()) as { id: string };
   const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
-  const [studentId, lessonId] = [randomUUID(), randomUUID()];
+  const lessonId = randomUUID();
   try {
-    await db.insert(studentTable).values({ id: studentId, tutorId, name: "Mia Novak", currency: "EUR" });
     await db
       .insert(lessonTable)
       .values({ id: lessonId, tutorId, studentId, startsAt, endsAt, format: "in_person", status: "completed" });
