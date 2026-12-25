@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-battery";
+/** Of the accounts from README.md: the e2e database gets the same sample data as the local one. */
+export const SEED_PASSWORD = "password123";
 
 // Hydration clears what was typed before it.
 export async function waitForForm(page: Page): Promise<void> {
@@ -27,11 +29,11 @@ export async function fillSignUp(page: Page, name: string) {
   return { name, email };
 }
 
-export async function signIn(page: Page, email: string): Promise<void> {
+export async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
   await page.goto("/sign-in");
   await waitForForm(page);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 

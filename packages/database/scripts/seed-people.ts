@@ -10,7 +10,9 @@ const LEO_ID = "00000000-0000-4000-8000-000000000102";
 const SOFIA_ID = "00000000-0000-4000-8000-000000000103";
 const MIA_AT_SECOND_TUTOR_ID = "00000000-0000-4000-8000-000000000104";
 
-export async function seedPeople(db: DbClientType, passwordHash: string): Promise<{ tutorId: string }> {
+export type SeededPeopleType = Awaited<ReturnType<typeof seedPeople>>;
+
+export async function seedPeople(db: DbClientType, passwordHash: string) {
   const save = (role: "tutor" | "student" | "admin", email: string, name: string) =>
     seedUser(db, { name, email, role, passwordHash });
 
@@ -108,5 +110,13 @@ export async function seedPeople(db: DbClientType, passwordHash: string): Promis
     ])
     .onConflictDoNothing();
 
-  return { tutorId };
+  return {
+    tutorId,
+    secondTutorId,
+    miaUserId,
+    leoUserId,
+    sofiaUserId,
+    studentIds: { mia: MIA_ID, leo: LEO_ID, sofia: SOFIA_ID, miaAtSecondTutor: MIA_AT_SECOND_TUTOR_ID },
+    groupId: GROUP_ID,
+  };
 }
