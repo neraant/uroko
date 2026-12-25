@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
     "@fullcalendar/react": "7.2.0",
     "@hookform/resolvers": "7.0.26",
     "@orpc/client": "catalog:",
@@ -21,13 +22,17 @@
     "@workspace/design-system": "workspace:*",
     "@workspace/server": "workspace:*",
     "better-auth": "catalog:",
+    "livekit-client": "2.26.3",
     "lucide-react": "1.96.0",
     "next": "16.5.3",
     "next-intl": "4.17.5",
+    "next-themes": "0.4.6",
+    "pdfjs-dist": "6.5.438",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "temporal-polyfill": "1.0.9",
+    "yjs": "13.6.33",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -38,6 +43,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@workspace/database": "workspace:*",
+    "esbuild": "0.28.2",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

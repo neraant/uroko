@@ -22,3 +22,5 @@ function LessonCalendarSkeleton() {
     </div>
   );
 }
+
+LessonCalendar.Skeleton = LessonCalendarSkeleton;

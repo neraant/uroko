@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { type CalendarInputType, calendarInputSchema } from "@workspace/contract/lesson/calendar.schema";
-import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { groupTable } from "@workspace/database/schema/group.schema";
 import { busySlotTable, lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -9,11 +8,7 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroupModule } from "#src/module/group/group.api";
-import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
-import { BusySlotDrizzleRepository } from "#src/module/lesson/infrastructure/busy-slot.drizzle.repository";
-import { CalendarDrizzleRepository } from "#src/module/lesson/infrastructure/calendar.drizzle.repository";
-import { createStudentModule } from "#src/module/student/student.api";
+import { createTestApp } from "#src/app/app.testing";
 
 const toActor = (userId: string, role: ActorType["role"]): ActorType => ({
   userId,
@@ -26,7 +21,6 @@ const otherTutor = toActor("tutor-2", UserRole.Tutor);
 const mia = toActor("mia", UserRole.Student);
 const admin = toActor("admin-1", UserRole.Admin);
 const ACTORS = [tutor, otherTutor, mia, admin];
-const toScope = (actor: ActorType, workspace = actor): ScopeType => ({ actor, workspace });
 const at = (time: string) => new Date(`2027-03-01T${time}:00Z`);
 const DAY = { from: at("00:00"), to: at("23:59") };
 
@@ -34,22 +28,15 @@ type NewLessonType = { tutorId?: string; start: string; topic: string; studentId
 
 describe("ReadCalendarUseCase", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
-  let useCase: ReadCalendarUseCase;
+  let app: ReturnType<typeof createTestApp>;
   let ids: Record<"miaCard" | "leoCard" | "miaOtherCard" | "group", string>;
 
   beforeAll(async () => {
     database = await createTestDatabase();
-    const { db } = database;
-    await db
+    app = createTestApp(database.db);
+    await database.db
       .insert(userTable)
       .values(ACTORS.map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    useCase = new ReadCalendarUseCase(new CalendarDrizzleRepository(db), new BusySlotDrizzleRepository(db), () => ({
-      users: { findWorkspace: (userId) => Promise.resolve(ACTORS.find((actor) => actor.userId === userId) ?? null) },
-      students: student.api,
-      groups: group.api,
-    }));
   });
 
   beforeEach(async () => {
@@ -108,8 +95,8 @@ describe("ReadCalendarUseCase", () => {
       .values(studentIds.map((studentId) => ({ lessonId: id, studentId, price: 10_00, currency: "EUR" })));
   }
 
-  async function read(scope: ScopeType, filter: Partial<CalendarInputType> = {}) {
-    const { lessons, busySlots } = await useCase.execute(scope, { ...DAY, ...filter });
+  async function read(actor: ActorType, filter: Partial<CalendarInputType> = {}, workspace = actor) {
+    const { lessons, busySlots } = await app.lessonsAs(actor, workspace).calendar({ ...DAY, ...filter });
     return {
       lessons: lessons.map(({ topic, name }) => `${topic}: ${name}`),
       busySlots: busySlots.map(({ title }) => title),
@@ -122,12 +109,12 @@ describe("ReadCalendarUseCase", () => {
       busySlots: ["Dentist of tutor-1"],
     };
 
-    expect(await read(toScope(tutor))).toEqual(expected);
-    expect(await read(toScope(admin, tutor))).toEqual(expected);
+    expect(await read(tutor)).toEqual(expected);
+    expect(await read(admin, {}, tutor)).toEqual(expected);
   });
 
   it("shows a student only their lessons with every tutor and never busy time", async () => {
-    expect(await read(toScope(mia))).toEqual({
+    expect(await read(mia)).toEqual({
       lessons: ["mia: Name of tutor-1", "group: Spanish A1", "mia elsewhere: Name of tutor-2"],
       busySlots: [],
     });
@@ -138,21 +125,21 @@ describe("ReadCalendarUseCase", () => {
     await db.update(studentTable).set({ archivedAt: new Date() }).where(eq(studentTable.id, ids.miaCard));
     await db.update(studentTable).set({ disconnectedAt: new Date() }).where(eq(studentTable.id, ids.miaOtherCard));
 
-    expect((await read(toScope(mia))).lessons).toEqual(["mia: Name of tutor-1", "group: Spanish A1"]);
+    expect((await read(mia)).lessons).toEqual(["mia: Name of tutor-1", "group: Spanish A1"]);
   });
 
   it("filters by a student, with their group lessons, and by a group", async () => {
-    expect((await read(toScope(tutor), { studentId: ids.leoCard })).lessons).toEqual(["leo: Leo", "group: Spanish A1"]);
-    expect((await read(toScope(tutor), { groupId: ids.group })).lessons).toEqual(["group: Spanish A1"]);
+    expect((await read(tutor, { studentId: ids.leoCard })).lessons).toEqual(["leo: Leo", "group: Spanish A1"]);
+    expect((await read(tutor, { groupId: ids.group })).lessons).toEqual(["group: Spanish A1"]);
   });
 
   it("does not open someone else's lessons through a filter", async () => {
-    expect((await read(toScope(tutor), { studentId: ids.miaOtherCard })).lessons).toEqual([]);
-    expect((await read(toScope(mia), { studentId: ids.leoCard })).lessons).toEqual(["group: Spanish A1"]);
+    expect((await read(tutor, { studentId: ids.miaOtherCard })).lessons).toEqual([]);
+    expect((await read(mia, { studentId: ids.leoCard })).lessons).toEqual(["group: Spanish A1"]);
   });
 
   it("includes a lesson that crosses the edge of the range", async () => {
-    expect((await read(toScope(tutor), { from: at("09:30"), to: at("10:00") })).lessons).toEqual(["mia: Mia"]);
+    expect((await read(tutor, { from: at("09:30"), to: at("10:00") })).lessons).toEqual(["mia: Mia"]);
   });
 
   it("refuses a range that is too long", () => {

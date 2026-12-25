@@ -14,10 +14,8 @@ export type StudentCardType = {
   disconnectedAt: Date | null;
 };
 
-export type StudentRelationType = Omit<StudentCardType, "archivedAt" | "disconnectedAt"> & {
-  /** What the student may open. */
+export type StudentRelationType = Omit<StudentCardType, "disconnectedAt"> & {
   access: StudentAccessType;
-  /** What the tutor sees: a disconnected student can be in the archive or not. */
   isArchived: boolean;
 };
 
@@ -29,6 +27,6 @@ function getAccess({ archivedAt, disconnectedAt }: StudentCardType): StudentAcce
 }
 
 export function toRelation(card: StudentCardType): StudentRelationType {
-  const { archivedAt, disconnectedAt: _, ...relation } = card;
-  return { ...relation, access: getAccess(card), isArchived: archivedAt !== null };
+  const { disconnectedAt: _, ...relation } = card;
+  return { ...relation, access: getAccess(card), isArchived: card.archivedAt !== null };
 }

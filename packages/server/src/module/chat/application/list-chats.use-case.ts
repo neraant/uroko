@@ -1,0 +1,42 @@
+import { ChatKind, type ChatListDtoType } from "@workspace/contract/chat/chat.schema";
+import type { ScopeType } from "@workspace/contract/shared/scope.schema";
+import { canOpenChat, readMessageWindow } from "#src/module/chat/application/chat.access";
+import { readChatTitles } from "#src/module/chat/application/chat.titles";
+import type { ChatDirectoryType, ChatRepositoryType } from "#src/module/chat/application/port/chat.port";
+
+export class ListChatsUseCase {
+  constructor(
+    private readonly chats: ChatRepositoryType,
+    private readonly directory: ChatDirectoryType,
+  ) {}
+
+  async execute({ workspace }: ScopeType): Promise<ChatListDtoType> {
+    const visible = [];
+    for (const chat of await this.chats.listByMember(workspace.userId)) {
+      if (!(await canOpenChat(this.directory, { chat, userId: workspace.userId }))) {
+        continue;
+      }
+      const window = await readMessageWindow(this.chats, this.directory, { chat, userId: workspace.userId });
+      const summary =
+        window.since === undefined && window.until === undefined
+          ? chat
+          : ((await this.chats.summarizeForMember(chat.id, workspace.userId, window)) ?? chat);
+      visible.push(summary);
+    }
+    const titles = await readChatTitles(this.directory, { chats: visible, viewerId: workspace.userId });
+
+    return {
+      items: visible.map(({ id, groupId, lastMessage, unreadCount }) => ({
+        id,
+        kind: groupId === null ? ChatKind.Direct : ChatKind.Group,
+        title: titles.get(id) ?? "",
+        lastMessage: lastMessage && {
+          isOwn: lastMessage.authorId === workspace.userId,
+          text: lastMessage.text,
+          createdAt: lastMessage.createdAt,
+        },
+        unreadCount,
+      })),
+    };
+  }
+}

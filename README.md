@@ -62,8 +62,6 @@ The app checks them at start: it lists the variables that are missing or wrong a
 
 Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
 
-The live adapters are being added one by one. Until the last one is merged, `live` starts but answers requests with an error that names the missing adapter.
-
 ### Files in Cloudflare R2
 
 1. Create a bucket for each environment. Leave public access off and do not choose a jurisdiction: those buckets have another address.
@@ -75,7 +73,7 @@ The live adapters are being added one by one. Until the last one is merged, `liv
   {
     "AllowedOrigins": ["https://uroko.example.com"],
     "AllowedMethods": ["GET", "PUT"],
-    "AllowedHeaders": ["content-type", "range"],
+    "AllowedHeaders": ["content-type", "if-none-match", "range"],
     "ExposeHeaders": ["accept-ranges", "content-length", "content-range", "etag"],
     "MaxAgeSeconds": 3600
   }

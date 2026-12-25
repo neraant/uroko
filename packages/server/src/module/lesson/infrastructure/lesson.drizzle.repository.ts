@@ -1,11 +1,14 @@
-import { LessonStatus, type OverlapDtoType } from "@workspace/contract/lesson/lesson.schema";
+import { LessonPeriod, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { busySlotTable, lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
-import { and, asc, eq, gt, inArray, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, inArray, lt, lte, ne, sql } from "drizzle-orm";
 import type {
   GroupLessonsQueryType,
   LessonRepositoryType,
+  LessonSummaryType,
+  ListLessonsQueryType,
+  OverlapType,
   TimeRangeType,
 } from "#src/module/lesson/application/port/lesson.port";
 import type { LessonParticipantType, LessonType } from "#src/module/lesson/domain/lesson.entity";
@@ -20,11 +23,46 @@ export class LessonDrizzleRepository implements LessonRepositoryType {
       .values(participants.map((participant) => ({ ...participant, lessonId: lesson.id })));
   }
 
-  async findOverlaps(tutorId: string, { startsAt, endsAt }: TimeRangeType): Promise<OverlapDtoType[]> {
+  async lockGroup(groupId: string): Promise<void> {
+    await this.db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lesson-group:${groupId}`}, 0))`);
+  }
+
+  async list({ tutorId, studentIds, period, now, after, limit }: ListLessonsQueryType): Promise<LessonSummaryType[]> {
+    const { id, startsAt, endsAt, studentId, groupId, topic, format, status } = lessonTable;
+    const isUpcoming = period === LessonPeriod.Upcoming;
+    const order = isUpcoming ? asc : desc;
+    const position = after && sql`(${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
+    const isAfter = position && sql`(${startsAt}, ${id}) ${sql.raw(isUpcoming ? ">" : "<")} ${position}`;
+    const hasStudent =
+      studentIds &&
+      exists(
+        this.db
+          .select({ id: lessonParticipantTable.lessonId })
+          .from(lessonParticipantTable)
+          .where(and(eq(lessonParticipantTable.lessonId, id), inArray(lessonParticipantTable.studentId, studentIds))),
+      );
+
+    return this.db
+      .select({ id, tutorId: lessonTable.tutorId, studentId, groupId, startsAt, endsAt, topic, format, status })
+      .from(lessonTable)
+      .where(
+        and(
+          tutorId === undefined ? undefined : eq(lessonTable.tutorId, tutorId),
+          hasStudent,
+          isUpcoming ? gt(endsAt, now) : lte(endsAt, now),
+          isAfter,
+        ),
+      )
+      .orderBy(order(startsAt), order(id))
+      .limit(limit);
+  }
+
+  async findOverlaps(tutorId: string, { startsAt, endsAt }: TimeRangeType): Promise<OverlapType[]> {
     const lessons = await this.db
       .select({
         id: lessonTable.id,
-        title: lessonTable.topic,
+        studentId: lessonTable.studentId,
+        groupId: lessonTable.groupId,
         startsAt: lessonTable.startsAt,
         endsAt: lessonTable.endsAt,
       })

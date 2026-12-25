@@ -1,15 +1,25 @@
-import { PageContainer } from "@workspace/design-system/components/layout/page";
-import { getTranslations } from "next-intl/server";
-import type { PropsWithChildren } from "react";
-import { StudentNav } from "@/module/student/components/student-nav";
+"use client";
 
-export default async function Layout({ children }: PropsWithChildren) {
-  const t = await getTranslations("student.card");
+import { useParams } from "next/navigation";
+import { type PropsWithChildren, Suspense } from "react";
+import { StudentAccess } from "@/module/invitation/components/student-access";
+import { StudentCard } from "@/module/student/components/student-card";
+
+export default function Layout({ children }: PropsWithChildren) {
+  const { id } = useParams<{ id: string }>();
 
   return (
-    <PageContainer title={t("title")}>
-      <StudentNav />
-      {children}
-    </PageContainer>
+    <Suspense fallback={<StudentCard.Skeleton />}>
+      <StudentCard
+        id={id}
+        access={
+          <Suspense fallback={<StudentAccess.Skeleton />}>
+            <StudentAccess studentId={id} />
+          </Suspense>
+        }
+      >
+        {children}
+      </StudentCard>
+    </Suspense>
   );
 }
