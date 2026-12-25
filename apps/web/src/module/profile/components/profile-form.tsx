@@ -19,6 +19,7 @@ import { use, useMemo } from "react";
 import { browser } from "react-dom";
 import { useForm } from "react-hook-form";
 import { detectTimeZone, getTimeZoneOptions } from "@/module/profile/utils/time-zone";
+import { useSavedValues } from "@/module/profile/utils/use-saved-values";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { LANGUAGE_NAMES } from "@/shared/i18n/language-names.const";
 import { changeLocale } from "@/shared/i18n/locale.action";
@@ -42,16 +43,16 @@ export function ProfileForm() {
     locale: profile.locale ?? locale,
     timeZone: profile.timeZone ?? detectTimeZone() ?? "UTC",
   };
-  const { control, getValues, handleSubmit, reset, setError, formState } = useForm<Required<UpdateProfileInputType>>({
-    resolver: zodResolver(updateProfileInputSchema.required(), { error: toIssueText }),
-    values: saved,
-    resetOptions: { keepDirtyValues: true },
-  });
-  const { errors, dirtyFields } = formState;
+  const { control, getValues, setValue, handleSubmit, setError, formState } = useForm<Required<UpdateProfileInputType>>(
+    {
+      resolver: zodResolver(updateProfileInputSchema.required(), { error: toIssueText }),
+      defaultValues: saved,
+    },
+  );
+  useSavedValues({ getValues, setValue }, saved);
   const { mutate, isPending } = useMutation(
     orpc.profile.update.mutationOptions({
       onSuccess: async (updated) => {
-        reset(getValues());
         queryClient.setQueryData(orpc.profile.get.queryKey(), updated);
         if (updated.locale && updated.locale !== locale) {
           // The profile already has the language, the cookie only keeps it after signing out.
@@ -67,9 +68,9 @@ export function ProfileForm() {
 
   function save(values: typeof saved) {
     mutate({
-      name: dirtyFields.name ? values.name : undefined,
-      locale: dirtyFields.locale || !profile.locale ? values.locale : undefined,
-      timeZone: dirtyFields.timeZone || !profile.timeZone ? values.timeZone : undefined,
+      name: values.name === profile.name ? undefined : values.name,
+      locale: values.locale === profile.locale ? undefined : values.locale,
+      timeZone: values.timeZone === profile.timeZone ? undefined : values.timeZone,
     });
   }
 
@@ -77,7 +78,7 @@ export function ProfileForm() {
     <Card className="max-w-xl">
       <form method="post" noValidate onSubmit={handleSubmit(save)}>
         <Column gap="md">
-          <FormError>{errors.root?.message}</FormError>
+          <FormError>{formState.errors.root?.message}</FormError>
           <TextField control={control} name="name" label={t("fields.name")} autoComplete="name" />
           <SelectField control={control} name="locale" label={t("fields.language")} options={LANGUAGE_OPTIONS} />
           <ComboboxField

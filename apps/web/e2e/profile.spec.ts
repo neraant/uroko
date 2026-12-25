@@ -65,10 +65,11 @@ test.describe("a tutor in Warsaw", () => {
     await signIn(laptop, email);
     await expect(laptop.getByText("Uroko shows times in Europe/Warsaw")).toBeVisible();
     await laptop.getByRole("button", { name: "Keep as is" }).click();
+    const profileLoaded = laptop.waitForResponse((response) => response.url().includes("/profile/get"));
     await laptop.reload();
+    await profileLoaded;
 
     await expect(laptop.getByRole("button", { name })).toBeVisible();
-    await laptop.waitForResponse((response) => response.url().includes("/profile/get"));
     await expect(laptop.getByText("Uroko shows times in Europe/Warsaw")).toBeHidden();
     await laptop.close();
   });

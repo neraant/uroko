@@ -19,6 +19,7 @@ import { use } from "react";
 import { browser } from "react-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { type TeachingFormType, teachingFormSchema } from "@/module/profile/schema/teaching-form.schema";
+import { useSavedValues } from "@/module/profile/utils/use-saved-values";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -31,21 +32,21 @@ export function TeachingForm() {
   const toErrorMessage = useErrorMessage();
   const toIssueText = useIssueText();
   const { data: settings } = useSuspenseQuery(orpc.profile.getTeachingSettings.queryOptions());
-  const { control, getValues, handleSubmit, reset, setError, formState } = useForm<TeachingFormType>({
+  const saved: TeachingFormType = {
+    currency: settings.currency as TeachingFormType["currency"],
+    lessonDurationMinutes: String(settings.lessonDurationMinutes),
+    lessonPrice: settings.lessonPrice,
+  };
+  const { control, getValues, setValue, handleSubmit, setError, formState } = useForm<TeachingFormType>({
     resolver: zodResolver(teachingFormSchema, { error: toIssueText }),
-    values: {
-      currency: settings.currency as TeachingFormType["currency"],
-      lessonDurationMinutes: String(settings.lessonDurationMinutes),
-      lessonPrice: settings.lessonPrice,
-    },
-    resetOptions: { keepDirtyValues: true },
+    defaultValues: saved,
   });
+  useSavedValues({ getValues, setValue }, saved);
   const currency = useWatch({ control, name: "currency" });
   const { mutate, isPending } = useMutation(
     orpc.profile.updateTeachingSettings.mutationOptions({
-      onSuccess: (saved) => {
-        reset(getValues());
-        queryClient.setQueryData(orpc.profile.getTeachingSettings.queryKey(), saved);
+      onSuccess: (updated) => {
+        queryClient.setQueryData(orpc.profile.getTeachingSettings.queryKey(), updated);
         toast.add({ title: t("saved"), type: "success" });
       },
       onError: (error) => setError("root", { message: toErrorMessage(error) }),
