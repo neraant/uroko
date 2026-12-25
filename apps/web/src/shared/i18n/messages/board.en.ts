@@ -9,4 +9,8 @@ export const boardEn = {
   card: {
     title: "Whiteboard",
   },
+  lesson: {
+    title: "Whiteboards",
+    empty: "Whiteboards of this lesson will appear here.",
+  },
 } as const;

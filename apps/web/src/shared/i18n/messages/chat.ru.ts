@@ -12,4 +12,8 @@ export const chatRu: TranslationType<typeof chatEn> = {
   card: {
     title: "Чат",
   },
+  lesson: {
+    title: "Чат",
+    empty: "Здесь появится переписка с участниками.",
+  },
 };
