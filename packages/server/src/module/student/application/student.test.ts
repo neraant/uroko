@@ -35,6 +35,7 @@ const toActor = (id: string, role: ActorType["role"]): ActorType => ({
 const tutor = toActor("tutor-1", UserRole.Tutor);
 const otherTutor = toActor("tutor-2", UserRole.Tutor);
 const admin = toActor("admin-1", UserRole.Admin);
+const pupil = toActor("pupil-1", UserRole.Student);
 const toScope = (actor: ActorType, workspace = actor): ScopeType => ({ actor, workspace });
 const MISSING_ID = "00000000-0000-4000-8000-000000000000";
 
@@ -48,7 +49,9 @@ let listStudents: ListStudentsUseCase;
 beforeAll(async () => {
   database = await createTestDatabase();
   const { db } = database;
-  await db.insert(userTable).values([tutor, otherTutor, admin].map(({ userId, ...user }) => ({ id: userId, ...user })));
+  await db
+    .insert(userTable)
+    .values([tutor, otherTutor, admin, pupil].map(({ userId, ...user }) => ({ id: userId, ...user })));
   students = new StudentDrizzleRepository(db);
   const deps = { db, modules: () => modules };
   const modules = {
@@ -80,12 +83,12 @@ async function listNames(input: Partial<ListStudentsInputType> = {}, scope = toS
   return items.map(({ name }) => name).sort();
 }
 
-async function archive(id: string) {
+async function change(id: string, changes: { userId?: string; archivedAt?: Date }) {
   const student = await students.findById(id);
   if (!student) {
     throw new Error("The student was not saved");
   }
-  await students.update({ ...student, archivedAt: new Date() });
+  await students.update({ ...student, ...changes });
 }
 
 describe("the card", () => {
@@ -122,6 +125,13 @@ describe("the card", () => {
       }
     }
     expect(await listNames()).toEqual(["Mia"]);
+  });
+
+  it("stays closed to the student it is about, because it holds the tutor's notes", async () => {
+    const { id } = await add({ name: "Mia", notes: "Shy" });
+    await change(id, { userId: pupil.userId });
+
+    await expect(getStudent.execute(toScope(pupil), { id })).rejects.toMatchObject({ code: StudentErrorCode.NotFound });
   });
 
   it("is open to an admin in the tutor's workspace", async () => {
@@ -173,7 +183,7 @@ describe("the list", () => {
     const mia = await add({ name: "Mia", subject: "English" });
     const leo = await add({ name: "Leo", subject: "Maths" });
     await add({ name: "Sofia", subject: "English" });
-    await archive(leo.id);
+    await change(leo.id, { archivedAt: new Date() });
     await add({ name: "Foreign", subject: "Chess" }, otherTutor);
 
     expect(await listNames()).toEqual(["Mia", "Sofia"]);
