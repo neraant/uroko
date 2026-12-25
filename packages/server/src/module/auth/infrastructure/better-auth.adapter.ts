@@ -85,6 +85,7 @@ function createBetterAuth(
     secret: config.secret,
     baseURL: config.baseUrl,
     trustedOrigins: config.trustedOrigins,
+    disabledPaths: ["/update-user"],
     rateLimit: { storage: "database", ...(config.rateLimit ? {} : { enabled: false }) },
     database: drizzleAdapter(db, {
       provider: "pg",
