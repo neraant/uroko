@@ -1,9 +1,12 @@
+import { SIGN_IN_PATH, withReturnPath } from "@workspace/contract/auth/auth.return-path";
+import { toLocale } from "@workspace/contract/shared/locale.detect";
 import type { LocaleType } from "@workspace/contract/shared/locale.schema";
-import { toLocale } from "@/shared/i18n/locale";
+
+export const REQUEST_PATH_HEADER = "x-uroko-path";
 
 export const routes = {
   home: "/",
-  signIn: "/sign-in",
+  signIn: SIGN_IN_PATH,
   signUp: "/sign-up",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
@@ -46,6 +49,10 @@ const PUBLIC_PATHS: readonly string[] = [
   routes.devGoogle,
   routes.devMail,
 ];
+
+export function getSignInPath(returnPath: string | null): string {
+  return withReturnPath(routes.signIn, returnPath);
+}
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.includes(pathname) || pathname.startsWith(`${routes.invite}/`);
