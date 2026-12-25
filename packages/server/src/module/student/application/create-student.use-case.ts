@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
+import type { CurrencyType } from "@workspace/contract/shared/currency.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { CreateStudentInputType, StudentDtoType } from "@workspace/contract/student/student.schema";
 import { toStudentDto } from "#src/module/student/application/mapper/student.mapper";
-import type { StudentRepositoryType, TutorSettingsPortType } from "#src/module/student/application/port/student.port";
+import type { StudentRepositoryType } from "#src/module/student/application/port/student.port";
 import type { StudentType } from "#src/module/student/domain/student.entity";
 
+const FALLBACK_CURRENCY: CurrencyType = "USD";
+
 export class CreateStudentUseCase {
-  constructor(
-    private readonly students: StudentRepositoryType,
-    private readonly settings: TutorSettingsPortType,
-  ) {}
+  constructor(private readonly students: StudentRepositoryType) {}
 
   async execute({ workspace }: ScopeType, input: CreateStudentInputType): Promise<StudentDtoType> {
     const student: StudentType = {
@@ -23,7 +23,7 @@ export class CreateStudentUseCase {
       level: input.level ?? null,
       goal: input.goal ?? null,
       lessonPrice: input.lessonPrice ?? null,
-      currency: input.currency ?? (await this.settings.getTutorSettings(workspace.userId)).currency,
+      currency: input.currency ?? FALLBACK_CURRENCY,
       payerName: input.payerName ?? null,
       payerEmail: input.payerEmail ?? null,
       payerPhone: input.payerPhone ?? null,

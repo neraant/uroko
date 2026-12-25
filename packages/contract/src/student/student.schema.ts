@@ -6,7 +6,7 @@ import { textSchema } from "#src/shared/text.schema";
 export const StudentStatus = { Active: "active", Archived: "archived" } as const;
 export type StudentStatusType = (typeof StudentStatus)[keyof typeof StudentStatus];
 
-const NOTES_MAX_LENGTH = 20_000;
+export const NOTES_MAX_LENGTH = 20_000;
 
 const nameSchema = textSchema.min(1).max(120);
 const shortTextSchema = textSchema.min(1).max(120).nullable();

@@ -37,23 +37,19 @@ let createStudent: CreateStudentUseCase;
 let getStudent: GetStudentUseCase;
 let updateStudent: UpdateStudentUseCase;
 let listStudents: ListStudentsUseCase;
-let nextLessons: Map<string, Date>;
 
 beforeAll(async () => {
   database = await createTestDatabase();
   const { db } = database;
   await db.insert(userTable).values([tutor, otherTutor, admin].map(({ userId, ...user }) => ({ id: userId, ...user })));
   students = new StudentDrizzleRepository(db);
-  createStudent = new CreateStudentUseCase(students, {
-    getTutorSettings: () => Promise.resolve({ currency: "EUR" }),
-  });
+  createStudent = new CreateStudentUseCase(students);
   getStudent = new GetStudentUseCase(students);
   updateStudent = new UpdateStudentUseCase(createStudentTransaction(db));
-  listStudents = new ListStudentsUseCase(students, { findNextLessons: () => Promise.resolve(nextLessons) });
+  listStudents = new ListStudentsUseCase(students);
 });
 
 beforeEach(async () => {
-  nextLessons = new Map();
   await database.db.delete(studentTable);
 });
 
@@ -77,10 +73,10 @@ async function archive(id: string) {
 }
 
 describe("the card", () => {
-  it("needs only a name and takes the currency of the tutor", async () => {
+  it("needs only a name and gets a default currency", async () => {
     const created = await add({ name: "Mia" });
 
-    expect(created).toMatchObject({ name: "Mia", currency: "EUR", lessonPrice: null, email: null, payerName: null });
+    expect(created).toMatchObject({ name: "Mia", currency: "USD", lessonPrice: null, email: null, payerName: null });
     expect(await getStudent.execute(toScope(tutor), { id: created.id })).toEqual(created);
   });
 
@@ -129,14 +125,12 @@ describe("the list", () => {
     expect(await listNames({ search: "%" })).toEqual(["100% Leo_B"]);
   });
 
-  it("filters by subject and status and shows the next lesson", async () => {
+  it("filters by subject and status", async () => {
     const mia = await add({ name: "Mia", subject: "English" });
     const leo = await add({ name: "Leo", subject: "Maths" });
     await add({ name: "Sofia", subject: "English" });
     await archive(leo.id);
     await add({ name: "Foreign", subject: "Chess" }, otherTutor);
-    const nextLessonAt = new Date("2026-12-28T10:00:00Z");
-    nextLessons = new Map([[mia.id, nextLessonAt]]);
 
     expect(await listNames()).toEqual(["Mia", "Sofia"]);
     expect(await listNames({ status: "archived" })).toEqual(["Leo"]);
@@ -149,7 +143,7 @@ describe("the list", () => {
         name: "Mia",
         subject: "English",
         createdAt: mia.createdAt,
-        nextLessonAt,
+        nextLessonAt: null,
         debt: null,
       },
     ]);
