@@ -107,9 +107,9 @@ describe("google connection", () => {
 
   const hasAccess = async () => (await google.dev.listAccounts()).find(({ email }) => email === EMAIL)?.hasAccess;
 
-  function answerConsent(url: string, isCalendarGranted = true) {
+  function answerConsent(url: string, { isCalendarGranted = true, email = EMAIL } = {}) {
     const state = new URL(url).searchParams.get("state") ?? "";
-    const consent = { email: EMAIL, isCalendarGranted };
+    const consent = { email, isCalendarGranted };
     const answer = new URL(google.dev.answerConsent({ redirectUri: REDIRECT_URI, state, consent }));
     return { state, code: answer.searchParams.get("code") };
   }
@@ -146,7 +146,7 @@ describe("google connection", () => {
     const { url } = start.execute(adaScope);
 
     expect(await finish.execute(ada, { ...answerConsent(url), code: null })).toBe("denied");
-    expect(await finish.execute(ada, answerConsent(url, false))).toBe("not-granted");
+    expect(await finish.execute(ada, answerConsent(url, { isCalendarGranted: false }))).toBe("not-granted");
     expect(await database.db.$count(googleConnectionTable)).toBe(0);
   });
 
@@ -161,14 +161,14 @@ describe("google connection", () => {
     const useCases = await connect();
     const { chooseCalendar, getConnection } = useCases;
 
-    await expect(chooseCalendar.execute(adaScope, { calendarId: "foreign" })).rejects.toMatchObject({
+    await expect(chooseCalendar.execute(adaScope, { calendar: "foreign" })).rejects.toMatchObject({
       code: GoogleErrorCode.CalendarNotFound,
     });
-    await expect(
-      chooseCalendar.execute({ actor: bob, workspace: bob }, { calendarId: "lessons" }),
-    ).rejects.toMatchObject({ code: GoogleErrorCode.NotConnected });
+    await expect(chooseCalendar.execute({ actor: bob, workspace: bob }, { calendar: "lessons" })).rejects.toMatchObject(
+      { code: GoogleErrorCode.NotConnected },
+    );
 
-    await chooseCalendar.execute(adaScope, { calendarId: "lessons" });
+    await chooseCalendar.execute(adaScope, { calendar: "lessons" });
     await connect(useCases);
     expect(await getConnection.execute(adaScope)).toMatchObject({ calendarId: "lessons" });
   });
@@ -181,7 +181,7 @@ describe("google connection", () => {
       connection: { status: "reconnect_needed" },
       calendars: null,
     });
-    await expect(useCases.chooseCalendar.execute(adaScope, { calendarId: "lessons" })).rejects.toMatchObject({
+    await expect(useCases.chooseCalendar.execute(adaScope, { calendar: "lessons" })).rejects.toMatchObject({
       code: GoogleErrorCode.ReconnectNeeded,
     });
     expect(await useCases.getConnection.execute(adaScope)).toMatchObject({ status: "reconnect_needed" });
@@ -217,6 +217,16 @@ describe("google connection", () => {
     await useCases.runJobs();
 
     expect(await hasAccess()).toBe(true);
+  });
+
+  it("gives back the access to the previous Google account when another one is connected", async () => {
+    const { start, finish, runJobs, getConnection } = await connect();
+    const answer = answerConsent(start.execute(adaScope).url, { email: "other@gmail.example" });
+    expect(await finish.execute(ada, answer)).toBe("connected");
+    await runJobs();
+
+    expect(await getConnection.execute(adaScope)).toMatchObject({ email: "other@gmail.example", status: "active" });
+    expect(await hasAccess()).toBe(false);
   });
 
   it("gives the access back when the account is deleted", async () => {

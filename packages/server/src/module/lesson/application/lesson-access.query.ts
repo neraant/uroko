@@ -39,9 +39,8 @@ export class LessonAccessQuery {
     return { lesson, access: student.isArchived ? LessonAccess.ReadOnly : LessonAccess.Full, studentId: student.id };
   }
 
-  /** Scheduled lessons that have not ended, the nearest first. */
-  async listUpcomingIds(tutorId: string): Promise<string[]> {
-    return this.lessons.listUpcomingIds(tutorId, new Date());
+  async listNotEndedIds(tutorId: string): Promise<string[]> {
+    return this.lessons.listNotEndedIds(tutorId, new Date());
   }
 
   /** The nearest scheduled lesson by the student's ID. Students without one are not in the map. */

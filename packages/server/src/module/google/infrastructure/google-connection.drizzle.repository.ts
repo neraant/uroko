@@ -24,7 +24,6 @@ export class GoogleConnectionDrizzleRepository implements GoogleConnectionReposi
     const { email, calendarId, status, encryptedRefreshToken, encryptedAccessToken, accessTokenExpiresAt } = row;
     const refreshToken = this.box.open(encryptedRefreshToken, userId);
     const accessToken = this.box.open(encryptedAccessToken, userId);
-    // The tokens cannot be read after `BETTER_AUTH_SECRET` has changed.
     const isReadable = refreshToken !== null && accessToken !== null;
     return {
       userId,

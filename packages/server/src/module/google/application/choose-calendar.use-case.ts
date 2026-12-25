@@ -19,7 +19,7 @@ type ChooseCalendarDepsType = {
 export class ChooseCalendarUseCase {
   constructor(private readonly deps: ChooseCalendarDepsType) {}
 
-  async execute({ workspace }: ScopeType, { calendarId }: ChooseGoogleCalendarInputType): Promise<void> {
+  async execute({ workspace }: ScopeType, { calendar }: ChooseGoogleCalendarInputType): Promise<void> {
     const { access, google, transaction } = this.deps;
     const connection = await this.deps.connections.find(workspace.userId);
     if (!connection) {
@@ -30,12 +30,12 @@ export class ChooseCalendarUseCase {
       .catch((err: unknown) => {
         throw err instanceof GoogleAccessLostError ? GoogleErrors.reconnectNeeded() : err;
       });
-    if (!calendars.some(({ id }) => id === calendarId)) {
+    if (!calendars.some(({ id }) => id === calendar)) {
       throw GoogleErrors.calendarNotFound();
     }
 
     await transaction(async ({ connections, events, outbox }) => {
-      if (!(await connections.setCalendar(connection, calendarId))) {
+      if (!(await connections.setCalendar(connection, calendar))) {
         throw GoogleErrors.notConnected();
       }
       await events.markAllUnsynced(workspace.userId);

@@ -12,6 +12,9 @@ import {
   type GooglePortType,
 } from "#src/shared/service/google/google.port";
 
+export const LessonSyncResult = { Done: "done", CalendarUnusable: "calendar-unusable", Failed: "failed" } as const;
+type LessonSyncResultType = (typeof LessonSyncResult)[keyof typeof LessonSyncResult];
+
 type SyncLessonDepsType = {
   connections: GoogleConnectionRepositoryType;
   events: GoogleEventRepositoryType;
@@ -26,34 +29,34 @@ type SyncStateType = { lesson: SyncedLessonType; connection: SyncingConnectionTy
 export class SyncLessonUseCase {
   constructor(private readonly deps: SyncLessonDepsType) {}
 
-  /** Returns false when the tutor's calendar cannot be used, so there is no point in syncing other lessons. */
-  async execute(lessonId: string): Promise<boolean> {
+  async execute(lessonId: string): Promise<LessonSyncResultType> {
     let state = await this.load(lessonId);
     while (state) {
       try {
         await this.write(state);
       } catch (err) {
         if (err instanceof GoogleAccessLostError) {
-          return false;
+          return LessonSyncResult.CalendarUnusable;
         }
         if (err instanceof GoogleCalendarUnavailableError) {
           await this.deps.connections.clearCalendar(state.connection);
-          return false;
+          return LessonSyncResult.CalendarUnusable;
         }
         throw err;
       }
 
-      // Another job may have written a newer state before ours, so whoever writes last checks what is current.
-      const current = await this.load(lessonId);
-      const usedCalendarId = state.connection.calendarId;
-      if (current && current.connection.calendarId !== usedCalendarId) {
-        await this.deleteEvent(current.connection, usedCalendarId, lessonId);
-      } else if (!current || isSameLesson(current.lesson, state.lesson)) {
-        return true;
-      }
-      state = current;
+      state = await this.findStateNewerThan(state);
     }
-    return true;
+    return LessonSyncResult.Done;
+  }
+
+  private async findStateNewerThan({ lesson, connection }: SyncStateType): Promise<SyncStateType | null> {
+    const current = await this.load(lesson.id);
+    if (current && current.connection.calendarId !== connection.calendarId) {
+      await this.deleteEvent(current.connection, connection.calendarId, lesson.id);
+      return current;
+    }
+    return current && !isSameLesson(current.lesson, lesson) ? current : null;
   }
 
   private async load(lessonId: string): Promise<SyncStateType | null> {

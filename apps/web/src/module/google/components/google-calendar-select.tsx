@@ -40,9 +40,9 @@ export function GoogleCalendarSelect({ calendars, calendarId }: GoogleCalendarSe
       <FieldLabel htmlFor={id}>{t("calendar")}</FieldLabel>
       <Select
         items={options}
-        value={isPending ? variables.calendarId : calendarId}
+        value={isPending ? variables.calendar : calendarId}
         disabled={isPending}
-        onValueChange={(value) => value !== null && value !== calendarId && mutate({ calendarId: value })}
+        onValueChange={(value) => value !== null && value !== calendarId && mutate({ calendar: value })}
       >
         <SelectTrigger id={id} aria-describedby={`${id}-hint`} className="w-full">
           <SelectValue placeholder={t("chooseCalendar")} />

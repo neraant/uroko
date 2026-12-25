@@ -10,6 +10,14 @@ export const GoogleJobKind = {
   Revoke: "google.revoke",
 } as const;
 
+export type RevokeDataType = { userId: string; email: string; grantId: string };
+
+export const toRevokeData = ({ userId, email, grantId }: GoogleConnectionType): RevokeDataType => ({
+  userId,
+  email,
+  grantId,
+});
+
 export type GoogleConnectionRepositoryType = {
   find: (userId: string) => Promise<GoogleConnectionType | null>;
   readRefreshToken: (userId: string, grantId: string) => string | null;
@@ -24,7 +32,7 @@ export type GoogleConnectionRepositoryType = {
 export type GoogleModulesPortType = {
   lessons: {
     find: (id: string) => Promise<LessonDetailsType | null>;
-    listUpcomingIds: (tutorId: string) => Promise<string[]>;
+    listNotEndedIds: (tutorId: string) => Promise<string[]>;
   };
   students: { listOfTutor: (tutorId: string, ids: string[]) => Promise<{ name: string }[]> };
   groups: { listNames: (ids: string[]) => Promise<Map<string, string>> };

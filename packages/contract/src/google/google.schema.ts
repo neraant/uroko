@@ -20,12 +20,11 @@ export type GoogleConnectionDtoType = z.infer<typeof googleConnectionDtoSchema>;
 
 const googleCalendarDtoSchema = z.object({ id: z.string(), name: z.string(), isPrimary: z.boolean() });
 
-/** `calendars` is null when Google did not give the list. */
 export const googleSettingsDtoSchema = z.object({
   connection: googleConnectionDtoSchema.nullable(),
   calendars: z.array(googleCalendarDtoSchema).nullable(),
 });
 export type GoogleSettingsDtoType = z.infer<typeof googleSettingsDtoSchema>;
 
-export const chooseGoogleCalendarInputSchema = z.object({ calendarId: z.string().min(1).max(1024) });
+export const chooseGoogleCalendarInputSchema = z.object({ calendar: z.string().min(1).max(1024) });
 export type ChooseGoogleCalendarInputType = z.infer<typeof chooseGoogleCalendarInputSchema>;

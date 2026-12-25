@@ -8,7 +8,6 @@ export class StartConnectUseCase {
   constructor(private readonly deps: { google: GooglePortType; connectState: ConnectStateType; redirectUri: string }) {}
 
   execute(scope: ScopeType): { url: string } {
-    // An admin would connect their own Google account to someone else's lessons.
     if (!isOwnWorkspace(scope)) {
       throw GoogleErrors.onlyOwner();
     }

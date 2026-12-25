@@ -1,5 +1,9 @@
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import { GoogleJobKind, type GoogleTransactionType } from "#src/module/google/application/port/google.port";
+import {
+  GoogleJobKind,
+  type GoogleTransactionType,
+  toRevokeData,
+} from "#src/module/google/application/port/google.port";
 
 export class DisconnectUseCase {
   constructor(private readonly transaction: GoogleTransactionType) {}
@@ -9,7 +13,7 @@ export class DisconnectUseCase {
       const connection = await connections.find(userId);
       if (connection) {
         await connections.delete(userId);
-        await outbox.add({ kind: GoogleJobKind.Revoke, data: { userId, grantId: connection.grantId } });
+        await outbox.add({ kind: GoogleJobKind.Revoke, data: toRevokeData(connection) });
       }
     });
   }

@@ -9,7 +9,6 @@ export type NewGoogleConnectionType = {
   calendarId: string | null;
 };
 
-/** `grantId` changes with every new consent, so work that started with an old one cannot spoil the new connection. */
 export type GoogleConnectionType = NewGoogleConnectionType & {
   grantId: string;
   status: GoogleConnectionStatusType;

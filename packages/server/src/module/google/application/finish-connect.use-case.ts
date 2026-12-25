@@ -4,6 +4,7 @@ import {
   type ConnectStateType,
   GoogleJobKind,
   type GoogleTransactionType,
+  toRevokeData,
 } from "#src/module/google/application/port/google.port";
 import { pickCalendar } from "#src/module/google/domain/google-connection.entity";
 import type { LoggerType } from "#src/shared/log/app.logger";
@@ -57,6 +58,9 @@ export class FinishConnectUseCase {
 
     await transaction(async ({ connections, events, outbox }) => {
       const current = await connections.find(userId);
+      if (current && current.email !== profile.email) {
+        await outbox.add({ kind: GoogleJobKind.Revoke, data: toRevokeData(current) });
+      }
       await connections.save({
         userId,
         email: profile.email,

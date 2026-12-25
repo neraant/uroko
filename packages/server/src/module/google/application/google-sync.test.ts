@@ -12,6 +12,10 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { ChooseCalendarUseCase } from "#src/module/google/application/choose-calendar.use-case";
+import { GoogleAccess } from "#src/module/google/application/google-access";
+import { createGoogleTransaction } from "#src/module/google/infrastructure/google.transaction";
+import { createConnectState } from "#src/module/google/infrastructure/sealed-connect-state";
 import { createGoogleModule } from "#src/module/google/google.api";
 import { GoogleConnectionDrizzleRepository } from "#src/module/google/infrastructure/google-connection.drizzle.repository";
 import { createSecretBox } from "#src/module/google/infrastructure/secret-box";
@@ -39,6 +43,7 @@ describe("google lesson sync", () => {
   let studentId: string;
   let devGoogle: ReturnType<typeof createDevGoogle>;
   let google: GooglePortType;
+  let now: Date;
   let app: ReturnType<typeof createModules>;
 
   beforeAll(async () => {
@@ -61,6 +66,7 @@ describe("google lesson sync", () => {
     dataDir = await mkdtemp(join(tmpdir(), "google-"));
     devGoogle = createDevGoogle({ dataDir, baseUrl: BASE_URL });
     google = { ...devGoogle };
+    now = new Date();
     app = createModules();
     return () => rm(dataDir, { recursive: true });
   });
@@ -77,6 +83,7 @@ describe("google lesson sync", () => {
       services: { google },
       config: { secret: SECRET, baseUrl: BASE_URL },
       outbox: outbox.api,
+      clock: () => now,
       modules: () => ({
         student,
         group,
@@ -87,7 +94,7 @@ describe("google lesson sync", () => {
     outbox.register([module]);
     const bus = createTransactionalEventBus<TransactionType>();
     bus.subscribe(module.events);
-    return { module, bus, jobs: outbox.jobs };
+    return { module, bus, outbox: outbox.api, jobs: outbox.jobs };
   }
 
   async function runJobs(): Promise<void> {
@@ -99,33 +106,22 @@ describe("google lesson sync", () => {
 
   const connections = () => new GoogleConnectionDrizzleRepository(database.db, createSecretBox(SECRET));
 
-  async function connect(calendarId = "primary"): Promise<void> {
+  async function connect(): Promise<void> {
+    const state = createConnectState(createSecretBox(SECRET)).create(ada.userId);
     const consent = { email: EMAIL, isCalendarGranted: true };
     const redirectUri = `${BASE_URL}/api/google/callback`;
-    const answer = new URL(devGoogle.dev.answerConsent({ redirectUri, state: "", consent }));
-    const code = answer.searchParams.get("code") ?? "";
-    const { accessToken, expiresAt, refreshToken } = await devGoogle.exchangeCode({
-      purpose: "calendar",
-      code,
-      redirectUri,
-    });
-    const access = { accessToken, expiresAt };
-    await connections().save({
-      userId: ada.userId,
-      email: EMAIL,
-      refreshToken: refreshToken ?? "",
-      access,
-      calendarId,
-    });
+    const answer = new URL(devGoogle.dev.answerConsent({ redirectUri, state, consent }));
+    const code = answer.searchParams.get("code");
+    expect(await app.module.api.finishConnect(ada, { state, code })).toBe("connected");
   }
 
-  const syncEverything = async (): Promise<void> => {
-    await outboxAdd("google.syncAll", { tutorId: ada.userId });
-    await runJobs();
-  };
-
-  const outboxAdd = (kind: string, data: object) =>
-    database.db.insert(outboxTable).values({ id: randomUUID(), kind, data, runAt: new Date() });
+  const chooseCalendar = (calendar: string) =>
+    new ChooseCalendarUseCase({
+      connections: connections(),
+      access: new GoogleAccess(connections(), devGoogle),
+      google: devGoogle,
+      transaction: createGoogleTransaction(database.db, createSecretBox(SECRET), app.outbox),
+    }).execute({ actor: ada, workspace: ada }, { calendar });
 
   async function addLesson(startsInHours: number, topic: string): Promise<string> {
     const id = randomUUID();
@@ -155,24 +151,30 @@ describe("google lesson sync", () => {
   }
 
   it("adds all upcoming lessons after connecting, and leaves out past and cancelled ones", async () => {
-    await connect();
     await addLesson(1, "Verbs");
     await addLesson(24 * 200, "Nouns");
     await addLesson(-48, "Past");
     await changeLesson(await addLesson(5, "Off"), { status: "cancelled" });
 
-    await syncEverything();
+    await connect();
+    await runJobs();
 
     expect(await listEvents()).toEqual(["Main: Mia · Nouns", "Main: Mia · Verbs"]);
   });
 
-  it("adds more lessons than fit into one run", async () => {
+  it("goes on in a new run when the time of the first one is over", async () => {
+    await Promise.all([1, 2, 3].map((hours) => addLesson(hours, `Lesson ${hours}`)));
+    google.saveEvent = (request) => {
+      now = new Date(now.getTime() + 90_000);
+      return devGoogle.saveEvent(request);
+    };
+    app = createModules();
     await connect();
-    await Promise.all(Array.from({ length: 60 }, (_, index) => addLesson(index + 1, `Lesson ${index}`)));
 
-    await syncEverything();
-
-    expect(await listEvents()).toHaveLength(60);
+    await app.jobs.longOutbox();
+    expect(await listEvents()).toEqual(["Main: Mia · Lesson 1", "Main: Mia · Lesson 2"]);
+    await runJobs();
+    expect(await listEvents()).toHaveLength(3);
   });
 
   it("moves and deletes the event together with the lesson, whatever was changed in Google", async () => {
@@ -197,7 +199,7 @@ describe("google lesson sync", () => {
     await connect();
     const moved = await addLesson(1, "Verbs");
     const cancelled = await addLesson(2, "Nouns");
-    await syncEverything();
+    await runJobs();
     await devGoogle.revoke(EMAIL);
 
     await changeLesson(moved, { topic: "Tenses" });
@@ -209,19 +211,18 @@ describe("google lesson sync", () => {
     expect(await listEvents()).toEqual(["Main: Mia · Nouns", "Main: Mia · Verbs"]);
 
     await connect();
-    await database.db.update(googleEventTable).set({ syncedAt: null });
-    await syncEverything();
+    await runJobs();
     expect(await listEvents()).toEqual(["Main: Mia · New", "Main: Mia · Tenses"]);
   });
 
   it("moves the events when another calendar is chosen", async () => {
     await connect();
     await addLesson(1, "Verbs");
-    await syncEverything();
+    await runJobs();
+    expect(await listEvents()).toEqual(["Main: Mia · Verbs"]);
 
-    await connect("lessons");
-    await database.db.update(googleEventTable).set({ syncedAt: null });
-    await syncEverything();
+    await chooseCalendar("lessons");
+    await runJobs();
 
     expect(await listEvents()).toEqual(["Lessons: Mia · Verbs"]);
   });
@@ -232,7 +233,7 @@ describe("google lesson sync", () => {
     google.saveEvent = () => Promise.reject(new GoogleCalendarUnavailableError());
     app = createModules();
 
-    await syncEverything();
+    await runJobs();
 
     expect(await connections().find(ada.userId)).toMatchObject({ status: "active", calendarId: null });
   });
@@ -245,7 +246,7 @@ describe("google lesson sync", () => {
       if (isFirst) {
         isFirst = false;
         await changeLesson(id, { topic: "New" });
-        await connect("lessons");
+        await chooseCalendar("lessons");
         await app.module.outbox["google.syncLesson"].run({ id: "parallel", data: { lessonId: id } });
       }
       return devGoogle.saveEvent(request);
@@ -278,28 +279,29 @@ describe("google lesson sync", () => {
     expect(await listEvents()).toEqual([]);
   });
 
-  it("does not hold up other lessons when one of them fails, and repeats it later", async () => {
-    await connect();
+  it("does not hold up other lessons when one of them fails, and repeats only that one", async () => {
     await addLesson(1, "Broken");
     await addLesson(2, "Fine");
     google.saveEvent = (request) =>
       request.event.title.includes("Broken") ? Promise.reject(new Error("boom")) : devGoogle.saveEvent(request);
     app = createModules();
-    await outboxAdd("google.syncAll", { tutorId: ada.userId });
+    await connect();
 
     await app.jobs.longOutbox();
 
     expect(await listEvents()).toEqual(["Main: Mia · Fine"]);
-    expect(await database.db.$count(outboxTable, isWaiting)).toBe(1);
+    const waiting = await database.db.select({ kind: outboxTable.kind }).from(outboxTable).where(isWaiting);
+    expect(waiting).toEqual([{ kind: "google.syncLesson" }]);
   });
 
   it("deletes the event of a lesson that no longer exists", async () => {
     await connect();
     const id = await addLesson(1, "Verbs");
-    await syncEverything();
+    await runJobs();
     await database.db.delete(lessonTable).where(eq(lessonTable.id, id));
 
-    await syncEverything();
+    await connect();
+    await runJobs();
 
     expect(await listEvents()).toEqual([]);
   });

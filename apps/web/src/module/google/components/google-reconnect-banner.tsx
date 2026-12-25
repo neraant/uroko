@@ -10,7 +10,6 @@ import { useTranslations } from "next-intl";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { routes } from "@/shared/routes.const";
 
-/** It adds to every screen, so it waits and fails silently instead of suspending the page. */
 export function GoogleReconnectBanner() {
   const t = useTranslations("google");
   const pathname = usePathname();

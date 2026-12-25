@@ -6,13 +6,12 @@ import { FinishConnectUseCase } from "#src/module/google/application/finish-conn
 import { GetConnectionUseCase } from "#src/module/google/application/get-connection.use-case";
 import { GetSettingsUseCase } from "#src/module/google/application/get-settings.use-case";
 import { GoogleAccess } from "#src/module/google/application/google-access";
-import { GoogleJobKind } from "#src/module/google/application/port/google.port";
+import { GoogleJobKind, toRevokeData } from "#src/module/google/application/port/google.port";
 import { RevokeAccessUseCase } from "#src/module/google/application/revoke-access.use-case";
 import { StartConnectUseCase } from "#src/module/google/application/start-connect.use-case";
 import { SyncAllUseCase } from "#src/module/google/application/sync-all.use-case";
 import { SyncLessonUseCase } from "#src/module/google/application/sync-lesson.use-case";
 import { SyncedLessonQuery } from "#src/module/google/application/synced-lesson.query";
-import { isSyncing } from "#src/module/google/domain/google-connection.entity";
 import type { GroupApiType } from "#src/module/group/group.api";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { ProfileApiType } from "#src/module/profile/profile.api";
@@ -33,8 +32,9 @@ type GoogleModuleDepsType = {
   services: { google: GooglePortType };
   config: { secret: string; baseUrl: string };
   outbox: OutboxBinderType;
+  clock?: () => Date;
   modules: () => {
-    lesson: { api: Pick<LessonApiType, "find" | "listUpcomingIds" | "bindTo"> };
+    lesson: { api: Pick<LessonApiType, "find" | "listNotEndedIds" | "bindTo"> };
     student: { api: Pick<StudentApiType, "listOfTutor"> };
     group: { api: Pick<GroupApiType, "listNames"> };
     profile: { api: Pick<ProfileApiType, "findPreferences"> };
@@ -42,10 +42,18 @@ type GoogleModuleDepsType = {
 };
 
 const syncLessonDataSchema = z.object({ lessonId: z.string() });
-const syncAllDataSchema = z.object({ tutorId: z.string() });
-const revokeDataSchema = z.object({ userId: z.string(), grantId: z.string() });
+const syncAllDataSchema = z.object({ tutorId: z.string(), skippedLessonIds: z.array(z.string()).default([]) });
+const revokeDataSchema = z.object({ userId: z.string(), email: z.string(), grantId: z.string() });
 
-export function createGoogleModule({ db, logger, services, config, outbox, modules }: GoogleModuleDepsType) {
+export function createGoogleModule({
+  db,
+  logger,
+  services,
+  config,
+  outbox,
+  modules,
+  clock = () => new Date(),
+}: GoogleModuleDepsType) {
   const { google } = services;
   const box = createSecretBox(config.secret);
   const connections = new GoogleConnectionDrizzleRepository(db, box);
@@ -69,12 +77,21 @@ export function createGoogleModule({ db, logger, services, config, outbox, modul
     lessons: new SyncedLessonQuery(getModules),
     baseUrl: config.baseUrl,
   });
-  const syncAll = new SyncAllUseCase({ connections, events, access, google, syncLesson, getModules });
+  const syncAll = new SyncAllUseCase({
+    connections,
+    events,
+    access,
+    google,
+    syncLesson,
+    transaction,
+    getModules,
+    clock,
+  });
 
   const queueLessonSync = async ({ lessonId }: { lessonId: string }, tx: TransactionType): Promise<void> => {
     const lesson = await modules().lesson.api.bindTo(tx).find(lessonId);
     const connection = lesson && (await new GoogleConnectionDrizzleRepository(tx, box).find(lesson.tutorId));
-    if (connection && isSyncing(connection)) {
+    if (connection) {
       await outbox.bindTo(tx).add({ kind: GoogleJobKind.SyncLesson, data: { lessonId } });
     }
   };
@@ -101,10 +118,7 @@ export function createGoogleModule({ db, logger, services, config, outbox, modul
       },
       [GoogleJobKind.SyncAll]: {
         isLong: true,
-        run: async ({ data }) => {
-          const hasMore = await syncAll.execute(syncAllDataSchema.parse(data).tutorId);
-          return hasMore ? { continueAt: new Date() } : undefined;
-        },
+        run: ({ data }) => syncAll.execute(syncAllDataSchema.parse(data)),
       },
       [GoogleJobKind.Revoke]: { run: ({ data }) => revokeAccess.execute(revokeDataSchema.parse(data)) },
     },
@@ -117,8 +131,7 @@ export function createGoogleModule({ db, logger, services, config, outbox, modul
         addCleanupJobs: async (userId, tx) => {
           const connection = await new GoogleConnectionDrizzleRepository(tx, box).find(userId);
           if (connection) {
-            const data = { userId, grantId: connection.grantId };
-            await outbox.bindTo(tx).add({ kind: GoogleJobKind.Revoke, data });
+            await outbox.bindTo(tx).add({ kind: GoogleJobKind.Revoke, data: toRevokeData(connection) });
           }
         },
       },

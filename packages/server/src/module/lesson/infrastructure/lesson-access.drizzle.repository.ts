@@ -21,7 +21,7 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
     return lesson ? { ...lesson, participants: await this.listParticipants(lessonId) } : null;
   }
 
-  async listUpcomingIds(tutorId: string, now: Date): Promise<string[]> {
+  async listNotEndedIds(tutorId: string, now: Date): Promise<string[]> {
     const { id, startsAt, endsAt, status } = lessonTable;
     const rows = await this.db
       .select({ id })
