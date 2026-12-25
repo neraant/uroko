@@ -2,8 +2,7 @@ const MEBIBYTE = 1024 * 1024;
 const MAX_LOG_ROWS = 200;
 const MAX_LOG_BYTES = 2 * MEBIBYTE;
 
-export const MAX_CHANGE_BYTES = MEBIBYTE;
-export const MAX_BOARD_BYTES = 10 * MEBIBYTE;
+const MAX_BOARD_BYTES = 10 * MEBIBYTE;
 
 export type BoardSizeType = { stateBytes: number; logRows: number; logBytes: number };
 

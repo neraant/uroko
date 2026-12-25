@@ -1,11 +1,14 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
+import { BoardErrorCode } from "@workspace/contract/board/board.error-code";
+import { BOARD_CHANGED_EVENT, getBoardChannel } from "@workspace/contract/board/board.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { boardTable } from "@workspace/database/schema/board.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector } from "yjs";
+import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
 import { SaveBoardChangeUseCase } from "#src/module/board/application/save-board-change.use-case";
@@ -15,6 +18,8 @@ import {
 } from "#src/module/board/infrastructure/board.drizzle.repository";
 import { NotFoundError } from "#src/shared/error/app.error";
 import { createLogger } from "#src/shared/log/app.logger";
+import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
+import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
 const MEBIBYTE = 1024 * 1024;
 const tutor: ActorType = { userId: "tutor-1", email: "tutor@example.com", name: "Tutor", role: UserRole.Tutor };
@@ -44,6 +49,7 @@ describe("SaveBoardChangeUseCase", () => {
   let boards: BoardDrizzleRepository;
   let readBoard: ReadBoardUseCase;
   let useCase: SaveBoardChangeUseCase;
+  let realtime: RealtimePortType;
   let id: string;
 
   beforeAll(async () => {
@@ -53,12 +59,12 @@ describe("SaveBoardChangeUseCase", () => {
       .insert(userTable)
       .values([tutor, otherTutor, admin].map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
     boards = new BoardDrizzleRepository(db);
-    readBoard = new ReadBoardUseCase(boards);
-    useCase = new SaveBoardChangeUseCase(
-      boards,
-      new BoardCompactor(createBoardTransaction(db)),
-      createLogger("silent"),
-    );
+    const logger = createLogger("silent");
+    realtime = createDevRealtime(logger);
+    const access = new BoardAccess(boards, () => ({ findStudentLessons: () => Promise.resolve([]) }));
+    const compactor = new BoardCompactor(createBoardTransaction(db));
+    readBoard = new ReadBoardUseCase(boards, access);
+    useCase = new SaveBoardChangeUseCase(boards, access, compactor, realtime, logger);
   });
 
   beforeEach(async () => {
@@ -121,14 +127,34 @@ describe("SaveBoardChangeUseCase", () => {
     expect(encodeStateVector(participant)).toEqual(stateVector);
   });
 
+  it("sends a saved change to the channel of the board, and only a signal when it is large", async () => {
+    const events: unknown[] = [];
+    const { unsubscribe } = await realtime.subscribe({
+      channels: [getBoardChannel(id)],
+      onEvent: (_channel, event) => void events.push(event),
+      onInterrupted: () => undefined,
+    });
+    const change = draw("line", "line");
+
+    await useCase.execute(scope, { id, change });
+    await useCase.execute(scope, { id, change: draw("picture", createPicture(MEBIBYTE / 2)) });
+    await useCase.execute(scope, { id, change: Uint8Array.of(9) }).catch(() => undefined);
+    await unsubscribe();
+
+    expect(events).toEqual([
+      { type: BOARD_CHANGED_EVENT, data: { change: Buffer.from(change).toString("base64") } },
+      { type: BOARD_CHANGED_EVENT, data: { change: null } },
+    ]);
+  });
+
   it("accepts a change of up to 1 MiB and stores nothing from a larger or broken one", async () => {
     await useCase.execute(scope, { id, change: draw("allowed", createPicture(MEBIBYTE - 100)) });
 
     const tooLarge = useCase.execute(scope, { id, change: draw("large", createPicture(MEBIBYTE)) });
     const broken = useCase.execute(scope, { id, change: draw("broken", "line").slice(0, -3) });
 
-    await expect(tooLarge).rejects.toMatchObject({ code: "BOARD_CHANGE_TOO_LARGE" });
-    await expect(broken).rejects.toMatchObject({ code: "BOARD_CHANGE_INVALID" });
+    await expect(tooLarge).rejects.toMatchObject({ code: BoardErrorCode.ChangeTooLarge });
+    await expect(broken).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toEqual(["allowed"]);
   });
 
@@ -147,7 +173,7 @@ describe("SaveBoardChangeUseCase", () => {
       await redraw(`line-${index}`);
     }
 
-    await expect(redraw("extra")).rejects.toMatchObject({ code: "BOARD_FULL" });
+    await expect(redraw("extra")).rejects.toMatchObject({ code: BoardErrorCode.Full });
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toHaveLength(10);
   });
 

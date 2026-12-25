@@ -1,20 +1,51 @@
 import type { DatabaseType, DbClientType } from "@workspace/database/client";
-import { boardTable, boardUpdateTable } from "@workspace/database/schema/board.schema";
-import { eq, isNotNull, and, sql } from "drizzle-orm";
+import {
+  boardPermissionTable,
+  boardTable,
+  boardUpdateTable,
+  lessonBoardTable,
+} from "@workspace/database/schema/board.schema";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import type {
   BoardCompactionRepositoryType,
   BoardRepositoryType,
   BoardTransactionType,
 } from "#src/module/board/application/port/board.port";
+import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
 
 export class BoardDrizzleRepository implements BoardRepositoryType, BoardCompactionRepositoryType {
   constructor(private readonly db: DbClientType) {}
 
-  async findTutorId(id: string): Promise<string | null> {
-    const [board] = await this.db.select({ tutorId: boardTable.tutorId }).from(boardTable).where(eq(boardTable.id, id));
-    return board?.tutorId ?? null;
+  async insert(board: Pick<BoardType, "id" | "tutorId" | "name">): Promise<void> {
+    await this.db.insert(boardTable).values(board);
+  }
+
+  async findById(id: string): Promise<BoardType | null> {
+    const { tutorId, workId, name, isDrawingEnabled } = boardTable;
+    const [board] = await this.db
+      .select({ id: boardTable.id, tutorId, workId, name, isDrawingEnabled })
+      .from(boardTable)
+      .where(eq(boardTable.id, id));
+    return board ?? null;
+  }
+
+  async listOpenInLessons(id: string): Promise<BoardInLessonType[]> {
+    const { boardId, lessonId, isDrawableAfterLesson, isOpenToStudents } = lessonBoardTable;
+    return this.db
+      .select({ lessonId, isDrawableAfterLesson })
+      .from(lessonBoardTable)
+      .where(and(eq(boardId, id), eq(isOpenToStudents, true)));
+  }
+
+  async findCanDraw(id: string, studentId: string): Promise<boolean | null> {
+    const { boardId, canDraw } = boardPermissionTable;
+    const [permission] = await this.db
+      .select({ canDraw })
+      .from(boardPermissionTable)
+      .where(and(eq(boardId, id), eq(boardPermissionTable.studentId, studentId)));
+    return permission?.canDraw ?? null;
   }
 
   // One statement: between two of them a compaction could move changes from the log to the state.

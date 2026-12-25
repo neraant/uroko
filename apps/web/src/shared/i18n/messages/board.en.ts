@@ -1,3 +1,5 @@
+import { BoardErrorCode, type BoardErrorCodeType } from "@workspace/contract/board/board.error-code";
+
 export const boardEn = {
   library: {
     title: "Whiteboards",
@@ -9,4 +11,11 @@ export const boardEn = {
   card: {
     title: "Whiteboard",
   },
+  errors: {
+    [BoardErrorCode.NotFound]: "This whiteboard does not exist or is closed to you",
+    [BoardErrorCode.DrawingForbidden]: "You cannot draw on this whiteboard right now",
+    [BoardErrorCode.ChangeInvalid]: "The change could not be saved. Reload the page",
+    [BoardErrorCode.ChangeTooLarge]: "This change is too large to save. Add less at a time",
+    [BoardErrorCode.Full]: "This whiteboard is full. Continue on a new one",
+  } satisfies Record<BoardErrorCodeType, string>,
 } as const;
