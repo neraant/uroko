@@ -1,7 +1,7 @@
 "use client";
 
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { DevicesCard } from "@/module/auth/components/devices-card";
 
 export default function Page() {
-  return <ComingSoon />;
+  return <DevicesCard />;
 }
