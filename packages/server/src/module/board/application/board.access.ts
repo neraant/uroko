@@ -1,4 +1,5 @@
 import { UserRole } from "@workspace/contract/auth/auth.schema";
+import { boardIdSchema } from "@workspace/contract/board/board.schema";
 import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { BoardRepositoryType, LessonPortType } from "#src/module/board/application/port/board.port";
@@ -17,8 +18,9 @@ export class BoardAccess {
     private readonly lessons: () => LessonPortType,
   ) {}
 
+  /** The ID comes from the name of a channel, so it can be any text. */
   async canView(scope: ScopeType, id: string): Promise<boolean> {
-    return (await this.findRights(scope, id)) !== null;
+    return boardIdSchema.safeParse(id).success && (await this.findRights(scope, id)) !== null;
   }
 
   async requireView(scope: ScopeType, id: string): Promise<BoardRightsType> {

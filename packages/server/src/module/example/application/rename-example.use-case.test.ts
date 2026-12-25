@@ -13,6 +13,8 @@ import {
   ExampleDrizzleRepository,
 } from "#src/module/example/infrastructure/example.drizzle.repository";
 import { ConflictError, NotFoundError } from "#src/shared/error/app.error";
+import { createLogger } from "#src/shared/log/app.logger";
+import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
 
 const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
 const otherOwner: ActorType = { userId: "user-2", email: "other@example.com", name: "Other", role: UserRole.Tutor };
@@ -33,9 +35,9 @@ describe("RenameExampleUseCase", () => {
       .insert(userTable)
       .values([owner, otherOwner, admin].map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
     const examples = new ExampleDrizzleRepository(db);
-    createExample = new CreateExampleUseCase(examples);
+    createExample = new CreateExampleUseCase(examples, createDevRealtime(createLogger("silent")));
     listExamples = new ListExamplesUseCase(examples);
-    useCase = new RenameExampleUseCase(createExampleTransaction(db));
+    useCase = new RenameExampleUseCase(createExampleTransaction(db), createDevRealtime(createLogger("silent")));
   });
 
   beforeEach(async () => {

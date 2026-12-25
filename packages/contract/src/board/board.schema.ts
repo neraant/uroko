@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { ChannelKind, type ChannelType } from "#src/shared/realtime.schema";
 import { textSchema } from "#src/shared/text.schema";
 
 export const MAX_BOARD_CHANGE_BYTES = 1024 * 1024;
 
-const boardIdSchema = z.uuid();
+export const boardIdSchema = z.uuid();
 const bytesSchema = z.base64();
 
 export const createBoardInputSchema = z.object({ name: textSchema.min(1).max(120) });
@@ -21,7 +22,7 @@ export type BoardPartType = z.infer<typeof boardPartSchema>;
 
 export const saveBoardChangeInputSchema = z.object({ id: boardIdSchema, change: bytesSchema });
 
-export const getBoardChannel = (id: string): string => `board:${id}`;
+export const getBoardChannel = (id: string): ChannelType => `${ChannelKind.Board}:${id}`;
 
 export const BOARD_CHANGED_EVENT = "board.changed";
 

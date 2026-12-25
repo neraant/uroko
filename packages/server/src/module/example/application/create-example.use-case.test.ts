@@ -9,6 +9,8 @@ import { CreateExampleUseCase } from "#src/module/example/application/create-exa
 import { ListExamplesUseCase } from "#src/module/example/application/list-examples.use-case";
 import { ExampleDrizzleRepository } from "#src/module/example/infrastructure/example.drizzle.repository";
 import { ConflictError } from "#src/shared/error/app.error";
+import { createLogger } from "#src/shared/log/app.logger";
+import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
 
 const owner: ActorType = { userId: "user-1", email: "owner@example.com", name: "Owner", role: UserRole.Tutor };
 const scope: ScopeType = { actor: owner, workspace: owner };
@@ -25,7 +27,7 @@ describe("CreateExampleUseCase", () => {
       .values({ id: owner.userId, email: owner.email, name: owner.name, role: owner.role });
     const examples = new ExampleDrizzleRepository(database.db);
     listExamples = new ListExamplesUseCase(examples);
-    useCase = new CreateExampleUseCase(examples);
+    useCase = new CreateExampleUseCase(examples, createDevRealtime(createLogger("silent")));
   });
 
   beforeEach(async () => {

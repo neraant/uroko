@@ -1,3 +1,4 @@
+import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
 import type { DatabaseType, TransactionType } from "@workspace/database/client";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
@@ -51,7 +52,7 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
     outbox: {},
     sweep: [],
     fileAccess: {},
-    channels: { board: (scope, id) => access.canView(scope, id) },
+    channels: { [ChannelKind.Board]: (scope, id) => access.canView(scope, id) },
     deletion: [],
   } satisfies AppModuleType<TransactionType>;
 }

@@ -19,6 +19,7 @@
     "@orpc/openapi": "1.17.4",
     "@orpc/server": "catalog:",
     "@orpc/zod": "1.17.4",
+    "@redis/client": "6.4.0",
     "@workspace/contract": "workspace:*",
     "@workspace/database": "workspace:*",
     "better-auth": "catalog:",

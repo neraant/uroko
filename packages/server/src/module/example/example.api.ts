@@ -7,15 +7,16 @@ import {
   ExampleDrizzleRepository,
 } from "#src/module/example/infrastructure/example.drizzle.repository";
 import { createExampleRouter } from "#src/module/example/transport/example.router";
+import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
-export function createExampleModule(db: DatabaseType) {
+export function createExampleModule(db: DatabaseType, realtime: RealtimePortType) {
   const examples = new ExampleDrizzleRepository(db);
 
   return {
     router: createExampleRouter({
-      createExample: new CreateExampleUseCase(examples),
+      createExample: new CreateExampleUseCase(examples, realtime),
       listExamples: new ListExamplesUseCase(examples),
-      renameExample: new RenameExampleUseCase(createExampleTransaction(db)),
+      renameExample: new RenameExampleUseCase(createExampleTransaction(db), realtime),
     }),
   };
 }

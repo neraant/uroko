@@ -123,6 +123,15 @@ describe("BoardAccess", () => {
     expect(await readRights(admin)).toBe("none");
   });
 
+  it("lets the same people listen to the channel, and nobody by a broken ID", async () => {
+    await attachToGroupLesson("scheduled");
+    await leaveGroup(leoId);
+
+    expect(await access.canView(toScope(mia), boardId)).toBe(true);
+    expect(await access.canView(toScope(leo), boardId)).toBe(false);
+    expect(await access.canView(toScope(tutor), "not-an-id")).toBe(false);
+  });
+
   it("is view only after the lesson until the tutor allows drawing again", async () => {
     await attachToGroupLesson("completed");
     expect(await readRights(mia)).toBe("view");
