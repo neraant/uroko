@@ -1,0 +1,74 @@
+import type { HomeworkViewType } from "@workspace/contract/homework/homework.schema";
+import type { NotificationContentType } from "@workspace/contract/notification/notification.schema";
+import type { HomeworkType, HomeworkWorkType } from "#src/module/homework/domain/homework.entity";
+import type { FilePortType } from "#src/shared/file/file.port";
+import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
+import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
+
+export type ListHomeworkQueryType = {
+  tutorId: string;
+  view: HomeworkViewType;
+  studentId?: string;
+  lessonId?: string;
+  after?: KeysetType;
+  limit: number;
+};
+
+export type GivenHomeworkType = { homework: HomeworkType; work: HomeworkWorkType };
+
+export type HomeworkRepositoryType = {
+  insert(homework: HomeworkType): Promise<void>;
+  find(id: string): Promise<HomeworkType | null>;
+  findOfTutor(id: string, tutorId: string): Promise<HomeworkType | null>;
+  findOfTutorForUpdate(id: string, tutorId: string): Promise<HomeworkType | null>;
+  update(homework: HomeworkType): Promise<void>;
+  delete(id: string): Promise<void>;
+  list(query: ListHomeworkQueryType): Promise<HomeworkType[]>;
+  listGiven(query: {
+    studentIds: string[];
+    lessonId?: string;
+    after?: KeysetType;
+    limit: number;
+  }): Promise<GivenHomeworkType[]>;
+  findGiven(id: string, studentIds: string[]): Promise<GivenHomeworkType | null>;
+  listWorks(homeworkIds: string[]): Promise<HomeworkWorkType[]>;
+  insertWorks(works: Pick<HomeworkWorkType, "id" | "homeworkId" | "studentId">[]): Promise<void>;
+  deleteWorks(ids: string[]): Promise<void>;
+};
+
+type StudentType = {
+  id: string;
+  tutorId: string;
+  userId: string | null;
+  name: string;
+  access: "active" | "archived" | "disconnected";
+  isArchived: boolean;
+};
+
+export type HomeworkModulesPortType = {
+  students: {
+    listOfTutor(tutorId: string, ids: string[]): Promise<StudentType[]>;
+    listOfUser(userId: string): Promise<StudentType[]>;
+  };
+  groups: {
+    findOfTutor(tutorId: string, id: string): Promise<{ members: { studentId: string }[] } | null>;
+    listNames(ids: string[]): Promise<Map<string, string>>;
+  };
+  lessons: {
+    find(id: string): Promise<{ id: string; tutorId: string; startsAt: Date; topic: string | null } | null>;
+  };
+  tutors: { findWorkspace(userId: string): Promise<{ name: string } | null> };
+  files: Pick<FilePortType, "listFiles">;
+};
+
+export type HomeworkUnitType = {
+  homework: HomeworkRepositoryType;
+  modules: Omit<HomeworkModulesPortType, "tutors" | "files">;
+  files: FilePortType;
+  notify: (
+    notification: NotificationContentType & { userId: string; studentId: string; uniqueKey: string },
+  ) => Promise<void>;
+  outbox: Pick<OutboxPortType, "rescheduleSweep">;
+};
+
+export type HomeworkTransactionType = <T>(work: (unit: HomeworkUnitType) => Promise<T>) => Promise<T>;

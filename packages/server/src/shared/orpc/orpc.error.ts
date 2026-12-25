@@ -4,6 +4,7 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
+  UnavailableError,
   ValidationError,
 } from "#src/shared/error/app.error";
 
@@ -13,6 +14,7 @@ const ORPC_CODES = [
   [NotFoundError, "NOT_FOUND"],
   [ConflictError, "CONFLICT"],
   [ValidationError, "UNPROCESSABLE_CONTENT"],
+  [UnavailableError, "SERVICE_UNAVAILABLE"],
 ] as const;
 
 export function toOrpcError(err: unknown): ORPCError<string, unknown> {

@@ -12,6 +12,7 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestApp } from "#src/app/app.testing";
 import { ChooseCalendarUseCase } from "#src/module/google/application/choose-calendar.use-case";
 import { GoogleAccess } from "#src/module/google/application/google-access";
 import { createGoogleTransaction } from "#src/module/google/infrastructure/google.transaction";
@@ -19,11 +20,7 @@ import { createConnectState } from "#src/module/google/infrastructure/sealed-con
 import { createGoogleModule } from "#src/module/google/google.api";
 import { GoogleConnectionDrizzleRepository } from "#src/module/google/infrastructure/google-connection.drizzle.repository";
 import { createSecretBox } from "#src/module/google/infrastructure/secret-box";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevGoogle } from "#src/shared/service/google/google.dev.adapter";
@@ -75,8 +72,7 @@ describe("google lesson sync", () => {
     const { db } = database;
     const logger = createLogger("silent");
     const outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
+    const { modules } = createTestApp(db);
     const module = createGoogleModule({
       db,
       logger,
@@ -84,12 +80,7 @@ describe("google lesson sync", () => {
       config: { secret: SECRET, baseUrl: BASE_URL },
       outbox: outbox.api,
       clock: () => now,
-      modules: () => ({
-        student,
-        group,
-        lesson: createLessonModule({ db, modules: () => ({ student, group }) }),
-        profile: createProfileModule({ db }),
-      }),
+      modules: () => modules,
     });
     outbox.register([module]);
     const bus = createTransactionalEventBus<TransactionType>();

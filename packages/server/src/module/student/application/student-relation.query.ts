@@ -10,6 +10,11 @@ export class StudentRelationQuery {
     return card && toRelation(card);
   }
 
+  async findForUpdate(id: string): Promise<StudentRelationType | null> {
+    const card = await this.students.findForUpdate(id);
+    return card && toRelation(card);
+  }
+
   async listOfTutor(tutorId: string, ids: string[]): Promise<StudentRelationType[]> {
     return (await this.students.listOfTutor(tutorId, ids)).map(toRelation);
   }

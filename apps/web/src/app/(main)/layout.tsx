@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import type { PropsWithChildren } from "react";
 import { QueryProvider } from "@/shared/query/query.provider";
+import { RealtimeProvider } from "@/shared/realtime/realtime.provider";
 import "@workspace/design-system/globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +28,7 @@ export default async function Layout({ children }: PropsWithChildren) {
           <LabelsProvider locale={locale} labels={common.labels}>
             <ThemeProvider>
               <QueryProvider>
-                {children}
+                <RealtimeProvider>{children}</RealtimeProvider>
                 <Toaster />
               </QueryProvider>
             </ThemeProvider>

@@ -19,6 +19,7 @@
     "@orpc/openapi": "1.17.4",
     "@orpc/server": "catalog:",
     "@orpc/zod": "1.17.4",
+    "@redis/client": "6.4.0",
     "@workspace/contract": "workspace:*",
     "@workspace/database": "workspace:*",
     "better-auth": "catalog:",
@@ -27,6 +28,8 @@
     "livekit-server-sdk": "2.21.0",
     "pino": "10.4.0",
     "posthog-node": "6.13.5",
+    "temporal-polyfill": "1.0.9",
+    "yjs": "13.6.33",
     "zod": "catalog:"
   },
   "devDependencies": {

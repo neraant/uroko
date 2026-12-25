@@ -1,10 +1,18 @@
-import type { TransactionType } from "@workspace/database/client";
+import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import { RecordingSpaceDrizzleRepository } from "#src/module/recording/infrastructure/recording-space.drizzle.repository";
 import { recordingRouter } from "#src/module/recording/transport/recording.router";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
-export function createRecordingModule() {
+export type RecordingApiType = {
+  getUsedBytes: (tutorId: string) => Promise<number>;
+};
+
+export function createRecordingModule({ db }: { db: DatabaseType }) {
+  const space = new RecordingSpaceDrizzleRepository(db);
+  const api: RecordingApiType = { getUsedBytes: (tutorId) => space.getUsedBytes(tutorId) };
+
   return {
-    api: {},
+    api,
     router: recordingRouter,
     events: {},
     outbox: {},

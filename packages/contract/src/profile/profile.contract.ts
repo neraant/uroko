@@ -1,1 +1,39 @@
-export const profileContract = {};
+import {
+  profileDtoSchema,
+  profilePreferencesSchema,
+  teachingSettingsDtoSchema,
+  teachingSettingsSchema,
+  updateProfileInputSchema,
+} from "#src/profile/profile.schema";
+import { oc } from "#src/shared/base.contract";
+
+export const profileContract = {
+  get: oc
+    .route({ method: "GET", path: "/profile", summary: "Get the profile", tags: ["Profile"] })
+    .output(profileDtoSchema),
+  update: oc
+    .route({ method: "PATCH", path: "/profile", summary: "Change the given profile fields", tags: ["Profile"] })
+    .input(updateProfileInputSchema)
+    .output(profileDtoSchema),
+  initialize: oc
+    .route({
+      method: "POST",
+      path: "/profile/initialize",
+      summary: "Save the language and time zone of the browser at the first sign-in",
+      tags: ["Profile"],
+    })
+    .input(profilePreferencesSchema)
+    .output(profileDtoSchema),
+  getTeachingSettings: oc
+    .route({ method: "GET", path: "/profile/teaching", summary: "Get the defaults for new lessons", tags: ["Profile"] })
+    .output(teachingSettingsDtoSchema),
+  updateTeachingSettings: oc
+    .route({
+      method: "PUT",
+      path: "/profile/teaching",
+      summary: "Change the defaults for new lessons",
+      tags: ["Profile"],
+    })
+    .input(teachingSettingsSchema)
+    .output(teachingSettingsSchema),
+};

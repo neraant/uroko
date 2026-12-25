@@ -33,6 +33,12 @@ export const commonRu: TranslationType<typeof commonEn> = {
     title: "Скоро будет",
     description: "Мы ещё делаем этот экран.",
   },
+  audience: {
+    label: "Ученик или группа",
+    placeholder: "Начните вводить имя",
+    student: "Ученик",
+    group: "Группа",
+  },
   signOut: "Выйти",
   language: {
     label: "Язык",
@@ -69,6 +75,7 @@ export const commonRu: TranslationType<typeof commonEn> = {
     tooShort: "Нужно не меньше {minimum, plural, one {# символа} other {# символов}}",
     tooLong: "Нужно не больше {maximum, plural, one {# символа} other {# символов}}",
     email: "Введите email полностью, например name@example.com",
+    url: "Введите ссылку целиком, например https://example.com",
     invalid: "Проверьте это значение",
   },
   error: {

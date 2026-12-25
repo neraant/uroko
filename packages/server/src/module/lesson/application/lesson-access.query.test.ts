@@ -8,9 +8,8 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule, type LessonApiType } from "#src/module/lesson/lesson.api";
-import { createStudentModule } from "#src/module/student/student.api";
+import { createTestApp } from "#src/app/app.testing";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
 
 const HOUR_MS = 3_600_000;
 
@@ -31,9 +30,7 @@ describe("lesson for other modules", () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    lessons = createLessonModule({ db, modules: () => ({ student, group }) }).api;
+    lessons = createTestApp(db).modules.lesson.api;
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
         id: userId,

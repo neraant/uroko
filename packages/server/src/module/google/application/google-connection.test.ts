@@ -7,6 +7,7 @@ import { userTable } from "@workspace/database/schema/auth.schema";
 import { googleConnectionTable } from "@workspace/database/schema/google.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestApp } from "#src/app/app.testing";
 import { ChooseCalendarUseCase } from "#src/module/google/application/choose-calendar.use-case";
 import { DisconnectUseCase } from "#src/module/google/application/disconnect.use-case";
 import { FinishConnectUseCase } from "#src/module/google/application/finish-connect.use-case";
@@ -19,10 +20,6 @@ import { createGoogleTransaction } from "#src/module/google/infrastructure/googl
 import { GoogleConnectionDrizzleRepository } from "#src/module/google/infrastructure/google-connection.drizzle.repository";
 import { createConnectState } from "#src/module/google/infrastructure/sealed-connect-state";
 import { createSecretBox } from "#src/module/google/infrastructure/secret-box";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevGoogle } from "#src/shared/service/google/google.dev.adapter";
@@ -78,13 +75,7 @@ describe("google connection", () => {
       services: { google },
       config: { secret, baseUrl: BASE_URL },
       outbox: outbox.api,
-      modules: () => {
-        const db = database.db;
-        const student = createStudentModule({ db });
-        const group = createGroupModule({ db, modules: () => ({ student }) });
-        const lesson = createLessonModule({ db, modules: () => ({ student, group }) });
-        return { student, group, lesson, profile: createProfileModule({ db }) };
-      },
+      modules: () => createTestApp(database.db).modules,
     });
     outbox.register([module]);
     const connections = new GoogleConnectionDrizzleRepository(database.db, box);

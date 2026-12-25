@@ -25,7 +25,6 @@ export class FinishConnectUseCase {
     actor: ActorType,
     answer: { state: string | null; code: string | null },
   ): Promise<GoogleConnectResultType> {
-    // The state proves that this very person started connecting: nobody can attach their calendar to another account.
     if (this.deps.connectState.readUserId(answer.state ?? "") !== actor.userId) {
       return GoogleConnectResult.Failed;
     }

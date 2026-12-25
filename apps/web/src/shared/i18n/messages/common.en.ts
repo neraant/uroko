@@ -30,6 +30,12 @@ export const commonEn = {
     title: "Coming soon",
     description: "We’re still building this screen.",
   },
+  audience: {
+    label: "Student or group",
+    placeholder: "Start typing a name",
+    student: "Student",
+    group: "Group",
+  },
   signOut: "Sign out",
   language: {
     label: "Language",
@@ -66,6 +72,7 @@ export const commonEn = {
     tooShort: "Use at least {minimum, plural, one {# character} other {# characters}}",
     tooLong: "Use at most {maximum, plural, one {# character} other {# characters}}",
     email: "Enter a valid email, like name@example.com",
+    url: "Enter a full link, like https://example.com",
     invalid: "Check this value",
   },
   error: {

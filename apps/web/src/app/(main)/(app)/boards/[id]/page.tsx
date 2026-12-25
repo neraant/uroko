@@ -1,15 +1,15 @@
 "use client";
 
-import { PageContainer } from "@workspace/design-system/components/layout/page";
-import { useTranslations } from "next-intl";
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { Board } from "@/module/board/components/board";
 
 export default function Page() {
-  const t = useTranslations("board.card");
+  const { id } = useParams<{ id: string }>();
 
   return (
-    <PageContainer title={t("title")}>
-      <ComingSoon />
-    </PageContainer>
+    <Suspense fallback={<Board.Skeleton />}>
+      <Board key={id} id={id} />
+    </Suspense>
   );
 }

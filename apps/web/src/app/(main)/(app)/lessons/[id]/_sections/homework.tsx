@@ -1,21 +1,25 @@
 "use client";
 
-import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
+import { LessonHomework } from "@/module/homework/components/lesson-homework";
+import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { SectionCard } from "@/shared/layout/section-card";
 
 type HomeworkSectionProps = {
   lessonId: string;
 };
 
-export function HomeworkSection(_props: HomeworkSectionProps) {
+export function HomeworkSection({ lessonId }: HomeworkSectionProps) {
   const t = useTranslations("homework.lesson");
 
   return (
     <SectionCard title={t("title")}>
-      <Typography variant="text-sm" color="muted">
-        {t("empty")}
-      </Typography>
+      <SectionErrorBoundary>
+        <Suspense fallback={<LessonHomework.Skeleton />}>
+          <LessonHomework lessonId={lessonId} />
+        </Suspense>
+      </SectionErrorBoundary>
     </SectionCard>
   );
 }

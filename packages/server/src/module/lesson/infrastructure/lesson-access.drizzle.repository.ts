@@ -12,13 +12,19 @@ import type { LessonDetailsType, LessonParticipantDetailsType } from "#src/modul
 export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType {
   constructor(private readonly db: DbClientType) {}
 
-  async find(lessonId: string): Promise<LessonDetailsType | null> {
-    const { id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl } = lessonTable;
-    const [lesson] = await this.db
-      .select({ id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl })
+  async list(ids: string[]): Promise<LessonDetailsType[]> {
+    const { id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl, seriesId } = lessonTable;
+    const lessons = await this.db
+      .select({ id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl, seriesId })
       .from(lessonTable)
-      .where(eq(id, lessonId));
-    return lesson ? { ...lesson, participants: await this.listParticipants(lessonId) } : null;
+      .where(inArray(id, ids));
+    const participants = await this.listParticipants(ids);
+    return lessons.map((lesson) => ({
+      ...lesson,
+      participants: participants.flatMap(({ lessonId, ...participant }) =>
+        lessonId === lesson.id ? [participant] : [],
+      ),
+    }));
   }
 
   async listNotEndedIds(tutorId: string, now: Date): Promise<string[]> {
@@ -47,12 +53,14 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
       .orderBy(asc(studentId), asc(lessonTable.startsAt), asc(lessonTable.id));
   }
 
-  private async listParticipants(lessonId: string): Promise<LessonParticipantDetailsType[]> {
-    const { studentId, price, discount, currency, isPresent, isCharged } = lessonParticipantTable;
+  private async listParticipants(
+    lessonIds: string[],
+  ): Promise<(LessonParticipantDetailsType & { lessonId: string })[]> {
+    const { lessonId, studentId, price, discount, currency, isPresent, isCharged } = lessonParticipantTable;
     const rows = await this.db
-      .select({ studentId, price, discount, currency, isPresent, isCharged })
+      .select({ lessonId, studentId, price, discount, currency, isPresent, isCharged })
       .from(lessonParticipantTable)
-      .where(eq(lessonParticipantTable.lessonId, lessonId))
+      .where(inArray(lessonId, lessonIds))
       .orderBy(asc(studentId));
     return rows.map((row) => ({ ...row, currency: currencySchema.parse(row.currency) }));
   }

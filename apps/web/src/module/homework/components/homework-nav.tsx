@@ -12,6 +12,8 @@ export function HomeworkNav() {
       label={t("list.title")}
       items={[
         { href: routes.homework, label: t("tabs.assignments") },
+        { href: routes.homeworkDrafts, label: t("tabs.drafts") },
+        { href: routes.homeworkLibrary, label: t("tabs.library") },
         { href: routes.homeworkReview, label: t("tabs.review") },
       ]}
     />

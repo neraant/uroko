@@ -1,11 +1,15 @@
 "use client";
 
-import { HomeworkIllustration } from "@workspace/design-system/components/illustrations/illustrations";
-import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
-import { useTranslations } from "next-intl";
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { StudentNotes } from "@/module/student/components/student-notes";
 
 export default function Page() {
-  const t = useTranslations("student.card.empty");
+  const { id } = useParams<{ id: string }>();
 
-  return <EmptyState illustration={<HomeworkIllustration />} title={t("notes")} />;
+  return (
+    <Suspense fallback={<StudentNotes.Skeleton />}>
+      <StudentNotes id={id} />
+    </Suspense>
+  );
 }
