@@ -30,6 +30,9 @@ export const studentEn = {
     status: "Status",
     active: "Active",
     archived: "Archived",
+    balance: "Balance",
+    anyBalance: "Any balance",
+    debt: "In debt",
   },
   create: {
     open: "Add student",
@@ -90,5 +93,6 @@ export const studentEn = {
   },
   errors: {
     [StudentErrorCode.NotFound]: "We couldn’t find this student",
+    [StudentErrorCode.CurrencyLocked]: "The currency can’t be changed: this student already has charges or payments",
   } satisfies Record<StudentErrorCodeType, string>,
 } as const;

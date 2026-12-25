@@ -1,9 +1,10 @@
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import { StudentStatus } from "@workspace/contract/student/student.schema";
-import type { DatabaseType, DbClientType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { and, asc, desc, eq, getTableColumns, ilike, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type {
+  AccountPortType,
   ListStudentsQueryType,
   StudentRepositoryType,
   StudentRowType,
@@ -36,10 +37,10 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
 
   async listByTutor(query: ListStudentsQueryType): Promise<StudentRowType[]> {
     const { tutorId, status, search, subject, ids, after, limit } = query;
-    const { id, name, createdAt, archivedAt } = studentTable;
+    const { id, name, currency, createdAt, archivedAt } = studentTable;
 
-    return this.db
-      .select({ id, name, subject: studentTable.subject, createdAt })
+    const rows = await this.db
+      .select({ id, name, subject: studentTable.subject, currency, createdAt })
       .from(studentTable)
       .where(
         and(
@@ -53,6 +54,15 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
       )
       .orderBy(desc(createdAt), desc(id))
       .limit(limit);
+    return rows.map((row) => ({ ...row, currency: currencySchema.parse(row.currency) }));
+  }
+
+  async listIds(tutorId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: studentTable.id })
+      .from(studentTable)
+      .where(eq(studentTable.tutorId, tutorId));
+    return rows.map(({ id }) => id);
   }
 
   async listSubjects(tutorId: string): Promise<string[]> {
@@ -66,9 +76,9 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
 }
 
 export const createStudentTransaction =
-  (db: DatabaseType): StudentTransactionType =>
+  (db: DatabaseType, bindAccounts: (tx: TransactionType) => AccountPortType): StudentTransactionType =>
   (work) =>
-    db.transaction((tx) => work({ students: new StudentDrizzleRepository(tx) }));
+    db.transaction((tx) => work({ students: new StudentDrizzleRepository(tx), accounts: bindAccounts(tx) }));
 
 type StudentRecordType = Omit<StudentType, "currency"> & { currency: string };
 

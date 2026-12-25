@@ -13,7 +13,7 @@ export type ListStudentsQueryType = {
   limit: number;
 };
 
-export type StudentRowType = Pick<StudentType, "id" | "name" | "subject" | "createdAt">;
+export type StudentRowType = Pick<StudentType, "id" | "name" | "subject" | "currency" | "createdAt">;
 
 export type StudentRepositoryType = {
   insert(student: StudentType): Promise<void>;
@@ -21,12 +21,21 @@ export type StudentRepositoryType = {
   findByIdForUpdate(id: string): Promise<StudentType | null>;
   update(student: StudentType): Promise<void>;
   listByTutor(query: ListStudentsQueryType): Promise<StudentRowType[]>;
+  listIds(tutorId: string): Promise<string[]>;
   listSubjects(tutorId: string): Promise<string[]>;
 };
 
 export type StudentTransactionType = <T>(
-  work: (repos: { students: StudentRepositoryType }) => Promise<T>,
+  work: (repos: { students: StudentRepositoryType; accounts: AccountPortType }) => Promise<T>,
 ) => Promise<T>;
+
+export type AccountPortType = {
+  hasRecords(studentId: string): Promise<boolean>;
+};
+
+export type BalancePortType = {
+  getBalances(studentIds: string[]): Promise<Map<string, number>>;
+};
 
 export type GroupPortType = {
   findOfTutor(tutorId: string, id: string): Promise<{ members: { studentId: string }[] } | null>;

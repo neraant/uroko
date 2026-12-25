@@ -1,9 +1,13 @@
 import { ChargeKind } from "@workspace/contract/billing/charge.schema";
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
-import type { DbClientType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { chargeTable } from "@workspace/database/schema/billing.schema";
 import { and, desc, eq, notInArray, sql } from "drizzle-orm";
-import type { ChargeRepositoryType } from "#src/module/billing/application/port/charge.port";
+import type {
+  ChargeRepositoryType,
+  ChargeStudentLockType,
+  ChargeTransactionType,
+} from "#src/module/billing/application/port/charge.port";
 import type { ChargeType, LessonChargeType } from "#src/module/billing/domain/charge.entity";
 
 const columns = {
@@ -81,3 +85,8 @@ export class ChargeDrizzleRepository implements ChargeRepositoryType {
       .where(and(eq(chargeTable.lessonId, lessonId), notInArray(chargeTable.studentId, studentIds)));
   }
 }
+
+export const createChargeTransaction =
+  (db: DatabaseType, bindStudents: (tx: TransactionType) => ChargeStudentLockType): ChargeTransactionType =>
+  (work) =>
+    db.transaction((tx) => work({ charges: new ChargeDrizzleRepository(tx), students: bindStudents(tx) }));

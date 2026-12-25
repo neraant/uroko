@@ -75,7 +75,8 @@ test("a tutor adds a charge, corrects it, gives a lesson discount and deletes th
   await chargeRow(page, "Lesson").getByRole("button", { name: "Discount" }).click();
   await page.getByRole("textbox", { name: "Discount" }).fill("5");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(chargeRow(page, "Lesson")).toContainText("€25 minus €5 discount");
+  await expect(chargeRow(page, "Lesson")).toContainText("€20");
+  await expect(chargeRow(page, "Lesson")).toContainText("Discount €5");
   await page.screenshot({ path: testInfo.outputPath("charges.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -86,7 +87,8 @@ test("a tutor adds a charge, corrects it, gives a lesson discount and deletes th
   await expect(chargeRow(page, "Textbook")).toHaveCount(0);
 
   await page.reload();
-  await expect(chargeRow(page, "Lesson")).toContainText("€25 minus €5 discount");
+  await expect(chargeRow(page, "Lesson")).toContainText("€20");
+  await expect(chargeRow(page, "Lesson")).toContainText("Discount €5");
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(["Lesson"]);
   const saved = await page.request.get(`/api/v1/students/${studentId}/charges`);
   expect(await saved.json()).toMatchObject([{ kind: "lesson", amount: 25_00, discount: 5_00 }]);

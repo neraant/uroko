@@ -9,10 +9,15 @@ export class UpdateStudentUseCase {
   constructor(private readonly transaction: StudentTransactionType) {}
 
   async execute(scope: ScopeType, { id, ...changes }: UpdateStudentInputType): Promise<StudentDtoType> {
-    return this.transaction(async ({ students }) => {
+    return this.transaction(async ({ students, accounts }) => {
       const student = await students.findByIdForUpdate(id);
       if (!student || !canEditStudent(scope, student)) {
         throw StudentErrors.notFound();
+      }
+
+      const isNewCurrency = changes.currency !== undefined && changes.currency !== student.currency;
+      if (isNewCurrency && (await accounts.hasRecords(id))) {
+        throw StudentErrors.currencyLocked();
       }
 
       const updated = { ...student, ...changes };

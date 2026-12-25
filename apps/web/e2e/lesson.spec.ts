@@ -75,6 +75,7 @@ test("a tutor plans lessons, is warned about an overlap, and the student sees th
     "Homework",
     "Recordings",
     "Attendance",
+    "Payment",
   ]);
   await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
   const lessonUrl = page.url();

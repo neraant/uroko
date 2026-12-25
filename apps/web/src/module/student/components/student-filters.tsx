@@ -1,7 +1,13 @@
 "use client";
 
 import type { GroupOptionDtoType } from "@workspace/contract/group/group-option.schema";
-import { SEARCH_MAX_LENGTH, StudentStatus, type StudentStatusType } from "@workspace/contract/student/student.schema";
+import {
+  SEARCH_MAX_LENGTH,
+  StudentBalance,
+  type StudentBalanceType,
+  StudentStatus,
+  type StudentStatusType,
+} from "@workspace/contract/student/student.schema";
 import { Input } from "@workspace/design-system/components/ui/input";
 import {
   Select,
@@ -19,6 +25,7 @@ export type StudentFiltersType = {
   subject: string | undefined;
   groupId: string | undefined;
   status: StudentStatusType;
+  balance: StudentBalanceType | undefined;
 };
 
 type StudentFiltersProps = {
@@ -68,6 +75,15 @@ export function StudentFilters({ value, subjects, groups, onChange }: StudentFil
           { value: StudentStatus.Archived, label: t("archived") },
         ]}
         onChange={(status) => onChange({ ...value, status })}
+      />
+      <FilterSelect
+        label={t("balance")}
+        value={value.balance}
+        options={[
+          { value: undefined, label: t("anyBalance") },
+          { value: StudentBalance.Debt, label: t("debt") },
+        ]}
+        onChange={(balance) => onChange({ ...value, balance })}
       />
     </div>
   );

@@ -27,6 +27,7 @@ const NO_FILTERS: StudentFiltersType = {
   subject: undefined,
   groupId: undefined,
   status: StudentStatus.Active,
+  balance: undefined,
 };
 
 export function StudentList() {
@@ -45,7 +46,9 @@ export function StudentList() {
     }),
   );
   const students = list.data.pages.flatMap((page) => page.items);
-  const isFiltered = Boolean(shownFilters.search.trim() || shownFilters.subject || shownFilters.groupId);
+  const isFiltered = Boolean(
+    shownFilters.search.trim() || shownFilters.subject || shownFilters.groupId || shownFilters.balance,
+  );
 
   return (
     <Column gap="lg" aria-busy={filters !== shownFilters}>
