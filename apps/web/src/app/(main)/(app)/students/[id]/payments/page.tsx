@@ -1,11 +1,15 @@
 "use client";
 
-import { PaymentsIllustration } from "@workspace/design-system/components/illustrations/illustrations";
-import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
-import { useTranslations } from "next-intl";
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { Account } from "@/module/billing/components/account";
 
 export default function Page() {
-  const t = useTranslations("student.card.empty");
+  const { id } = useParams<{ id: string }>();
 
-  return <EmptyState illustration={<PaymentsIllustration />} title={t("payments")} />;
+  return (
+    <Suspense fallback={<Account.Skeleton />}>
+      <Account studentId={id} canEdit />
+    </Suspense>
+  );
 }

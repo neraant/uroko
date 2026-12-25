@@ -29,6 +29,9 @@ export const studentRu: TranslationType<typeof studentEn> = {
     status: "Статус",
     active: "Активные",
     archived: "В архиве",
+    balance: "Баланс",
+    anyBalance: "Любой баланс",
+    debt: "Есть долг",
   },
   create: {
     open: "Добавить ученика",
@@ -90,5 +93,6 @@ export const studentRu: TranslationType<typeof studentEn> = {
   },
   errors: {
     [StudentErrorCode.NotFound]: "Не удалось найти этого ученика",
+    [StudentErrorCode.CurrencyLocked]: "Валюту уже нельзя изменить: у ученика есть начисления или оплаты",
   },
 };

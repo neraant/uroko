@@ -1,6 +1,11 @@
 "use client";
 
-import { StudentStatus, type StudentStatusType } from "@workspace/contract/student/student.schema";
+import {
+  StudentBalance,
+  type StudentBalanceType,
+  StudentStatus,
+  type StudentStatusType,
+} from "@workspace/contract/student/student.schema";
 import { Input } from "@workspace/design-system/components/ui/input";
 import {
   Select,
@@ -17,6 +22,7 @@ export type StudentFiltersType = {
   search: string;
   subject: string | undefined;
   status: StudentStatusType;
+  balance: StudentBalanceType | undefined;
 };
 
 type StudentFiltersProps = {
@@ -29,9 +35,10 @@ export function StudentFilters({ value, subjects, onChange }: StudentFiltersProp
   const t = useTranslations("student.filters");
 
   return (
-    <div role="search" className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+    <div role="search" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
       <Input
         type="search"
+        className="sm:col-span-3 lg:col-span-1"
         aria-label={t("search")}
         placeholder={t("search")}
         value={value.search}
@@ -54,6 +61,15 @@ export function StudentFilters({ value, subjects, onChange }: StudentFiltersProp
           { value: StudentStatus.Archived, label: t("archived") },
         ]}
         onChange={(status) => onChange({ ...value, status })}
+      />
+      <FilterSelect
+        label={t("balance")}
+        value={value.balance}
+        options={[
+          { value: undefined, label: t("anyBalance") },
+          { value: StudentBalance.Debt, label: t("debt") },
+        ]}
+        onChange={(balance) => onChange({ ...value, balance })}
       />
     </div>
   );

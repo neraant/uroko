@@ -1,4 +1,5 @@
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import type { BillingApiType } from "#src/module/billing/billing.api";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { ProfileApiType } from "#src/module/profile/profile.api";
 import { CreateStudentUseCase } from "#src/module/student/application/create-student.use-case";
@@ -20,12 +21,12 @@ type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "lis
 
 export type StudentApiType = StudentReadsType & {
   /** The same reads inside a transaction. */
-  bindTo: (client: DbClientType) => StudentReadsType;
+  bindTo: (client: DbClientType) => StudentReadsType & Pick<StudentRelationQuery, "findForUpdate">;
 };
 
 type StudentModuleDepsType = {
   db: DatabaseType;
-  modules: () => { lesson: { api: LessonApiType }; profile: { api: ProfileApiType } };
+  modules: () => { billing: { api: BillingApiType }; lesson: { api: LessonApiType }; profile: { api: ProfileApiType } };
 };
 
 const createReads = (client: DbClientType) => new StudentRelationQuery(new StudentRelationDrizzleRepository(client));
@@ -40,9 +41,13 @@ export function createStudentModule({ db, modules }: StudentModuleDepsType) {
       createStudent: new CreateStudentUseCase(students, () => modules().profile.api),
       getStudent: new GetStudentUseCase(students),
       listStudentOptions: new ListStudentOptionsUseCase(new StudentRelationDrizzleRepository(db)),
-      listStudents: new ListStudentsUseCase(students, () => modules().lesson.api),
+      listStudents: new ListStudentsUseCase(
+        students,
+        () => modules().lesson.api,
+        () => modules().billing.api,
+      ),
       listSubjects: new ListSubjectsUseCase(students),
-      updateStudent: new UpdateStudentUseCase(createStudentTransaction(db)),
+      updateStudent: new UpdateStudentUseCase(createStudentTransaction(db, (tx) => modules().billing.api.bindTo(tx))),
     }),
     events: {},
     outbox: {},

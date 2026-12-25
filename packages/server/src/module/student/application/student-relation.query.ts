@@ -10,6 +10,12 @@ export class StudentRelationQuery {
     return card && toRelation(card);
   }
 
+  /** Holds the card until the end of the transaction. */
+  async findForUpdate(id: string): Promise<StudentRelationType | null> {
+    const card = await this.students.findForUpdate(id);
+    return card && toRelation(card);
+  }
+
   /** Leaves out the students of other tutors. */
   async listOfTutor(tutorId: string, ids: string[]): Promise<StudentRelationType[]> {
     return (await this.students.listOfTutor(tutorId, ids)).map(toRelation);

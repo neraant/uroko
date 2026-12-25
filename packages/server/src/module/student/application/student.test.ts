@@ -9,6 +9,7 @@ import {
 } from "@workspace/contract/student/student.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
+import { chargeTable } from "@workspace/database/schema/billing.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { tutorSettingsTable } from "@workspace/database/schema/profile.schema";
 import { createTestDatabase } from "@workspace/database/testing";
@@ -16,6 +17,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createGroupModule } from "#src/module/group/group.api";
 import { createLessonModule } from "#src/module/lesson/lesson.api";
 import { createProfileModule } from "#src/module/profile/profile.api";
+import { GetBalancesUseCase } from "#src/module/billing/application/get-balances.use-case";
+import { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
+import type { BillingApiType } from "#src/module/billing/billing.api";
+import { AccountDrizzleRepository } from "#src/module/billing/infrastructure/account.drizzle.repository";
+import { createPaymentTransaction } from "#src/module/billing/infrastructure/payment.drizzle.repository";
 import { CreateStudentUseCase } from "#src/module/student/application/create-student.use-case";
 import { GetStudentUseCase } from "#src/module/student/application/get-student.use-case";
 import { ListStudentsUseCase } from "#src/module/student/application/list-students.use-case";
@@ -44,14 +50,23 @@ let createStudent: CreateStudentUseCase;
 let getStudent: GetStudentUseCase;
 let updateStudent: UpdateStudentUseCase;
 let listStudents: ListStudentsUseCase;
+let recordPayment: RecordPaymentUseCase;
 
 beforeAll(async () => {
   database = await createTestDatabase();
   const { db } = database;
   await db.insert(userTable).values([tutor, otherTutor, admin].map(({ userId, ...user }) => ({ id: userId, ...user })));
   students = new StudentDrizzleRepository(db);
+  const getBalances = new GetBalancesUseCase(new AccountDrizzleRepository(db));
+  const billing: { api: BillingApiType } = {
+    api: {
+      getBalances: (ids) => getBalances.execute(ids),
+      bindTo: (client) => new AccountDrizzleRepository(client),
+    },
+  };
   const deps = { db, modules: () => modules };
   const modules = {
+    billing,
     group: createGroupModule(deps),
     lesson: createLessonModule(deps),
     profile: createProfileModule(deps),
@@ -59,8 +74,13 @@ beforeAll(async () => {
   };
   createStudent = new CreateStudentUseCase(students, () => modules.profile.api);
   getStudent = new GetStudentUseCase(students);
-  updateStudent = new UpdateStudentUseCase(createStudentTransaction(db));
-  listStudents = new ListStudentsUseCase(students, () => modules.lesson.api);
+  updateStudent = new UpdateStudentUseCase(createStudentTransaction(db, (tx) => modules.billing.api.bindTo(tx)));
+  listStudents = new ListStudentsUseCase(
+    students,
+    () => modules.lesson.api,
+    () => modules.billing.api,
+  );
+  recordPayment = new RecordPaymentUseCase(createPaymentTransaction(db, (tx) => modules.student.api.bindTo(tx)));
 });
 
 beforeEach(async () => {
@@ -191,5 +211,59 @@ describe("the list", () => {
         debt: null,
       },
     ]);
+  });
+});
+
+describe("money of a student", () => {
+  const payment = { amount: 30_00, paidOn: "2026-03-05", method: "cash" as const, comment: null };
+
+  async function charge(studentId: string, amount: number) {
+    const chargedAt = new Date("2026-03-01T10:00:00Z");
+    await database.db
+      .insert(chargeTable)
+      .values({ id: crypto.randomUUID(), studentId, kind: "manual", amount, currency: "USD", chargedAt });
+  }
+
+  it("shows the debt in the list, and the filter leaves only debtors of this tutor", async () => {
+    const mia = await add({ name: "Mia" });
+    const leo = await add({ name: "Leo" });
+    await add({ name: "Sofia" });
+    const stranger = await add({ name: "Stranger" }, otherTutor);
+    await Promise.all([mia, leo, stranger].map(({ id }) => charge(id, 25_00)));
+    await recordPayment.execute(toScope(tutor), { studentId: leo.id, ...payment });
+
+    const { items } = await listStudents.execute(toScope(tutor), listStudentsInputSchema.parse({}));
+
+    expect(Object.fromEntries(items.map(({ name, debt }) => [name, debt]))).toEqual({
+      Mia: { amount: 25_00, currency: "USD" },
+      Leo: null,
+      Sofia: null,
+    });
+    expect(await listNames({ balance: "debt" })).toEqual(["Mia"]);
+    expect(await listNames({ balance: "debt", search: "leo" })).toEqual([]);
+  });
+
+  it("lets the currency change only before the first charge or payment", async () => {
+    const mia = await add({ name: "Mia" });
+    const change = (currency: "EUR" | "USD" | "GBP") =>
+      updateStudent.execute(toScope(tutor), { id: mia.id, name: "Mia N.", currency });
+
+    expect(await change("EUR")).toMatchObject({ currency: "EUR" });
+    await recordPayment.execute(toScope(tutor), { studentId: mia.id, ...payment });
+
+    await expect(change("GBP")).rejects.toMatchObject({ code: StudentErrorCode.CurrencyLocked });
+    expect(await change("EUR")).toMatchObject({ name: "Mia N.", currency: "EUR" });
+  });
+
+  it("never leaves a payment in another currency when both happen at the same moment", async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const mia = await add({ name: `Mia ${attempt}` });
+      const [paid] = await Promise.all([
+        recordPayment.execute(toScope(tutor), { studentId: mia.id, ...payment }),
+        updateStudent.execute(toScope(tutor), { id: mia.id, currency: "EUR" }).catch(() => null),
+      ]);
+
+      expect((await getStudent.execute(toScope(tutor), { id: mia.id })).currency).toBe(paid.currency);
+    }
   });
 });

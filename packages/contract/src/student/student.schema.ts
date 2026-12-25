@@ -6,6 +6,9 @@ import { textSchema } from "#src/shared/text.schema";
 export const StudentStatus = { Active: "active", Archived: "archived" } as const;
 export type StudentStatusType = (typeof StudentStatus)[keyof typeof StudentStatus];
 
+export const StudentBalance = { Debt: "debt" } as const;
+export type StudentBalanceType = (typeof StudentBalance)[keyof typeof StudentBalance];
+
 export const NOTES_MAX_LENGTH = 20_000;
 
 const nameSchema = textSchema.min(1).max(120);
@@ -57,6 +60,7 @@ export const listStudentsInputSchema = paginationInputSchema.extend({
   search: textSchema.max(120).optional(),
   subject: textSchema.max(120).optional(),
   status: z.enum(StudentStatus).default(StudentStatus.Active),
+  balance: z.enum(StudentBalance).optional(),
 });
 export type ListStudentsInputType = z.infer<typeof listStudentsInputSchema>;
 
