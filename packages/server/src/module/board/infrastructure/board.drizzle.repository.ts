@@ -14,6 +14,8 @@ import type {
 } from "#src/module/board/application/port/board.port";
 import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
+import { BoardErrors } from "#src/module/board/domain/board.error";
+import { isForeignKeyViolation } from "#src/shared/database/query-error";
 
 export class BoardDrizzleRepository implements BoardRepositoryType, BoardCompactionRepositoryType {
   constructor(private readonly db: DbClientType) {}
@@ -78,17 +80,27 @@ export class BoardDrizzleRepository implements BoardRepositoryType, BoardCompact
   }
 
   async appendChange(id: string, change: Uint8Array): Promise<void> {
-    await this.db.insert(boardUpdateTable).values({ boardId: id, data: change });
+    await this.db
+      .insert(boardUpdateTable)
+      .values({ boardId: id, data: change })
+      .catch((err: unknown) => {
+        throw isForeignKeyViolation(err) ? BoardErrors.notFound() : err;
+      });
   }
 
   // Unlike FOR UPDATE, this lock lets other participants add changes at the same time.
-  async lockState(id: string): Promise<{ state: Uint8Array | null } | null> {
-    const [board] = await this.db
-      .select({ state: boardTable.state })
+  async lock(id: string, { skipLocked }: { skipLocked: boolean }): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: boardTable.id })
       .from(boardTable)
       .where(eq(boardTable.id, id))
-      .for("no key update");
-    return board ?? null;
+      .for("no key update", skipLocked ? { skipLocked } : {});
+    return rows.length > 0;
+  }
+
+  async findState(id: string): Promise<Uint8Array | null> {
+    const [board] = await this.db.select({ state: boardTable.state }).from(boardTable).where(eq(boardTable.id, id));
+    return board?.state ?? null;
   }
 
   async takeLog(id: string): Promise<Uint8Array[]> {

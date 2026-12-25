@@ -51,7 +51,6 @@ export class LessonAccessQuery {
     return opened;
   }
 
-  /** The nearest scheduled lesson by the student's ID. Students without one are not in the map. */
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));

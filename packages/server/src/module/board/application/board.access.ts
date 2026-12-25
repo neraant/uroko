@@ -12,14 +12,15 @@ type CacheEntryType = { rights: BoardRightsType; expiresAt: number };
 
 export class BoardAccess {
   private readonly cache = new Map<string, CacheEntryType>();
+  private generation = 0;
 
   constructor(
     private readonly boards: BoardRepositoryType,
     private readonly lessons: () => LessonPortType,
   ) {}
 
-  async canView(scope: ScopeType, id: string): Promise<boolean> {
-    return boardIdSchema.safeParse(id).success && (await this.findRights(scope, id)) !== null;
+  async canView(scope: ScopeType, channelId: string): Promise<boolean> {
+    return boardIdSchema.safeParse(channelId).success && (await this.findRights(scope, channelId)) !== null;
   }
 
   async requireView(scope: ScopeType, id: string): Promise<BoardRightsType> {
@@ -38,6 +39,7 @@ export class BoardAccess {
   }
 
   forgetRights(): void {
+    this.generation++;
     this.cache.clear();
   }
 
@@ -49,7 +51,11 @@ export class BoardAccess {
       return cached.rights;
     }
 
+    const { generation } = this;
     const rights = await this.requireView(scope, id);
+    if (generation !== this.generation) {
+      return rights;
+    }
     for (const [oldKey, { expiresAt }] of this.cache) {
       if (expiresAt <= now) {
         this.cache.delete(oldKey);

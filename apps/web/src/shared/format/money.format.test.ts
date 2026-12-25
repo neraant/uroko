@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 
 const normalizeSpaces = (text: string) => text.replaceAll(/\s/g, " ");
 

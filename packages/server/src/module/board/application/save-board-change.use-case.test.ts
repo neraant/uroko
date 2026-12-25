@@ -6,6 +6,7 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { boardTable } from "@workspace/database/schema/board.schema";
 import { createTestDatabase } from "@workspace/database/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector } from "yjs";
 import { BoardAccess } from "#src/module/board/application/board.access";
@@ -159,6 +160,15 @@ describe("SaveBoardChangeUseCase", () => {
     const tooLarge = useCase.execute(scope, { id, change: draw("large", createPicture(MEBIBYTE)) });
     const broken = useCase.execute(scope, { id, change: draw("broken", "line").slice(0, -3) });
 
+    const nested = new Doc();
+    nested.getArray("list").push([JSON.parse("[".repeat(100) + "]".repeat(100))]);
+    const embedded = new Doc();
+    embedded.getText("text").insertEmbed(0, { deep: true });
+
+    for (const document of [nested, embedded]) {
+      const unreadable = useCase.execute(scope, { id, change: encodeStateAsUpdate(document) });
+      await expect(unreadable).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
+    }
     await expect(tooLarge).rejects.toMatchObject({ code: BoardErrorCode.ChangeTooLarge });
     await expect(broken).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toEqual(["allowed"]);
@@ -181,6 +191,23 @@ describe("SaveBoardChangeUseCase", () => {
 
     await expect(redraw("extra")).rejects.toMatchObject({ code: BoardErrorCode.Full });
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toHaveLength(10);
+
+    const eraser = new Doc();
+    applyUpdate(eraser, (await readBoard.execute(scope, { id })).change);
+    const known = encodeStateVector(eraser);
+    eraser.getMap("elements").clear();
+    await useCase.execute(scope, { id, change: encodeStateAsUpdate(eraser, known) });
+    await useCase.execute(scope, { id, change: draw("again", createPicture(MEBIBYTE - 1000)) });
+    expect(readKeys([(await readBoard.execute(scope, { id })).change])).toEqual(["again"]);
+  });
+
+  it("answers that the board is gone when it is deleted while someone draws", async () => {
+    await useCase.execute(scope, { id, change: draw("before", "line") });
+    await database.db.delete(boardTable).where(eq(boardTable.id, id));
+
+    const late = useCase.execute(scope, { id, change: draw("late", "line") });
+
+    await expect(late).rejects.toMatchObject({ code: BoardErrorCode.NotFound });
   });
 
   it("opens a board only in the workspace of its tutor", async () => {

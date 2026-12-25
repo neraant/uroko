@@ -14,7 +14,8 @@ export type BoardRepositoryType = {
 };
 
 export type BoardCompactionRepositoryType = Pick<BoardRepositoryType, "measure"> & {
-  lockState(id: string): Promise<{ state: Uint8Array | null } | null>;
+  lock(id: string, options: { skipLocked: boolean }): Promise<boolean>;
+  findState(id: string): Promise<Uint8Array | null>;
   takeLog(id: string): Promise<Uint8Array[]>;
   saveState(id: string, state: Uint8Array): Promise<void>;
 };

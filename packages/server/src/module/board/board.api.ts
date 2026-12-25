@@ -1,5 +1,5 @@
 import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
-import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import { type DatabaseType, runAfterCommit, type TransactionType } from "@workspace/database/client";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
@@ -12,6 +12,7 @@ import {
 } from "#src/module/board/infrastructure/board.drizzle.repository";
 import { createBoardRouter } from "#src/module/board/transport/board.router";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
+import type { AppEventType } from "#src/shared/event/app.event";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { ServicesType } from "#src/shared/service/service.factory";
@@ -27,10 +28,11 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
   const boards = new BoardDrizzleRepository(db);
   const access = new BoardAccess(boards, () => modules().lesson.api);
   const compactor = new BoardCompactor(createBoardTransaction(db));
-  const forgetRights = () => {
-    access.forgetRights();
-    return Promise.resolve();
-  };
+  const forgetRights = (_event: AppEventType, tx: TransactionType) =>
+    runAfterCommit(tx, "board.forgetRights", () => {
+      access.forgetRights();
+      return Promise.resolve();
+    });
 
   return {
     api: {},

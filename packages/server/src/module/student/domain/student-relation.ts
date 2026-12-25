@@ -15,9 +15,7 @@ export type StudentCardType = {
 };
 
 export type StudentRelationType = Omit<StudentCardType, "archivedAt" | "disconnectedAt"> & {
-  /** What the student may open. */
   access: StudentAccessType;
-  /** What the tutor sees: a disconnected student can be in the archive or not. */
   isArchived: boolean;
 };
 

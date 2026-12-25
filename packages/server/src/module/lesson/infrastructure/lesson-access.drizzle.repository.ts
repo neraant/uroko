@@ -37,7 +37,7 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
         and(
           inArray(studentId, studentIds),
           eq(lessonTable.status, LessonStatus.Scheduled),
-          gt(lessonTable.startsAt, after),
+          gt(lessonTable.endsAt, after),
         ),
       )
       .orderBy(asc(studentId), asc(lessonTable.startsAt), asc(lessonTable.id));
