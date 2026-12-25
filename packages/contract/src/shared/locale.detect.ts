@@ -1,4 +1,4 @@
-import { Locale, type LocaleType, localeSchema } from "@workspace/contract/shared/locale.schema";
+import { Locale, type LocaleType, localeSchema } from "#src/shared/locale.schema";
 
 export const LOCALE_COOKIE = "uroko_locale";
 

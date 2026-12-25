@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { detectLocale } from "@/shared/i18n/locale";
+import { detectLocale } from "@workspace/contract/shared/locale.detect";
 
 test.each([
   ["ru-RU,ru;q=0.9,en;q=0.8", "ru"],

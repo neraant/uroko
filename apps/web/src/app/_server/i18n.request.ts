@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import type { Messages } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 import { formats } from "@/shared/format/formats.const";
-import { detectLocale, LOCALE_COOKIE, toLocale } from "@/shared/i18n/locale";
+import { detectLocale, LOCALE_COOKIE, toLocale } from "@workspace/contract/shared/locale.detect";
 import { messages } from "@/shared/i18n/messages.const";
 
 export default getRequestConfig(async ({ requestLocale }) => {
