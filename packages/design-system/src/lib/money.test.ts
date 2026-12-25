@@ -19,7 +19,7 @@ describe("parseMoney", () => {
     expect(parseMoney(" ")).toBeNull();
   });
 
-  it.each(["1,500", "1.500", "-5", "25.505", "1,500.50", "ten"])("does not guess what %j means", (text) => {
+  it.each(["1,500", "1.500", "-5", "25.505", "1,500.50", "25 50", "ten"])("does not guess what %j means", (text) => {
     expect(parseMoney(text)).toBeNaN();
   });
 

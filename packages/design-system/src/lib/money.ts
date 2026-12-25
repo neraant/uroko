@@ -2,17 +2,17 @@ import type { LocaleType } from "@workspace/design-system/components/layout/labe
 
 const FRACTION_DIGITS = 2;
 const MINOR_UNITS = 10 ** FRACTION_DIGITS;
-const MONEY_PATTERN = /^(\d+)(?:[.,](\d{1,2})?)?$/;
+const MONEY_PATTERN = /^(\d+|\d{1,3}(?:\s\d{3})+)(?:[.,](\d{1,2})?)?$/;
 
 export function parseMoney(text: string): number | null {
-  const compact = text.replaceAll(/\s/g, "");
-  if (compact === "") return null;
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
 
-  const match = MONEY_PATTERN.exec(compact);
+  const match = MONEY_PATTERN.exec(trimmed);
   if (!match) return Number.NaN;
 
-  const [, whole, fraction = ""] = match;
-  return Number(whole) * MINOR_UNITS + Number(fraction.padEnd(FRACTION_DIGITS, "0"));
+  const [, whole = "", fraction = ""] = match;
+  return Number(whole.replaceAll(/\s/g, "")) * MINOR_UNITS + Number(fraction.padEnd(FRACTION_DIGITS, "0"));
 }
 
 export function formatMoneyInput(minorUnits: number, locale: LocaleType): string {
