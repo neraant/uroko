@@ -88,8 +88,11 @@ test("load more adds the next page, and a failure can be retried", async ({ page
   for (let number = 1; number <= PAGE_SIZE + 1; number++) {
     await createByApi(page, `Example ${number}`);
   }
+  let loads = 0;
+  page.on("response", (response) => (loads += response.url().endsWith("/example/list") ? 1 : 0));
   await openExamples(page);
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(PAGE_SIZE);
+  await expect.poll(() => loads, "first load and the one after connecting to updates").toBe(2);
   await expect(page.getByRole("heading", { name: "Example 1", exact: true })).toBeHidden();
 
   await page.route(LIST_RPC, (route) => route.fulfill({ status: 500, json: {} }));
@@ -105,4 +108,27 @@ test("load more adds the next page, and a failure can be retried", async ({ page
   await expect(page.getByRole("button", { name: "Load more" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("all-loaded.png"), fullPage: true });
+});
+
+test("another tab shows a change without a reload, and catches up after losing the connection", async ({
+  page,
+  context,
+}, testInfo) => {
+  await signUp(page);
+  const connected = page.waitForResponse("**/api/realtime?*");
+  await openExamples(page);
+  await connected;
+  const other = await context.newPage();
+  await openExamples(other);
+
+  await submitTitle(other, "Live");
+  await expect(page.getByRole("heading", { name: "Live" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("live.png"), fullPage: true });
+
+  await context.setOffline(true);
+  await createByApi(page, "Missed");
+  await expect(page.getByRole("heading", { name: "Live" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Missed" })).toBeHidden();
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: "Missed" })).toBeVisible();
 });

@@ -41,7 +41,7 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
   await expect(page).toHaveURL(`/students/${id}/payments`);
   await expect(page).toHaveTitle("Payments | Uroko");
-  await expect(page.getByText("No charges or payments yet")).toBeVisible();
+  await expect(page.getByText("No charges yet")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student-payments.png") });
 
   await page.goto("/admin");

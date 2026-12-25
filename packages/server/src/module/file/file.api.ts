@@ -8,6 +8,9 @@ import {
   DeleteAbandonedFilesUseCase,
 } from "#src/module/file/application/delete-abandoned-files.use-case";
 import { FileAccessChecker, type FileAccessSourceType } from "#src/module/file/application/file-access.checker";
+import { GetUsedSpaceUseCase } from "#src/module/file/application/get-used-space.use-case";
+import type { RecordingSpacePortType } from "#src/module/file/application/port/used-space.port";
+import { FileSpaceDrizzleRepository } from "#src/module/file/infrastructure/file-space.drizzle.repository";
 import { OpenFileUseCase } from "#src/module/file/application/open-file.use-case";
 import { ReplaceFilesUseCase } from "#src/module/file/application/replace-files.use-case";
 import { createFileTransaction, FileDrizzleRepository } from "#src/module/file/infrastructure/file.drizzle.repository";
@@ -27,7 +30,7 @@ type FileModuleDepsType = {
   logger: LoggerType;
   services: { storage: StoragePortType };
   outbox: { bindTo: (client: DbClientType) => OutboxPortType };
-  modules: () => FileAccessSourceType<TransactionType>;
+  modules: () => FileAccessSourceType<TransactionType> & { recording: { api: RecordingSpacePortType } };
 };
 
 export function createFileModule({ db, logger, services: { storage }, outbox, modules }: FileModuleDepsType) {
@@ -45,6 +48,7 @@ export function createFileModule({ db, logger, services: { storage }, outbox, mo
     router: createFileRouter({
       createUpload: new CreateUploadUseCase(files, storage),
       completeUpload: new CompleteUploadUseCase(files, storage),
+      getUsedSpace: new GetUsedSpaceUseCase(new FileSpaceDrizzleRepository(db), () => modules().recording.api),
     }),
     events: {},
     outbox: {

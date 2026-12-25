@@ -1,6 +1,6 @@
 "use client";
 
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { Card } from "@workspace/design-system/components/ui/card";
@@ -13,6 +13,7 @@ import { browser } from "react-dom";
 import { ExampleItem } from "@/module/example/components/example-item";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { orpc } from "@/shared/orpc/orpc.client";
+import { useUserChannel } from "@/shared/realtime/use-user-channel";
 
 const SKELETON_ROWS = 3;
 
@@ -27,6 +28,12 @@ export function ExampleList() {
       getNextPageParam: ({ nextCursor }) => nextCursor,
     }),
   );
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.example.list.key() });
+  useUserChannel({
+    onEvent: ({ type }) => type === "example.changed" && void refresh(),
+    onSync: () => void refresh(),
+  });
   const examples = list.data.pages.flatMap((page) => page.items);
 
   return (

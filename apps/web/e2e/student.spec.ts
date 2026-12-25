@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signUp } from "./helpers";
+import { changeLanguage, signUp } from "./helpers";
 
 async function createByApi(page: Page, data: Record<string, unknown>): Promise<string> {
   const response = await page.request.post("/api/v1/students", { data });
@@ -95,9 +95,9 @@ test("another tutor cannot open the card by its address", async ({ page, browser
 });
 
 test("a student is added on a phone in Russian", async ({ page }, testInfo) => {
-  await signUp(page);
+  const { name } = await signUp(page);
+  await changeLanguage(page, name, "ru");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
 
   await page.goto("/students");
   await page.getByRole("button", { name: "Добавить ученика", exact: true }).click();

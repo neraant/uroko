@@ -156,7 +156,7 @@ All money is an integer in minor units and a currency code. All moments are `tim
 | `/payments`                                                                | overview or own balance        |
 | `/settings/{profile,teaching,notifications,google,storage,account}`        | by role                        |
 | `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log`                | admin                          |
-| `/dev/mail`, `/dev/google`                                                 | only with dev adapters         |
+| `/dev/mail`, `/dev/google`, `/dev/upload`                                  | only with dev adapters         |
 
 `/` sends a signed-in user to `/dashboard` or `/admin` and everyone else to the landing page in their language. `/students/[id]` opens the lessons tab, `/settings` opens the profile.
 
@@ -217,6 +217,10 @@ The state lives in Postgres. Inngest only wakes the handler, so the rules are th
 ## Realtime
 
 Down: one SSE connection per tab, `/api/realtime`, channels `user:<id>`, `chat:<id>`, `board:<id>`, `lesson:<id>`. Up: ordinary API calls. The server saves first and publishes after. After reconnecting the client requests the current state, so a lost event does not lose data.
+
+- **Server** (`packages/server/src/shared/realtime`): the module's `channels` field decides who may listen. The check runs on connecting and again after `announceAccessChange(realtime, userId)`, which a module calls once a change of rights is committed. Events that arrive during the check wait for its result.
+- **Browser** (`apps/web/src/shared/realtime`): `useChannel(channel, { onEvent, onSync })`, and `useUserChannel` for the channel of the open workspace. `onSync` runs when the channel is connected, when events may have been missed and when access has changed, and loads the current state with an ordinary request.
+- The set of channels is part of the address, so a new channel means a new connection. The old one works until the new one is ready. An event may arrive twice.
 
 A tab hidden for more than a minute closes the connection, except during a call, and refreshes when it is visible again.
 
