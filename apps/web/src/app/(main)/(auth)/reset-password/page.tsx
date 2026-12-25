@@ -1,10 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { ResetPasswordForm } from "@/module/auth/components/reset-password-form";
 
 export default function Page() {
-  const t = useTranslations("auth.resetPassword");
-
-  return <ComingSoon title={t("title")} />;
+  return <ResetPasswordForm />;
 }

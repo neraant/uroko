@@ -1,10 +1,11 @@
 import { type ActorType, UserRole, type UserRoleType } from "@workspace/contract/auth/auth.schema";
 import { notFound, redirect } from "next/navigation";
 import { getActor } from "@/app/_server/actor";
-import { routes } from "@/shared/routes.const";
+import { getRequestPath } from "@/app/_server/request-path";
+import { getSignInPath } from "@/shared/routes.const";
 
 export async function requireActor(): Promise<ActorType> {
-  return (await getActor()) ?? redirect(routes.signIn);
+  return (await getActor()) ?? redirect(getSignInPath(await getRequestPath()));
 }
 
 export async function requireRole(role: UserRoleType): Promise<void> {
