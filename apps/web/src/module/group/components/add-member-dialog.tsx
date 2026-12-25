@@ -26,7 +26,7 @@ import { Suspense, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { type AddMemberFormType, addMemberFormSchema } from "@/module/group/schema/group-form.schema";
 import { useErrorMessage } from "@/shared/error/use-error-message";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
 

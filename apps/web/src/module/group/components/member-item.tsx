@@ -19,7 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { MemberPriceDialog } from "@/module/group/components/member-price-dialog";
 import { RemoveMemberDialog } from "@/module/group/components/remove-member-dialog";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 import { routes } from "@/shared/routes.const";
 
 type MemberItemProps = {

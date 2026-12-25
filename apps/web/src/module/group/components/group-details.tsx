@@ -13,7 +13,7 @@ import { browser } from "react-dom";
 import { AddMemberDialog } from "@/module/group/components/add-member-dialog";
 import { EditGroupDialog } from "@/module/group/components/edit-group-dialog";
 import { MemberItem } from "@/module/group/components/member-item";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 const SKELETON_ROWS = 3;
