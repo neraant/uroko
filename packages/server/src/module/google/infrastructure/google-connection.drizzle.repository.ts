@@ -37,6 +37,10 @@ export class GoogleConnectionDrizzleRepository implements GoogleConnectionReposi
     };
   }
 
+  readRefreshToken(userId: string, grantId: string): string | null {
+    return this.box.open(grantId, userId);
+  }
+
   async save({ userId, email, refreshToken, access, calendarId }: NewGoogleConnectionType): Promise<void> {
     const values = {
       email,

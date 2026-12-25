@@ -1,28 +1,16 @@
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import type { GoogleConnectionRepositoryType } from "#src/module/google/application/port/google.port";
-import type { LoggerType } from "#src/shared/log/app.logger";
-import type { GooglePortType } from "#src/shared/service/google/google.port";
-
-type DisconnectDepsType = {
-  connections: GoogleConnectionRepositoryType;
-  google: GooglePortType;
-  logger: LoggerType;
-};
+import { GoogleJobKind, type GoogleTransactionType } from "#src/module/google/application/port/google.port";
 
 export class DisconnectUseCase {
-  constructor(private readonly deps: DisconnectDepsType) {}
+  constructor(private readonly transaction: GoogleTransactionType) {}
 
-  async execute({ workspace }: ScopeType): Promise<void> {
-    const { connections, google, logger } = this.deps;
-    const connection = await connections.find(workspace.userId);
-    await connections.delete(workspace.userId);
-    if (!connection?.refreshToken) {
-      return;
-    }
-    try {
-      await google.revoke(connection.refreshToken);
-    } catch (err) {
-      logger.warn({ err }, "google access not revoked, the tokens are deleted");
-    }
+  async execute({ workspace: { userId } }: ScopeType): Promise<void> {
+    await this.transaction(async ({ connections, outbox }) => {
+      const connection = await connections.find(userId);
+      if (connection) {
+        await connections.delete(userId);
+        await outbox.add({ kind: GoogleJobKind.Revoke, data: { userId, grantId: connection.grantId } });
+      }
+    });
   }
 }

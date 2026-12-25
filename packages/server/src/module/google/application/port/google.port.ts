@@ -2,10 +2,11 @@ import type { GoogleConnectionType, NewGoogleConnectionType } from "#src/module/
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { GoogleAccessType } from "#src/shared/service/google/google.port";
 
-export const GoogleJobKind = { SyncAll: "google.syncAll" } as const;
+export const GoogleJobKind = { SyncAll: "google.syncAll", Revoke: "google.revoke" } as const;
 
 export type GoogleConnectionRepositoryType = {
   find: (userId: string) => Promise<GoogleConnectionType | null>;
+  readRefreshToken: (userId: string, grantId: string) => string | null;
   save: (connection: NewGoogleConnectionType) => Promise<void>;
   saveAccess: (connection: GoogleConnectionType, access: GoogleAccessType) => Promise<void>;
   markReconnectNeeded: (connection: GoogleConnectionType) => Promise<void>;
@@ -13,7 +14,11 @@ export type GoogleConnectionRepositoryType = {
   delete: (userId: string) => Promise<void>;
 };
 
+export type GoogleEventRowType = { id: string; calendarId: string; eventId: string };
+
 export type GoogleEventRepositoryType = {
+  listWithoutLesson: (tutorId: string, limit: number) => Promise<GoogleEventRowType[]>;
+  delete: (id: string) => Promise<void>;
   forgetOtherCalendars: (tutorId: string, calendarIds: string[]) => Promise<void>;
   markAllUnsynced: (tutorId: string) => Promise<void>;
 };

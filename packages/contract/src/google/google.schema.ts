@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export const GoogleConnectionStatus = { Active: "active", ReconnectNeeded: "reconnect_needed" } as const;
 export type GoogleConnectionStatusType = (typeof GoogleConnectionStatus)[keyof typeof GoogleConnectionStatus];
 
@@ -9,12 +11,21 @@ export const GoogleConnectResult = {
 } as const;
 export type GoogleConnectResultType = (typeof GoogleConnectResult)[keyof typeof GoogleConnectResult];
 
-export type GoogleConnectionDtoType = {
-  email: string;
-  status: GoogleConnectionStatusType;
-  calendarId: string | null;
-};
+export const googleConnectionDtoSchema = z.object({
+  email: z.string(),
+  status: z.enum(GoogleConnectionStatus),
+  calendarId: z.string().nullable(),
+});
+export type GoogleConnectionDtoType = z.infer<typeof googleConnectionDtoSchema>;
 
-export type GoogleCalendarDtoType = { id: string; name: string; isPrimary: boolean };
+const googleCalendarDtoSchema = z.object({ id: z.string(), name: z.string(), isPrimary: z.boolean() });
 
-export type ChooseGoogleCalendarInputType = { calendarId: string };
+/** `calendars` is null when Google did not give the list. */
+export const googleSettingsDtoSchema = z.object({
+  connection: googleConnectionDtoSchema.nullable(),
+  calendars: z.array(googleCalendarDtoSchema).nullable(),
+});
+export type GoogleSettingsDtoType = z.infer<typeof googleSettingsDtoSchema>;
+
+export const chooseGoogleCalendarInputSchema = z.object({ calendarId: z.string().min(1).max(1024) });
+export type ChooseGoogleCalendarInputType = z.infer<typeof chooseGoogleCalendarInputSchema>;

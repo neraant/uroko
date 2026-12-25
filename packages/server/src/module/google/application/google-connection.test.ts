@@ -12,11 +12,11 @@ import { DisconnectUseCase } from "#src/module/google/application/disconnect.use
 import { FinishConnectUseCase } from "#src/module/google/application/finish-connect.use-case";
 import { GetConnectionUseCase } from "#src/module/google/application/get-connection.use-case";
 import { GoogleAccess } from "#src/module/google/application/google-access";
-import { ListCalendarsUseCase } from "#src/module/google/application/list-calendars.use-case";
-import type { GoogleTransactionType } from "#src/module/google/application/port/google.port";
+import { GetSettingsUseCase } from "#src/module/google/application/get-settings.use-case";
 import { StartConnectUseCase } from "#src/module/google/application/start-connect.use-case";
+import { createGoogleModule } from "#src/module/google/google.api";
+import { createGoogleTransaction } from "#src/module/google/infrastructure/google.transaction";
 import { GoogleConnectionDrizzleRepository } from "#src/module/google/infrastructure/google-connection.drizzle.repository";
-import { GoogleEventDrizzleRepository } from "#src/module/google/infrastructure/google-event.drizzle.repository";
 import { createConnectState } from "#src/module/google/infrastructure/sealed-connect-state";
 import { createSecretBox } from "#src/module/google/infrastructure/secret-box";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
@@ -43,7 +43,6 @@ describe("google connection", () => {
   let dataDir: string;
   let google: ReturnType<typeof createDevGoogle>;
   let now: Date;
-  let syncedTutors: unknown[];
 
   beforeAll(async () => {
     database = await createTestDatabase();
@@ -62,7 +61,6 @@ describe("google connection", () => {
     await database.db.delete(googleConnectionTable);
     google = createDevGoogle({ dataDir, baseUrl: BASE_URL });
     now = new Date();
-    syncedTutors = [];
   });
 
   function createUseCases(secret = "secret-of-at-least-32-characters!") {
@@ -70,33 +68,33 @@ describe("google connection", () => {
     const box = createSecretBox(secret);
     const connectState = createConnectState(box, () => now);
     const outbox = createOutboxModule({ db: database.db, logger, job: { wake: () => Promise.resolve() } });
-    outbox.register([
-      { outbox: { "google.syncAll": { run: ({ data }) => Promise.resolve(void syncedTutors.push(data)) } } },
-    ]);
-    const connections = new GoogleConnectionDrizzleRepository(database.db, box);
-    const transaction: GoogleTransactionType = (work) =>
-      database.db.transaction((tx) =>
-        work({
-          connections: new GoogleConnectionDrizzleRepository(tx, box),
-          events: new GoogleEventDrizzleRepository(tx),
-          outbox: outbox.api.bindTo(tx),
-        }),
-      );
-    const listCalendars = new ListCalendarsUseCase({
-      connections,
-      google,
-      access: new GoogleAccess(connections, google),
+    const module = createGoogleModule({
+      db: database.db,
+      logger,
+      services: { google },
+      config: { secret, baseUrl: BASE_URL },
+      outbox: outbox.api,
     });
+    outbox.register([module]);
+    const connections = new GoogleConnectionDrizzleRepository(database.db, box);
+    const access = new GoogleAccess(connections, google);
+    const transaction = createGoogleTransaction(database.db, box, outbox.api);
     return {
+      deletion: module.deletion,
       start: new StartConnectUseCase({ google, connectState, redirectUri: REDIRECT_URI }),
       finish: new FinishConnectUseCase({ transaction, google, connectState, redirectUri: REDIRECT_URI, logger }),
       getConnection: new GetConnectionUseCase(connections),
-      listCalendars,
-      chooseCalendar: new ChooseCalendarUseCase({ connections, listCalendars, transaction }),
-      disconnect: new DisconnectUseCase({ connections, google, logger }),
-      runJobs: outbox.jobs.outbox,
+      getSettings: new GetSettingsUseCase({ connections, access, google, logger }),
+      chooseCalendar: new ChooseCalendarUseCase({ connections, access, google, transaction }),
+      disconnect: new DisconnectUseCase(transaction),
+      runJobs: async () => {
+        await outbox.jobs.longOutbox();
+        await outbox.jobs.outbox();
+      },
     };
   }
+
+  const hasAccess = async () => (await google.dev.listAccounts()).find(({ email }) => email === EMAIL)?.hasAccess;
 
   function answerConsent(url: string, isCalendarGranted = true) {
     const state = new URL(url).searchParams.get("state") ?? "";
@@ -111,13 +109,10 @@ describe("google connection", () => {
     return useCases;
   }
 
-  it("connects the main calendar, starts the sync and stores no readable token", async () => {
-    const { getConnection, runJobs } = await connect();
+  it("connects the main calendar and stores no readable token", async () => {
+    const { getConnection } = await connect();
 
     expect(await getConnection.execute(adaScope)).toEqual({ email: EMAIL, status: "active", calendarId: "primary" });
-    await runJobs();
-    expect(syncedTutors).toEqual([{ tutorId: ada.userId }]);
-
     const [row] = await database.db.select().from(googleConnectionTable);
     expect(row?.encryptedRefreshToken).not.toContain(EMAIL);
     expect(row?.encryptedAccessToken).not.toContain(EMAIL);
@@ -171,14 +166,18 @@ describe("google connection", () => {
     const useCases = await connect();
     await google.revoke(EMAIL);
 
-    await expect(useCases.listCalendars.execute(adaScope)).rejects.toMatchObject({
+    expect(await useCases.getSettings.execute(adaScope)).toMatchObject({
+      connection: { status: "reconnect_needed" },
+      calendars: null,
+    });
+    await expect(useCases.chooseCalendar.execute(adaScope, { calendarId: "lessons" })).rejects.toMatchObject({
       code: GoogleErrorCode.ReconnectNeeded,
     });
     expect(await useCases.getConnection.execute(adaScope)).toMatchObject({ status: "reconnect_needed" });
 
     await connect(useCases);
     expect(await useCases.getConnection.execute(adaScope)).toMatchObject({ status: "active" });
-    expect(await useCases.listCalendars.execute(adaScope)).toHaveLength(2);
+    expect((await useCases.getSettings.execute(adaScope)).calendars).toHaveLength(2);
   });
 
   it("asks to reconnect when the tokens can no longer be decrypted", async () => {
@@ -189,13 +188,34 @@ describe("google connection", () => {
   });
 
   it("deletes the tokens and gives the access back on disconnecting", async () => {
-    const { disconnect, getConnection } = await connect();
+    const { disconnect, getConnection, runJobs } = await connect();
 
     await disconnect.execute({ actor: bob, workspace: bob });
     expect(await getConnection.execute(adaScope)).not.toBeNull();
 
     await disconnect.execute(adaScope);
+    await runJobs();
     expect(await getConnection.execute(adaScope)).toBeNull();
-    expect((await google.dev.listAccounts()).find(({ email }) => email === EMAIL)?.hasAccess).toBe(false);
+    expect(await hasAccess()).toBe(false);
+  });
+
+  it("does not take the access away when the tutor has connected again in the meantime", async () => {
+    const useCases = await connect();
+    await useCases.disconnect.execute(adaScope);
+    await connect(useCases);
+    await useCases.runJobs();
+
+    expect(await hasAccess()).toBe(true);
+  });
+
+  it("gives the access back when the account is deleted", async () => {
+    const { deletion, runJobs } = await connect();
+    await database.db.transaction(async (tx) => {
+      await Promise.all(deletion.map(({ addCleanupJobs }) => addCleanupJobs(ada.userId, tx)));
+      await tx.delete(googleConnectionTable);
+    });
+    await runJobs();
+
+    expect(await hasAccess()).toBe(false);
   });
 });
