@@ -96,7 +96,7 @@ describe("scope of a request", () => {
       openScope: createOpenScope({
         getActor: () => Promise.resolve(actor),
         findWorkspace: (userId) => app.auth.findWorkspace(userId),
-        logAdminCall: createAdminModule(database.db).api.logCall,
+        logAdminCall: createAdminModule({ db: database.db }).api.logCall,
       }),
       apiDocs: false,
       trustedOrigins: [BASE_URL],
