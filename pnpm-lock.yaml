@@ -109,6 +109,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fullcalendar/react':
+        specifier: 7.2.0
+        version: 7.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(temporal-polyfill@1.0.9)
       '@hookform/resolvers':
         specifier: 7.0.26
         version: 7.0.26(@standard-schema/spec@1.1.0)(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
@@ -151,6 +154,9 @@ importers:
       react-hook-form:
         specifier: 'catalog:'
         version: 7.94.0(@types/react@19.3.4)(react@19.3.1)
+      temporal-polyfill:
+        specifier: 1.0.9
+        version: 1.0.9
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1265,6 +1271,25 @@ packages:
 
   '@formatjs/intl-localematcher@0.10.4':
     resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
+
+  '@full-ui/headless-calendar@7.2.0':
+    resolution: {integrity: sha512-BL74QrAYpxuTceH2/EilmpPcLbdjsyQuDqE8ZgiZw3y8xd/odAfp6ElJn5PrRPX8/GjuekKyl1B62J5vDN9kEg==}
+    peerDependencies:
+      temporal-polyfill: ^1.0.7
+
+  '@fullcalendar/core@7.2.0':
+    resolution: {integrity: sha512-vJthiKOACvFEPNCGXt67wcsbp6IhXXJf6D2GshBLX5kkWN+fwrh+x6bbt6dvv8mlqE+fh7TfiGXZB2b7KTtFVw==}
+    peerDependencies:
+      '@full-ui/headless-calendar': 7.2.0
+      temporal-polyfill: ^1.0.7
+
+  '@fullcalendar/react@7.2.0':
+    resolution: {integrity: sha512-u8z6XV4ZP75AUgidU+O107iY/1pg/WrTTihxEA49Iby0fxfNeYQZAJae5fXlyUBt+VlH5afzbh97XrACs1bVtA==}
+    hasBin: true
+    peerDependencies:
+      react: ^17 || ^18 || ^19
+      react-dom: ^17 || ^18 || ^19
+      temporal-polyfill: ^1.0.7
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -5501,8 +5526,17 @@ packages:
   temporal-polyfill@0.2.5:
     resolution: {integrity: sha512-ye47xp8Cb0nDguAhrrDS1JT1SzwEV9e26sSsrWzVu+yPZ7LzceEcH0i2gci9jWfOfSCCgM3Qv5nOYShVUUFUXA==}
 
+  temporal-polyfill@1.0.9:
+    resolution: {integrity: sha512-DPZZyb4Q8fwVUtWCN0Ugj4ZEHC0BfNHJxqRkNKpCSC9A0m7KowVRBz6mq8SjVvafMG+f7y8uioOICCNmj+j84Q==}
+
   temporal-spec@0.2.4:
     resolution: {integrity: sha512-lDMFv4nKQrSjlkHKAlHVqKrBG4DyFfa9F74cmBZ3Iy3ed8yvWnlWSIdi4IKfSqwmazAohBNwiN64qGx4y5Q3IQ==}
+
+  temporal-spec@1.0.1:
+    resolution: {integrity: sha512-wxVoanmDeavXie1vu2JaQ3WIc3JZnWAOYFBsJyATaVsXsycKYUflGsyBmrRSnoCpZJpwPyr38VpgSUlQ8CbFxg==}
+
+  temporal-utils@1.0.5:
+    resolution: {integrity: sha512-8gRTzLbYDO3e4riWZ+wbKQ70Q8A5j8EI7fpSPgni151f/dDg26mPwfin1d/xk0TssDGuPE3hNfUwWsZf9DZi3A==}
 
   thread-stream@4.2.1:
     resolution: {integrity: sha512-Stg6edJXC/6/xqGwSXwFokrUhChJ18amEjpKH89WrQQ0oVFDF+pUUcTpiwWhFUrE89Vf16FBOlwhaw+lescxMQ==}
@@ -6688,6 +6722,23 @@ snapshots:
   '@formatjs/intl-localematcher@0.10.4':
     dependencies:
       '@formatjs/fast-memoize': 3.1.8
+
+  '@full-ui/headless-calendar@7.2.0(temporal-polyfill@1.0.9)':
+    dependencies:
+      temporal-polyfill: 1.0.9
+
+  '@fullcalendar/core@7.2.0(@full-ui/headless-calendar@7.2.0(temporal-polyfill@1.0.9))(temporal-polyfill@1.0.9)':
+    dependencies:
+      '@full-ui/headless-calendar': 7.2.0(temporal-polyfill@1.0.9)
+      temporal-polyfill: 1.0.9
+
+  '@fullcalendar/react@7.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(temporal-polyfill@1.0.9)':
+    dependencies:
+      '@full-ui/headless-calendar': 7.2.0(temporal-polyfill@1.0.9)
+      '@fullcalendar/core': 7.2.0(@full-ui/headless-calendar@7.2.0(temporal-polyfill@1.0.9))(temporal-polyfill@1.0.9)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      temporal-polyfill: 1.0.9
 
   '@grpc/grpc-js@1.14.7':
     dependencies:
@@ -9300,14 +9351,14 @@ snapshots:
       - '@typescript-eslint/utils'
       - supports-color
 
-  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0)):
+  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@4.4.6)(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       debug: 3.2.7
     optionalDependencies:
       '@typescript-eslint/parser': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
+      eslint-import-resolver-typescript: 4.4.6(@typescript-eslint/utils@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -9354,7 +9405,7 @@ snapshots:
       doctrine: 2.1.0
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
+      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@4.4.6)(eslint@10.17.0(jiti@2.7.0))
       hasown: 2.0.4
       is-core-module: 2.19.0
       is-glob: 4.0.3
@@ -10913,7 +10964,16 @@ snapshots:
     dependencies:
       temporal-spec: 0.2.4
 
+  temporal-polyfill@1.0.9:
+    dependencies:
+      temporal-spec: 1.0.1
+      temporal-utils: 1.0.5
+
   temporal-spec@0.2.4: {}
+
+  temporal-spec@1.0.1: {}
+
+  temporal-utils@1.0.5: {}
 
   thread-stream@4.2.1:
     dependencies:
