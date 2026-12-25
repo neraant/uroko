@@ -1,0 +1,22 @@
+"use client";
+
+import { Banner } from "@workspace/design-system/components/ui/banner";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+
+export function SignInNotice() {
+  const t = useTranslations("auth.signIn");
+  const params = useSearchParams();
+
+  if (params.has("error")) {
+    return (
+      <Banner variant="warning" title={t("linkExpired.title")}>
+        {t("linkExpired.description")}
+      </Banner>
+    );
+  }
+  if (params.has("confirmed")) {
+    return <Banner variant="success" title={t("confirmed")} />;
+  }
+  return params.has("reset") ? <Banner variant="success" title={t("passwordChanged")} /> : null;
+}

@@ -2,7 +2,7 @@ import { Locale, type LocaleType } from "@workspace/contract/shared/locale.schem
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { toLocale } from "@/shared/i18n/locale";
+import { toLocale } from "@workspace/contract/shared/locale.detect";
 import { getLandingUrl, type LandingPathType, routes } from "@/shared/routes.const";
 
 export type LandingPageProps = { params: Promise<{ locale: string }> };
