@@ -14,6 +14,11 @@ export class StudentRelationDrizzleRepository implements StudentRelationReposito
     return card ?? null;
   }
 
+  async findForUpdate(id: string): Promise<StudentCardType | null> {
+    const [row] = await this.select(eq(studentTable.id, id)).for("update");
+    return row ? toCard(row) : null;
+  }
+
   async listOfTutor(tutorId: string, ids: string[]): Promise<StudentCardType[]> {
     return this.list(and(eq(studentTable.tutorId, tutorId), inArray(studentTable.id, ids)));
   }
@@ -33,12 +38,21 @@ export class StudentRelationDrizzleRepository implements StudentRelationReposito
   }
 
   private async list(filter: SQL | undefined): Promise<StudentCardType[]> {
+    return (await this.select(filter)).map(toCard);
+  }
+
+  private select(filter: SQL | undefined) {
     const { id, tutorId, userId, name, lessonPrice, currency, archivedAt, disconnectedAt } = studentTable;
-    const rows = await this.db
+    return this.db
       .select({ id, tutorId, userId, name, lessonPrice, currency, archivedAt, disconnectedAt })
       .from(studentTable)
       .where(filter)
-      .orderBy(asc(name), asc(id));
-    return rows.map((row) => ({ ...row, currency: currencySchema.parse(row.currency) }));
+      .orderBy(asc(name), asc(id))
+      .$dynamic();
   }
 }
+
+const toCard = (row: Omit<StudentCardType, "currency"> & { currency: string }): StudentCardType => ({
+  ...row,
+  currency: currencySchema.parse(row.currency),
+});

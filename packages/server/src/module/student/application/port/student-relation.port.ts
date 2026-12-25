@@ -3,6 +3,7 @@ import type { StudentCardType } from "#src/module/student/domain/student-relatio
 
 export type StudentRelationRepositoryType = {
   find(id: string): Promise<StudentCardType | null>;
+  findForUpdate(id: string): Promise<StudentCardType | null>;
   listOfTutor(tutorId: string, ids: string[]): Promise<StudentCardType[]>;
   listOfUser(userId: string): Promise<StudentCardType[]>;
   listOptions(tutorId: string): Promise<StudentOptionDtoType[]>;

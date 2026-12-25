@@ -1,3 +1,5 @@
+import { StudentErrorCode, type StudentErrorCodeType } from "@workspace/contract/student/student.error-code";
+
 export const studentEn = {
   list: {
     title: "Students",
@@ -5,10 +7,70 @@ export const studentEn = {
       title: "No students yet",
       description:
         "Your fish would love some company. Every student will get a card with lessons, homework and payments.",
+      action: "Add the first student",
     },
+    emptyArchive: "The archive is empty",
+    notFound: {
+      title: "No matching students",
+      description: "Try another name or clear the filters.",
+      reset: "Clear filters",
+    },
+    noSubject: "No subject",
+    nextLesson: "Next lesson",
+    debt: "Debt",
+    loadMore: "Load more",
+    retry: "Try again",
+  },
+  filters: {
+    search: "Search by name",
+    subject: "Subject",
+    anySubject: "All subjects",
+    group: "Group",
+    anyGroup: "All groups",
+    status: "Status",
+    active: "Active",
+    archived: "Archived",
+    balance: "Balance",
+    anyBalance: "Any balance",
+    debt: "In debt",
+  },
+  create: {
+    open: "Add student",
+    title: "New student",
+    description: "A name is enough, the rest can be added later.",
+    submit: "Add student",
+  },
+  edit: {
+    open: "Edit",
+    title: "Edit student",
+    submit: "Save",
+  },
+  form: {
+    name: "Name",
+    subject: "Subject",
+    level: "Level",
+    goal: "Learning goal",
+    lessonPrice: "Lesson price",
+    currency: "Currency",
+    contacts: "Student’s contacts",
+    email: "Email",
+    phone: "Phone",
+    payer: "Parent or payer",
+    payerDescription: "Fill this in if someone else pays for the lessons.",
+    payerName: "Payer’s name",
+    payerEmail: "Payer’s email",
+    payerPhone: "Payer’s phone",
+    cancel: "Cancel",
   },
   card: {
     title: "Student",
+    about: "About the student",
+    email: "Email",
+    phone: "Phone",
+    lessonPrice: "Lesson price",
+    goal: "Learning goal",
+    payer: "Parent or payer",
+    payerName: "Name",
     tabs: {
       lessons: "Lessons",
       homework: "Homework",
@@ -19,9 +81,18 @@ export const studentEn = {
     empty: {
       lessons: "No lessons with this student yet",
       homework: "No homework for this student yet",
-      payments: "No charges or payments yet",
       files: "No files for this student yet",
-      notes: "No notes about this student yet",
     },
   },
+  notes: {
+    private: "The student does not see these notes",
+    label: "Notes about the student",
+    placeholder: "What to repeat, what they enjoy, what to plan next",
+    submit: "Save",
+    saved: "Notes saved",
+  },
+  errors: {
+    [StudentErrorCode.NotFound]: "We couldn’t find this student",
+    [StudentErrorCode.CurrencyLocked]: "The currency can’t be changed: this student already has charges or payments",
+  } satisfies Record<StudentErrorCodeType, string>,
 } as const;

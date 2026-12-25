@@ -5,6 +5,9 @@ export function useIssueText(): z.core.$ZodErrorMap {
   const t = useTranslations("common.validation");
 
   return (issue) => {
+    if (issue.input === null || issue.input === undefined) {
+      return t("required");
+    }
     if (issue.code === "too_small" && issue.origin === "string") {
       return issue.minimum === 1 ? t("required") : t("tooShort", { minimum: Number(issue.minimum) });
     }
@@ -16,6 +19,9 @@ export function useIssueText(): z.core.$ZodErrorMap {
     }
     if (issue.code === "invalid_format" && issue.format === "url") {
       return t("url");
+    }
+    if (issue.code === "invalid_type" && (issue.input === null || issue.input === undefined)) {
+      return t("required");
     }
     return t("invalid");
   };

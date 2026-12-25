@@ -1,3 +1,7 @@
+import { BillingErrorCode, type BillingErrorCodeType } from "@workspace/contract/billing/billing.error-code";
+import { ChargeKind } from "@workspace/contract/billing/charge.schema";
+import { PaymentErrorCode, type PaymentErrorCodeType } from "@workspace/contract/billing/payment.error-code";
+
 export const billingEn = {
   page: {
     title: "Payments",
@@ -6,4 +10,115 @@ export const billingEn = {
       description: "Charges, payments and the balance will be shown here.",
     },
   },
+  balance: {
+    debt: "Debt",
+    prepayment: "Prepayment",
+    settled: "Balance",
+    withTutor: "Tutor: {name}",
+  },
+  account: {
+    charges: "Charges",
+    noCharges: "No charges yet",
+    payments: "Payments",
+    noPayments: "No payments yet",
+    kinds: {
+      lesson: "Lesson",
+      manual: "Extra charge",
+      package: "Lesson package",
+    },
+    states: {
+      paid: "Paid",
+      partly_paid: "Partly paid",
+      unpaid: "Not paid",
+    },
+    discount: "Discount {amount}",
+    covered: "{covered} of {due} paid",
+  },
+  lesson: {
+    title: "Payment",
+    empty: "Nothing has been charged for this lesson yet.",
+  },
+  payment: {
+    record: "Record a payment",
+    edit: "Edit payment",
+    actions: "Actions for the payment of {amount}, {date}",
+    save: "Save",
+    cancel: "Cancel",
+    delete: "Delete",
+    fields: {
+      amount: "Amount",
+      paidOn: "Date",
+      method: "Payment method",
+      comment: "Comment",
+      commentHint: "The student sees it too.",
+    },
+    methods: {
+      cash: "Cash",
+      card: "Card",
+      transfer: "Bank transfer",
+      other: "Other",
+    },
+    deletion: {
+      title: "Delete this payment?",
+      description: "{amount} from {date} will no longer count in the balance. The change history will keep it.",
+    },
+  },
+  history: {
+    open: "Change history",
+    description: "Corrected and deleted payments, newest first.",
+    empty: "No payment has been corrected or deleted yet",
+    corrected: "Corrected",
+    deleted: "Deleted",
+    before: "Before",
+    after: "After",
+    byAdmin: "by the administrator",
+  },
+  charge: {
+    list: {
+      title: "Charges",
+      empty: {
+        title: "No charges yet",
+        description: "Completed lessons are charged by themselves. Add a charge for anything else, like a textbook.",
+      },
+    },
+    kind: {
+      [ChargeKind.Lesson]: "Lesson",
+      [ChargeKind.Manual]: "Charge",
+      [ChargeKind.Package]: "Lesson package",
+    },
+    withDiscount: "{amount} minus {discount} discount",
+    fields: {
+      description: "What for",
+      amount: "Amount",
+      discount: "Discount",
+      discountHint: "An amount of money, not a percentage",
+    },
+    create: {
+      open: "Add charge",
+      title: "New charge",
+    },
+    edit: {
+      open: "Edit",
+      title: "Edit charge",
+    },
+    discount: {
+      open: "Discount",
+      title: "Lesson discount",
+    },
+    delete: {
+      open: "Delete",
+      title: "Delete this charge?",
+      description: "“{name}” will disappear from the charges, and the balance will change.",
+      submit: "Delete",
+    },
+    save: "Save",
+    cancel: "Cancel",
+  },
+  errors: {
+    [BillingErrorCode.ChargeNotFound]: "This charge no longer exists. Reload the page.",
+    [BillingErrorCode.StudentNotFound]: "We couldn’t find this student",
+    [BillingErrorCode.DiscountTooLarge]: "The discount can’t be larger than the amount",
+    [PaymentErrorCode.NotFound]: "This payment no longer exists. Reload the page.",
+    [PaymentErrorCode.LessonNotFound]: "We couldn’t find this lesson.",
+  } satisfies Record<BillingErrorCodeType | PaymentErrorCodeType, string>,
 } as const;
