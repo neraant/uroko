@@ -25,9 +25,11 @@ describe("password accounts", () => {
     auth = createAuthModule({
       db: database.db,
       logger: createLogger("info", { write: (line) => void (logs += line) }),
-      email: {
-        send: (message) =>
-          isEmailDown ? Promise.reject(new Error("down")) : Promise.resolve(void emails.push(message)),
+      services: {
+        email: {
+          send: (message) =>
+            isEmailDown ? Promise.reject(new Error("down")) : Promise.resolve(void emails.push(message)),
+        },
       },
       config: {
         secret: "test-secret-test-secret-test-secret",

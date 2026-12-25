@@ -36,7 +36,7 @@ import { createResetPasswordEmail } from "#src/shared/service/email/template/res
 export type BetterAuthAdapterDepsType = {
   db: DatabaseType;
   logger: LoggerType;
-  email: EmailPortType;
+  services: { email: EmailPortType };
   config: { secret: string; baseUrl: string; trustedOrigins: string[]; rateLimit: boolean };
 };
 
@@ -170,7 +170,7 @@ export class BetterAuthAdapter {
   constructor(deps: BetterAuthAdapterDepsType) {
     this.db = deps.db;
     this.logger = deps.logger;
-    this.email = deps.email;
+    this.email = deps.services.email;
     this.limiter = new AttemptLimiter(deps.db, deps.config.secret);
     this.isRateLimited = deps.config.rateLimit;
     this.auth = createBetterAuth(deps, new SignInGuard(this.limiter), {
