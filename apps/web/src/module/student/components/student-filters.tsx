@@ -1,5 +1,6 @@
 "use client";
 
+import type { GroupOptionDtoType } from "@workspace/contract/group/group-option.schema";
 import { SEARCH_MAX_LENGTH, StudentStatus, type StudentStatusType } from "@workspace/contract/student/student.schema";
 import { Input } from "@workspace/design-system/components/ui/input";
 import {
@@ -16,22 +17,25 @@ const ANY = "any";
 export type StudentFiltersType = {
   search: string;
   subject: string | undefined;
+  groupId: string | undefined;
   status: StudentStatusType;
 };
 
 type StudentFiltersProps = {
   value: StudentFiltersType;
   subjects: string[];
+  groups: GroupOptionDtoType[];
   onChange: (value: StudentFiltersType) => void;
 };
 
-export function StudentFilters({ value, subjects, onChange }: StudentFiltersProps) {
+export function StudentFilters({ value, subjects, groups, onChange }: StudentFiltersProps) {
   const t = useTranslations("student.filters");
 
   return (
-    <div role="search" className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+    <div role="search" className="grid gap-3 sm:grid-cols-3">
       <Input
         type="search"
+        className="sm:col-span-3"
         aria-label={t("search")}
         placeholder={t("search")}
         maxLength={SEARCH_MAX_LENGTH}
@@ -46,6 +50,15 @@ export function StudentFilters({ value, subjects, onChange }: StudentFiltersProp
           ...subjects.map((subject) => ({ value: subject, label: subject })),
         ]}
         onChange={(subject) => onChange({ ...value, subject })}
+      />
+      <FilterSelect
+        label={t("group")}
+        value={value.groupId}
+        options={[
+          { value: undefined, label: t("anyGroup") },
+          ...groups.map(({ id, name }) => ({ value: id, label: name })),
+        ]}
+        onChange={(groupId) => onChange({ ...value, groupId })}
       />
       <FilterSelect
         label={t("status")}

@@ -9,6 +9,7 @@ import {
 } from "@workspace/contract/student/student.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
+import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { tutorSettingsTable } from "@workspace/database/schema/profile.schema";
 import { createTestDatabase } from "@workspace/database/testing";
@@ -54,7 +55,11 @@ beforeAll(async () => {
   createStudent = new CreateStudentUseCase(students, () => modules.profile.api);
   getStudent = new GetStudentUseCase(students);
   updateStudent = new UpdateStudentUseCase(createStudentTransaction(db));
-  listStudents = new ListStudentsUseCase(students, () => modules.lesson.api);
+  listStudents = new ListStudentsUseCase(
+    students,
+    () => modules.lesson.api,
+    () => modules.group.api,
+  );
 });
 
 beforeEach(async () => {
@@ -168,6 +173,29 @@ describe("the list", () => {
     expect(await listNames({ search: "петр" })).toEqual(["Анна Петрова"]);
     expect(await listNames({ search: "0% leo_" })).toEqual(["100% Leo_B"]);
     expect(await listNames({ search: "%" })).toEqual(["100% Leo_B"]);
+  });
+
+  it("filters by a group of the same tutor only", async () => {
+    const [mia, , eva] = [
+      await add({ name: "Mia" }),
+      await add({ name: "Leo" }),
+      await add({ name: "Eva" }, otherTutor),
+    ];
+    const [ownGroupId, otherGroupId, emptyGroupId] = [randomUUID(), randomUUID(), randomUUID()];
+    const group = { name: "A2", lessonPrice: 15_00, currency: "EUR" };
+    await database.db.insert(groupTable).values([
+      { ...group, id: ownGroupId, tutorId: tutor.userId },
+      { ...group, id: emptyGroupId, tutorId: tutor.userId },
+      { ...group, id: otherGroupId, tutorId: otherTutor.userId },
+    ]);
+    await database.db.insert(groupMemberTable).values([
+      { groupId: ownGroupId, studentId: mia.id },
+      { groupId: otherGroupId, studentId: eva.id },
+    ]);
+
+    expect(await listNames({ groupId: ownGroupId })).toEqual(["Mia"]);
+    expect(await listNames({ groupId: emptyGroupId })).toEqual([]);
+    expect(await listNames({ groupId: otherGroupId })).toEqual([]);
   });
 
   it("filters by subject and status", async () => {
