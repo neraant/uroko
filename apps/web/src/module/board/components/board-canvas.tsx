@@ -1,10 +1,10 @@
 "use client";
 
 import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI, UIOptions } from "@excalidraw/excalidraw/types";
+import type { ExcalidrawImperativeAPI, ExcalidrawProps, UIOptions } from "@excalidraw/excalidraw/types";
 import { useLocale } from "next-intl";
 import { useTheme } from "next-themes";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type * as Y from "yjs";
 import { BoardBinding } from "@/module/board/utils/board-binding";
 import { createExcalidrawScene } from "@/module/board/utils/excalidraw-scene";
@@ -25,6 +25,17 @@ const UI_OPTIONS: Partial<UIOptions> = {
 };
 
 Object.assign(window, { EXCALIDRAW_ASSET_PATH: "/excalidraw/" });
+
+// Excalidraw opens a link in the same tab if our address occurs anywhere in it.
+const openInNewTab: ExcalidrawProps["onLinkOpen"] = ({ link }, event) => {
+  event.preventDefault();
+  if (link && URL.canParse(link, window.location.origin)) {
+    const { protocol, href } = new URL(link, window.location.origin);
+    if (protocol === "https:" || protocol === "http:") {
+      window.open(href, "_blank", "noopener,noreferrer");
+    }
+  }
+};
 
 type BoardCanvasProps = {
   doc: Y.Doc;
@@ -49,12 +60,18 @@ export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
     };
   }, [doc]);
 
+  useEffect(() => {
+    if (bindingRef.current) {
+      bindingRef.current.isReadOnly = isReadOnly;
+    }
+  }, [isReadOnly]);
+
   // Excalidraw reports the first change when its own loading is over. Anything shown earlier would be erased.
   function handleChange() {
     if (bindingRef.current) {
       bindingRef.current.schedule();
     } else if (apiRef.current) {
-      bindingRef.current = new BoardBinding(doc, createExcalidrawScene(apiRef.current));
+      bindingRef.current = new BoardBinding(doc, createExcalidrawScene(apiRef.current), isReadOnly);
       apiRef.current.scrollToContent(undefined, { fitToViewport: false });
     }
   }
@@ -65,6 +82,7 @@ export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
         apiRef.current = api;
       }}
       onChange={handleChange}
+      onLinkOpen={openInNewTab}
       viewModeEnabled={isReadOnly}
       langCode={LANGUAGE_CODES[locale]}
       theme={resolvedTheme === "dark" ? "dark" : "light"}

@@ -5,6 +5,8 @@ import { BoardBinding } from "@/module/board/utils/board-binding";
 
 type ChangeType = Record<string, unknown>;
 
+const ELEMENT = { x: 0, y: 0, width: 10, height: 10, isDeleted: false };
+
 let nonce = 0;
 
 function createParticipant() {
@@ -29,7 +31,7 @@ function createParticipant() {
     find,
     ids: () => elements.map(({ id }) => id),
     change(id: string, change: ChangeType) {
-      const current = find(id) ?? { id, x: 0, y: 0, width: 10, height: 10, isDeleted: false, index: "a1", version: 0 };
+      const current = find(id) ?? { ...ELEMENT, id, index: "a1", version: 0 };
       const next = { ...current, ...change, version: current.version + 1, versionNonce: ++nonce } as ExcalidrawElement;
       elements = [...elements.filter((element) => element.id !== id), next];
       binding.schedule();
@@ -127,15 +129,43 @@ describe("BoardBinding", () => {
     expect(mia.find("shape")).toMatchObject({ x: 100 });
   });
 
+  it("does not send changes from a viewer", () => {
+    mia.binding.isReadOnly = true;
+    mia.change("shape", { x: 100 });
+    exchange(ada, mia);
+
+    expect(ada.find("shape")).toMatchObject({ x: 0 });
+  });
+
   it.each([
     ["an iframe with its own page", { type: "iframe", customData: { generationData: { status: "done", html: "" } } }],
     ["a line without points", { type: "line" }],
     ["a position that is not a number", { type: "rectangle", x: "left" }],
+    ["a size that would block the tab", { type: "rectangle", width: 1e300 }],
   ])("ignores %s from another person", (_, broken) => {
-    const element = { id: "broken", x: 0, y: 0, width: 10, height: 10, isDeleted: false, ...broken };
-    ada.doc.getMap("elements").set("broken", new Y.Map(Object.entries(element)));
+    ada.doc.getMap("elements").set("broken", new Y.Map(Object.entries({ ...ELEMENT, id: "broken", ...broken })));
+    ada.doc.getMap("elements").set("not an element", "text");
     exchange(ada, mia);
 
     expect(mia.ids()).toEqual(["shape"]);
+  });
+
+  it.each([
+    ["link", 1],
+    ["index", "zzz"],
+    ["index", "!"],
+    ["groupIds", 5],
+    ["boundElements", {}],
+    ["strokeWidth", 1e-9],
+    ["backgroundColor", "url(//example.com)"],
+    ["font", 1],
+    ["customData", {}],
+  ])("shows an element without its wrong or unknown property %s: %j", (property, value) => {
+    const element = { ...ELEMENT, id: "odd", type: "rectangle", [property]: value };
+    ada.doc.getMap("elements").set("odd", new Y.Map(Object.entries(element)));
+    exchange(ada, mia);
+
+    expect(mia.find("odd")).toMatchObject({ width: 10 });
+    expect(mia.find("odd")).not.toHaveProperty(property);
   });
 });

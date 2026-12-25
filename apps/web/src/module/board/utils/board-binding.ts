@@ -1,6 +1,6 @@
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import * as Y from "yjs";
-import { isBoardElement } from "@/module/board/utils/board-element.schema";
+import { parseBoardElement } from "@/module/board/utils/board-element.schema";
 
 export type BoardSceneType = {
   getElements: () => readonly ExcalidrawElement[];
@@ -15,7 +15,6 @@ export type BoardSceneType = {
 type StoredElementType = Y.Map<unknown>;
 
 const FLUSH_INTERVAL_MS = 250;
-const LOCAL_PROPERTIES: ReadonlySet<string> = new Set(["version", "versionNonce", "updated"]);
 
 function getStoredElements(doc: Y.Doc): Y.Map<StoredElementType> {
   return doc.getMap("elements");
@@ -34,6 +33,8 @@ export class BoardBinding {
   constructor(
     private readonly doc: Y.Doc,
     private readonly scene: BoardSceneType,
+    /** A viewer's scene changes too, for example when Excalidraw repairs the order. That is not sent. */
+    public isReadOnly = false,
   ) {
     this.stored = getStoredElements(doc);
     this.stored.observeDeep(this.onStoredChange);
@@ -76,16 +77,18 @@ export class BoardBinding {
   private push(): void {
     const changed = this.scene
       .getElements()
-      .filter((element) => element.versionNonce !== this.synced.get(element.id)?.versionNonce)
-      .filter(isBoardElement);
-    if (changed.length === 0) {
+      .filter((element) => element.versionNonce !== this.synced.get(element.id)?.versionNonce);
+    if (this.isReadOnly || changed.length === 0) {
       return;
     }
 
     this.doc.transact(() => {
       for (const element of changed) {
-        this.store(element);
-        this.synced.set(element.id, { ...element });
+        const sent = parseBoardElement(element);
+        if (sent) {
+          this.store(sent);
+          this.synced.set(element.id, { ...element });
+        }
       }
     }, this);
   }
@@ -99,7 +102,7 @@ export class BoardBinding {
     }
 
     for (const [key, value] of Object.entries(element)) {
-      if (!LOCAL_PROPERTIES.has(key) && !isSame(value, synced.get(key))) {
+      if (!isSame(value, synced.get(key))) {
         target.set(key, value);
       }
     }
@@ -130,8 +133,9 @@ export class BoardBinding {
   }
 
   private read(id: string, current: ExcalidrawElement | undefined): ExcalidrawElement | undefined {
-    const element: unknown = this.stored.get(id)?.toJSON();
-    if (!isBoardElement(element) || element.id !== id || (element.isDeleted && !current)) {
+    const stored: unknown = this.stored.get(id);
+    const element = stored instanceof Y.Map ? parseBoardElement(stored.toJSON()) : undefined;
+    if (!element || element.id !== id || (element.isDeleted && !current)) {
       return undefined;
     }
 
