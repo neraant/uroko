@@ -45,6 +45,7 @@ type DeferType = (task: Promise<void>) => void;
 type StudentSignUpType = { name: string; email: string; password: string; returnPath: string };
 
 type RequestStateType = {
+  returnPath?: string;
   locale: LocaleType;
   defer?: DeferType;
   newUserRole?: UserRoleType;
@@ -65,6 +66,7 @@ const LAST_SEEN_STEP_MS = 60 * 60 * 1000;
 const RESET_LINK_SECONDS = 60 * 60;
 const CONFIRM_LINK_SECONDS = 24 * 60 * 60;
 const EMAIL_RULE = { max: 5, windowMs: 60 * 60 * 1000 };
+const INVITED_SIGN_UP_RULE = { max: 30, windowMs: 60 * 60 * 1000 };
 const RESET_PASSWORD_PATH = "/reset-password";
 
 const userRoleSchema = z.enum(UserRole);
@@ -216,11 +218,30 @@ export class BetterAuthAdapter {
     return workspace ?? null;
   }
 
+  async findUser(userId: string): Promise<{ name: string; email: string } | null> {
+    const [user] = await this.db
+      .select({ name: userTable.name, email: userTable.email })
+      .from(userTable)
+      .where(eq(userTable.id, userId));
+    return user ?? null;
+  }
+
   /** The role is never taken from a request: the caller checks that the visitor was invited. */
-  async signUpStudent({ returnPath, ...body }: StudentSignUpType, headers: Headers): Promise<void> {
-    await requestState.run({ locale: readLocale(headers), newUserRole: UserRole.Student }, () =>
+  async signUpStudent(
+    { returnPath, ...body }: StudentSignUpType,
+    tutorId: string,
+    headers: Headers,
+  ): Promise<{ isAllowed: boolean }> {
+    if (this.isRateLimited) {
+      const { isAllowed } = await this.limiter.consume(`invited-sign-up:${tutorId}`, INVITED_SIGN_UP_RULE);
+      if (!isAllowed) {
+        return { isAllowed };
+      }
+    }
+    await requestState.run({ locale: readLocale(headers), newUserRole: UserRole.Student, returnPath }, () =>
       this.auth.api.signUpEmail({ body: { ...body, callbackURL: createConfirmedPath(returnPath) } }),
     );
+    return { isAllowed: true };
   }
 
   /** `defer` finishes the sending after the response, so its duration does not reveal that the account exists. */
@@ -238,8 +259,10 @@ export class BetterAuthAdapter {
   }
 
   private async repeatSignUp(email: string): Promise<void> {
-    await requestState.run({ locale: this.getLocale(), ...requestState.getStore(), isRepeatedSignUp: true }, () =>
-      this.auth.api.requestPasswordReset({ body: { email, redirectTo: RESET_PASSWORD_PATH } }),
+    const state = requestState.getStore();
+    const redirectTo = withReturnPath(RESET_PASSWORD_PATH, state?.returnPath);
+    await requestState.run({ locale: this.getLocale(), ...state, isRepeatedSignUp: true }, () =>
+      this.auth.api.requestPasswordReset({ body: { email, redirectTo } }),
     );
   }
 

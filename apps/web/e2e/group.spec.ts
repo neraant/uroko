@@ -6,9 +6,11 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 const main = (page: Page) => page.getByRole("main");
 const dialog = (page: Page) => page.getByRole("dialog");
 
-async function createStudent(page: Page, name: string, currency: string): Promise<void> {
+async function createStudent(page: Page, name: string, currency: string): Promise<string> {
   const response = await page.request.post("/api/v1/students", { data: { name, currency } });
   expect(response.status()).toBe(201);
+  const { id } = (await response.json()) as { id: string };
+  return id;
 }
 
 async function openMemberAction(page: Page, name: string, action: string): Promise<void> {
@@ -80,6 +82,37 @@ test("a tutor creates a group, sets a personal price and changes the members", a
   await expect(members).toHaveCount(2);
   await expect(main(page).getByText("Ola Nowak")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("student-filter.png"), fullPage: true });
+});
+
+test("a tenth student cannot join a group with an upcoming call", async ({ page }, testInfo) => {
+  await signUp(page);
+  const names = Array.from({ length: 9 }, (_, index) => `Student ${index + 1}`);
+  const ids = await Promise.all(names.map((name) => createStudent(page, name, "EUR")));
+  await createStudent(page, "Mia Novak", "EUR");
+  const members = ids.map((studentId) => ({ studentId, lessonPrice: null }));
+  const group = await page.request.post("/api/v1/groups", {
+    data: { name: "Speaking club", subject: null, lessonPrice: 1500, currency: "EUR", members },
+  });
+  expect(group.status()).toBe(201);
+  const { id } = (await group.json()) as { id: string };
+  const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+  const lesson = await page.request.post("/api/v1/lessons", {
+    data: { studentId: null, groupId: id, startsAt, durationMinutes: 60, price: 1500, format: "uroko" },
+  });
+  expect(lesson.status()).toBe(201);
+
+  await page.goto(`/groups/${id}`);
+  await page.getByRole("button", { name: "Add student" }).click();
+  await dialog(page).getByRole("combobox", { name: "Student" }).fill("Mia");
+  await page.getByRole("option", { name: "Mia Novak" }).click();
+  await dialog(page).getByRole("button", { name: "Add student" }).click();
+
+  await expect(dialog(page).getByRole("alert")).toContainText("a call fits up to 9 students");
+  await page.screenshot({ path: testInfo.outputPath("call-full.png") });
+  await page.reload();
+  await expect(main(page).getByRole("listitem")).toHaveCount(9);
+  await page.getByRole("link", { name: "New lesson" }).click();
+  await expect(page.getByRole("combobox", { name: /student or group/i })).toHaveValue("Speaking club");
 });
 
 test("another tutor cannot open the group by its address", async ({ page, browser }) => {

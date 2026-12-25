@@ -7,15 +7,12 @@ import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestApp } from "#src/app/app.testing";
 import { RemoveGroupMemberUseCase } from "#src/module/group/application/remove-group-member.use-case";
-import { createGroupModule } from "#src/module/group/group.api";
 import {
   createGroupTransaction,
   GroupDrizzleRepository,
 } from "#src/module/group/infrastructure/group.drizzle.repository";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
@@ -38,13 +35,7 @@ describe("RemoveGroupMemberUseCase", () => {
     await db
       .insert(userTable)
       .values([tutor, otherTutor, admin].map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
-    const deps = { db, publish: () => Promise.resolve(), modules: () => modules };
-    const modules = {
-      student: createStudentModule(deps),
-      group: createGroupModule(deps),
-      lesson: createLessonModule(deps),
-      profile: createProfileModule(deps),
-    };
+    const { modules } = createTestApp(db);
     groups = new GroupDrizzleRepository(database.db);
     const bus = createTransactionalEventBus<TransactionType>();
     bus.subscribe({ "group.memberRemoved": (event) => Promise.resolve(void events.push(event)) });

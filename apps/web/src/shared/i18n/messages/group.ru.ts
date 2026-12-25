@@ -55,6 +55,7 @@ export const groupRu: TranslationType<typeof groupEn> = {
     description: "Ученик попадёт в будущие уроки группы и в её чат.",
     student: "Ученик",
     submit: "Добавить",
+    callFull: "У группы запланированы звонки в Uroko, а в звонке помещается до 9 учеников",
   },
   memberPrice: {
     open: "Изменить цену",

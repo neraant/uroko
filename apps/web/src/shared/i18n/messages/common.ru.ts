@@ -33,6 +33,12 @@ export const commonRu: TranslationType<typeof commonEn> = {
     title: "Скоро будет",
     description: "Мы ещё делаем этот экран.",
   },
+  audience: {
+    label: "Ученик или группа",
+    placeholder: "Начните вводить имя",
+    student: "Ученик",
+    group: "Группа",
+  },
   signOut: "Выйти",
   language: {
     label: "Язык",

@@ -9,20 +9,17 @@ import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestApp } from "#src/app/app.testing";
 import { AddGroupMemberUseCase } from "#src/module/group/application/add-group-member.use-case";
 import { CreateGroupUseCase } from "#src/module/group/application/create-group.use-case";
 import { GetGroupUseCase } from "#src/module/group/application/get-group.use-case";
 import { ListGroupsUseCase } from "#src/module/group/application/list-groups.use-case";
 import { SetMemberPriceUseCase } from "#src/module/group/application/set-member-price.use-case";
 import { UpdateGroupUseCase } from "#src/module/group/application/update-group.use-case";
-import { createGroupModule } from "#src/module/group/group.api";
 import {
   createGroupTransaction,
   GroupDrizzleRepository,
 } from "#src/module/group/infrastructure/group.drizzle.repository";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 
@@ -60,13 +57,7 @@ describe("groups", () => {
       { id: foreign, tutorId: otherTutor.userId, name: "Eva", currency: "EUR" },
     ]);
 
-    const deps = { db, publish: () => Promise.resolve(), modules: () => modules };
-    const modules = {
-      student: createStudentModule(deps),
-      group: createGroupModule(deps),
-      lesson: createLessonModule(deps),
-      profile: createProfileModule(deps),
-    };
+    const { modules } = createTestApp(db);
     const students = modules.student.api;
     const bus = createTransactionalEventBus<TransactionType>();
     const remember = (event: AppEventType) => Promise.resolve(void events.push(event));

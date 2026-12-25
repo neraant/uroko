@@ -2,7 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { isDefinedError } from "@orpc/client";
 import type { GroupDtoType } from "@workspace/contract/group/group.schema";
+import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import { ComboboxField } from "@workspace/design-system/components/forms/combobox-field";
 import { MoneyField } from "@workspace/design-system/components/forms/money-field";
 import { Column } from "@workspace/design-system/components/layout/column";
@@ -76,7 +78,10 @@ function AddMemberForm({ group, onAdded }: AddMemberProps & { onAdded: () => voi
         await queryClient.invalidateQueries({ queryKey: orpc.group.key() });
         onAdded();
       },
-      onError: (error) => setError("root", { message: toErrorMessage(error) }),
+      onError: (error) => {
+        const isCallFull = isDefinedError(error) && error.data.code === LessonErrorCode.GroupTooLarge;
+        setError("root", { message: isCallFull ? t("addMember.callFull") : toErrorMessage(error) });
+      },
     }),
   );
 

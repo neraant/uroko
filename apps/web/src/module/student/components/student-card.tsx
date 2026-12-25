@@ -14,9 +14,10 @@ import { orpc } from "@/shared/orpc/orpc.client";
 
 type StudentCardProps = PropsWithChildren<{
   id: string;
+  access: ReactNode;
 }>;
 
-export function StudentCard({ id, children }: StudentCardProps) {
+export function StudentCard({ id, access, children }: StudentCardProps) {
   use(browser());
   const t = useTranslations("student.card");
   const locale = useLocale();
@@ -56,6 +57,7 @@ export function StudentCard({ id, children }: StudentCardProps) {
           )}
         </div>
       )}
+      {access}
       <StudentNav />
       {children}
     </PageContainer>

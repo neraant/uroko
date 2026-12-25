@@ -53,6 +53,7 @@ export const groupEn = {
     description: "The student joins the group’s upcoming lessons and its chat.",
     student: "Student",
     submit: "Add student",
+    callFull: "This group has upcoming calls in Uroko, and a call fits up to 9 students",
   },
   memberPrice: {
     open: "Change price",

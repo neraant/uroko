@@ -14,14 +14,11 @@ import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/
 import { tutorSettingsTable } from "@workspace/database/schema/profile.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
+import { createTestApp } from "#src/app/app.testing";
 import { CreateStudentUseCase } from "#src/module/student/application/create-student.use-case";
 import { GetStudentUseCase } from "#src/module/student/application/get-student.use-case";
 import { ListStudentsUseCase } from "#src/module/student/application/list-students.use-case";
 import { UpdateStudentUseCase } from "#src/module/student/application/update-student.use-case";
-import { createStudentModule } from "#src/module/student/student.api";
 import {
   createStudentTransaction,
   StudentDrizzleRepository,
@@ -54,13 +51,7 @@ beforeAll(async () => {
     .insert(userTable)
     .values([tutor, otherTutor, admin, pupil].map(({ userId, ...user }) => ({ id: userId, ...user })));
   students = new StudentDrizzleRepository(db);
-  const deps = { db, publish: () => Promise.resolve(), modules: () => modules };
-  const modules = {
-    group: createGroupModule(deps),
-    lesson: createLessonModule(deps),
-    profile: createProfileModule(deps),
-    student: createStudentModule(deps),
-  };
+  const { modules } = createTestApp(db);
   createStudent = new CreateStudentUseCase(students, () => modules.profile.api);
   getStudent = new GetStudentUseCase(students);
   updateStudent = new UpdateStudentUseCase(createStudentTransaction(db));

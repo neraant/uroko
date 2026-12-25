@@ -8,7 +8,7 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useLocale, useTranslations } from "next-intl";
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import { browser } from "react-dom";
 import { AddMemberDialog } from "@/module/group/components/add-member-dialog";
 import { EditGroupDialog } from "@/module/group/components/edit-group-dialog";
@@ -20,9 +20,10 @@ const SKELETON_ROWS = 3;
 
 type GroupDetailsProps = {
   id: string;
+  newLesson: ReactNode;
 };
 
-export function GroupDetails({ id }: GroupDetailsProps) {
+export function GroupDetails({ id, newLesson }: GroupDetailsProps) {
   use(browser());
   const t = useTranslations("group");
   const locale = useLocale();
@@ -34,6 +35,7 @@ export function GroupDetails({ id }: GroupDetailsProps) {
       description={group.subject ?? undefined}
       actions={<EditGroupDialog group={group} />}
     >
+      {newLesson}
       <Card>
         <Card.Description>{t("card.price")}</Card.Description>
         <Typography variant="heading-sm" as="p">
