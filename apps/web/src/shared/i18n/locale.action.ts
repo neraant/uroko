@@ -2,7 +2,7 @@
 
 import { type LocaleType, localeSchema } from "@workspace/contract/shared/locale.schema";
 import { cookies } from "next/headers";
-import { LOCALE_COOKIE } from "@/shared/i18n/locale";
+import { LOCALE_COOKIE } from "@workspace/contract/shared/locale.detect";
 
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 

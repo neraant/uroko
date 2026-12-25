@@ -1,13 +1,18 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
-import { isPublicPath, routes } from "@/shared/routes.const";
+import { getSignInPath, isPublicPath, REQUEST_PATH_HEADER } from "@/shared/routes.const";
 
 export function proxy(request: NextRequest) {
-  if (isPublicPath(request.nextUrl.pathname) || getSessionCookie(request)) {
-    return NextResponse.next();
+  const { pathname, search } = request.nextUrl;
+  const path = `${pathname}${search}`;
+
+  if (isPublicPath(pathname) || getSessionCookie(request)) {
+    const headers = new Headers(request.headers);
+    headers.set(REQUEST_PATH_HEADER, path);
+    return NextResponse.next({ request: { headers } });
   }
 
-  return NextResponse.redirect(new URL(routes.signIn, request.url));
+  return NextResponse.redirect(new URL(getSignInPath(path), request.url));
 }
 
 export const config = {

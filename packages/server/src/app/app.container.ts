@@ -19,7 +19,7 @@ type AppConfigType = {
 
 export function createApp({ db, logger, services, auth: authConfig, apiDocs }: AppConfigType) {
   const outbox = createOutboxModule({ db, logger, job: services.job });
-  const auth = createAuthModule({ db, logger, config: authConfig });
+  const auth = createAuthModule({ db, logger, email: services.email, config: authConfig });
   const admin = createAdminModule(db);
   const example = createExampleModule(db); // TEMPLATE-EXAMPLE
 
