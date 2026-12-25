@@ -14,7 +14,8 @@ type ScopeSourcesType = {
 type ScopeRequestType = {
   headers: Headers;
   workspaceId: string | null;
-  readCall: () => Promise<CallType>;
+  /** `null` repeats the check of a call that is already in the log. */
+  readCall: (() => Promise<CallType>) | null;
 };
 
 export type OpenScopeType = (request: ScopeRequestType) => Promise<ScopeType>;
@@ -41,7 +42,7 @@ export function createOpenScope({ getActor, findWorkspace, logAdminCall }: Scope
     }
 
     const scope = { actor, workspace: await openWorkspace(actor, workspaceId) };
-    if (!isOwnWorkspace(scope)) {
+    if (readCall && !isOwnWorkspace(scope)) {
       await logAdminCall(scope, await readCall());
     }
     return scope;
