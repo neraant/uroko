@@ -3,11 +3,8 @@ import { use, useEffect, useEffectEvent } from "react";
 import { RealtimeContext } from "@/shared/realtime/realtime.provider";
 
 type ChannelHandlersType = {
-  /** The same event may arrive twice. */
   onEvent: (event: RealtimeEventType) => void;
-  /** Events may have been missed, or access has ended: load the current state. */
   onSync: () => void;
-  /** Stay connected in a hidden tab, for example during a call. */
   keepWhenHidden?: boolean;
 };
 

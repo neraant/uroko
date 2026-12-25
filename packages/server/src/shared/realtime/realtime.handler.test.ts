@@ -17,6 +17,7 @@ describe("realtime connection", () => {
   let openChats: Set<string>;
   let adminCalls: CallType[];
   let beforeAnswer: () => Promise<void>;
+  let beforeSubscribe: () => Promise<void>;
   let interrupt: () => void;
   let active: Set<string>;
   let realtime: RealtimePortType;
@@ -27,17 +28,19 @@ describe("realtime connection", () => {
     openChats = new Set(["mine"]);
     adminCalls = [];
     beforeAnswer = () => Promise.resolve();
+    beforeSubscribe = () => Promise.resolve();
     active = new Set();
     const dev = createDevRealtime(logger);
     realtime = {
       publish: dev.publish,
       subscribe: async (request) => {
         interrupt = request.onInterrupted;
+        await beforeSubscribe();
         const { unsubscribe } = await dev.subscribe(request);
-        request.channels.forEach((channel) => active.add(channel));
+        active.add(request.channel);
         return {
           unsubscribe: () => {
-            request.channels.forEach((channel) => active.delete(channel));
+            active.delete(request.channel);
             return unsubscribe();
           },
         };
@@ -106,7 +109,7 @@ describe("realtime connection", () => {
     await realtime.publish("chat:mine", message("secret"));
     await realtime.publish("user:tutor", message("still open"));
 
-    expect(await next()).toEqual({ kind: "closed", channels: ["chat:mine"] });
+    expect(await next()).toEqual({ kind: "accessChanged", channels: ["chat:mine"] });
     expect(await next()).toEqual({ kind: "event", channel: "user:tutor", event: message("still open") });
     expect(active.has("chat:mine")).toBe(false);
   });
@@ -121,7 +124,40 @@ describe("realtime connection", () => {
     const { next } = await listen("channel=chat:mine");
 
     expect(await next()).toEqual({ kind: "ready" });
-    expect(await next()).toEqual({ kind: "closed", channels: ["chat:mine"] });
+    expect(await next()).toEqual({ kind: "accessChanged", channels: ["chat:mine"] });
+  });
+
+  it("opens a channel again when access returns", async () => {
+    openChats.clear();
+    const { next } = await listen("channel=chat:mine");
+    await next();
+
+    openChats.add("mine");
+    await announceAccessChange(realtime, tutor.userId);
+    expect(await next()).toEqual({ kind: "accessChanged", channels: ["chat:mine"] });
+
+    await realtime.publish("chat:mine", message("hello"));
+    expect(await next()).toEqual({ kind: "event", channel: "chat:mine", event: message("hello") });
+  });
+
+  it("notices a session that ends before the connection listens to access changes", async () => {
+    beforeSubscribe = () => {
+      actor = null;
+      return Promise.resolve();
+    };
+
+    const { next } = await listen("channel=user:tutor");
+
+    expect(await next()).toBe("end");
+    expect(active.size).toBe(0);
+  });
+
+  it("limits the open connections of one user and frees the place of a closed one", async () => {
+    const tabs = await Promise.all(Array.from({ length: 20 }, () => listen("channel=user:tutor")));
+    expect((await connect("channel=user:tutor")).status).toBe(429);
+
+    await tabs[0]?.cancel();
+    expect((await connect("channel=user:tutor")).status).toBe(200);
   });
 
   it("closes the connection when the session has ended", async () => {
@@ -161,11 +197,12 @@ describe("realtime connection", () => {
     actor = admin;
     expect((await connect("channel=user:missing&workspace=missing")).status).toBe(404);
 
-    const { next } = await listen("channel=user:tutor&channel=user:admin&workspace=tutor");
+    const { next } = await listen("channel=user:tutor&channel=user:admin&channel=chat:foreign&workspace=tutor");
     expect(await next()).toEqual({ kind: "ready" });
 
     expect([...active].sort()).toEqual(["access:admin", "access:tutor", "user:tutor"]);
-    expect(adminCalls).toEqual([{ procedure: "realtime.connect", access: "read", targetId: null }]);
+    await announceAccessChange(realtime, tutor.userId);
+    expect(adminCalls).toEqual([{ procedure: "realtime.connect", access: "read", targetId: "chat:foreign" }]);
   });
 
   it("refuses a malformed list of channels, the internal ones included", async () => {

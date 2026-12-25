@@ -1,10 +1,10 @@
-import { ChannelKind, type ChannelKindType, type ChannelType } from "@workspace/contract/shared/realtime.schema";
+import { ChannelKind, type ChannelType } from "@workspace/contract/shared/realtime.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
 type CanListenType = (scope: ScopeType, id: string) => Promise<boolean>;
 
-export type ModuleChannelsType = { channels?: Partial<Record<ChannelKindType, CanListenType>> };
+export type ModuleChannelsType = { channels?: Record<string, CanListenType> };
 
 export type FilterChannelsType = (scope: ScopeType, channels: ChannelType[]) => Promise<ChannelType[]>;
 

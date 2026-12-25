@@ -7,6 +7,7 @@ import {
   type RealtimeMessageType,
 } from "@workspace/contract/shared/realtime.schema";
 
+const REFUSED_STATUSES = [400, 401, 403, 404];
 const SILENCE_LIMIT_MS = 2.5 * REALTIME_HEARTBEAT_MS;
 
 export type StreamEndType = "lost" | "refused";
@@ -33,7 +34,7 @@ export const openRealtimeStream: OpenStreamType = ({ channels, onMessage, onEnd 
     const query = new URLSearchParams(channels.map((channel) => [REALTIME_CHANNEL_PARAM, channel]));
     const response = await fetch(`${REALTIME_PATH}?${query}`, { signal: abort.signal, cache: "no-store" });
     if (!response.ok || !response.body) {
-      return response.status >= 400 && response.status < 500 ? "refused" : "lost";
+      return REFUSED_STATUSES.includes(response.status) ? "refused" : "lost";
     }
 
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -56,6 +57,7 @@ export const openRealtimeStream: OpenStreamType = ({ channels, onMessage, onEnd 
     .catch((): StreamEndType => "lost")
     .then((reason) => {
       window.clearTimeout(silence);
+      abort.abort();
       if (!isClosed) {
         onEnd(reason);
       }

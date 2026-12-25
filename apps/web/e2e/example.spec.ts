@@ -88,12 +88,11 @@ test("load more adds the next page, and a failure can be retried", async ({ page
   for (let number = 1; number <= PAGE_SIZE + 1; number++) {
     await createByApi(page, `Example ${number}`);
   }
-  let answers = 0;
-  page.on("response", (response) => (answers += response.url().endsWith("/example/list") ? 1 : 0));
+  let loads = 0;
+  page.on("response", (response) => (loads += response.url().endsWith("/example/list") ? 1 : 0));
   await openExamples(page);
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(PAGE_SIZE);
-  // The page loads the list once more when it starts to listen for changes.
-  await expect.poll(() => answers).toBe(2);
+  await expect.poll(() => loads, "first load and the one after connecting to updates").toBe(2);
   await expect(page.getByRole("heading", { name: "Example 1", exact: true })).toBeHidden();
 
   await page.route(LIST_RPC, (route) => route.fulfill({ status: 500, json: {} }));

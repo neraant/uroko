@@ -23,7 +23,7 @@ export class RealtimeConnection {
   private readonly subscriptions = new Set<SubscriptionType>();
   private ready: StreamType | null = null;
   private opening: StreamType | null = null;
-  private replaced: StreamType | null = null;
+  private overlapping: StreamType | null = null;
   private failures = 0;
   private isHiddenForLong = false;
   private changeTimer?: ReturnType<typeof setTimeout>;
@@ -100,30 +100,29 @@ export class RealtimeConnection {
   private handleMessage(stream: StreamType, message: RealtimeMessageType): void {
     switch (message.kind) {
       case "ready":
-        this.replaceReady(stream);
+        this.switchWithOverlap(stream);
         break;
       case "event":
-        this.listeners(message.channel).forEach(({ onEvent }) => onEvent(message.event));
+        this.listeners(message.channel).forEach(({ onEvent }) => notify(() => onEvent(message.event)));
         break;
-      case "closed":
-        message.channels.flatMap((channel) => this.listeners(channel)).forEach(({ onSync }) => onSync());
+      case "accessChanged":
+        message.channels.flatMap((channel) => this.listeners(channel)).forEach(({ onSync }) => notify(onSync));
         break;
     }
   }
 
-  // The previous stream works a little longer, so no event falls between the two. Some arrive twice.
-  private replaceReady(stream: StreamType): void {
-    this.closeReplaced();
-    this.replaced = this.ready;
-    this.overlapTimer = setTimeout(() => this.closeReplaced(), OVERLAP_MS);
+  private switchWithOverlap(stream: StreamType): void {
+    this.closeOverlapping();
+    this.overlapping = this.ready;
+    this.overlapTimer = setTimeout(() => this.closeOverlapping(), OVERLAP_MS);
     this.ready = Object.assign(stream, { readyAt: Date.now() });
     this.opening = null;
     this.syncReadyChannels();
   }
 
   private handleEnd(stream: StreamType, reason: StreamEndType): void {
-    if (stream === this.replaced) {
-      this.replaced = null;
+    if (stream === this.overlapping) {
+      this.overlapping = null;
       return;
     }
     if (stream === this.ready) {
@@ -134,7 +133,7 @@ export class RealtimeConnection {
     }
 
     if (reason === "refused") {
-      this.subscriptions.forEach(({ onSync }) => onSync());
+      this.subscriptions.forEach(({ onSync }) => notify(onSync));
     } else if (!this.opening) {
       const wasStable = stream.readyAt > 0 && Date.now() - stream.readyAt >= STABLE_AFTER_MS;
       this.failures = wasStable ? 0 : this.failures + 1;
@@ -152,14 +151,14 @@ export class RealtimeConnection {
     for (const subscription of this.subscriptions) {
       if (subscription.needsSync && this.ready?.channels.has(subscription.channel)) {
         subscription.needsSync = false;
-        subscription.onSync();
+        notify(subscription.onSync);
       }
     }
   }
 
   private closeStreams(): void {
     clearTimeout(this.retryTimer);
-    this.closeReplaced();
+    this.closeOverlapping();
     this.opening?.close();
     this.ready?.close();
     this.opening = null;
@@ -167,13 +166,21 @@ export class RealtimeConnection {
     this.subscriptions.forEach((subscription) => (subscription.needsSync = true));
   }
 
-  private closeReplaced(): void {
+  private closeOverlapping(): void {
     clearTimeout(this.overlapTimer);
-    this.replaced?.close();
-    this.replaced = null;
+    this.overlapping?.close();
+    this.overlapping = null;
   }
 
   private listeners(channel: ChannelType): SubscriptionType[] {
     return [...this.subscriptions].filter((subscription) => subscription.channel === channel);
+  }
+}
+
+function notify(listener: () => void): void {
+  try {
+    listener();
+  } catch (error) {
+    reportError(error);
   }
 }
