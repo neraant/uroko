@@ -47,6 +47,10 @@ export class LessonAccessQuery {
     return opened;
   }
 
+  async listNotEndedIds(tutorId: string): Promise<string[]> {
+    return this.lessons.listNotEndedIds(tutorId, new Date());
+  }
+
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));

@@ -17,6 +17,7 @@ import { SubmitButton } from "@workspace/design-system/components/ui/submit-butt
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { authClient } from "@/shared/auth/auth.client";
+import { beginSessionChange, endSessionChange } from "@/shared/auth/session-change";
 import { unsentMessages } from "@/shared/auth/unsent-messages.store";
 import { useSessionChange } from "@/shared/auth/use-session-change";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -31,8 +32,10 @@ export function DevicesCard() {
 
   function signOutEverywhere() {
     startTransition(async () => {
+      beginSessionChange();
       const { error } = await authClient.revokeSessions();
       if (error) {
+        endSessionChange();
         setErrorMessage(toErrorMessage(error));
         return;
       }

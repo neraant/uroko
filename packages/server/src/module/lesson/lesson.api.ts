@@ -39,7 +39,7 @@ import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
-type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "openMany" | "listNext">;
+type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "openMany" | "listNext" | "listNotEndedIds">;
 
 export type LessonApiType = LessonReadsType & {
   bindTo: (client: DbClientType) => LessonReadsType;

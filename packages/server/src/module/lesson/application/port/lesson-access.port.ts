@@ -4,6 +4,7 @@ export type NextLessonType = { id: string; startsAt: Date };
 
 export type LessonAccessRepositoryType = {
   list(ids: string[]): Promise<LessonDetailsType[]>;
+  listNotEndedIds(tutorId: string, now: Date): Promise<string[]>;
   listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]>;
 };
 
