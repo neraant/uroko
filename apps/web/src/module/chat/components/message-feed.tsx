@@ -7,7 +7,6 @@ import { Fragment } from "react";
 import { MessageBubble } from "@/module/chat/components/message-bubble";
 
 type MessageFeedProps = {
-  /** From the oldest to the newest. */
   messages: MessageDtoType[];
   kind: ChatKindType;
   readPosition: number | null;

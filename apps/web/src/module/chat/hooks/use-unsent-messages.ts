@@ -8,7 +8,6 @@ import { orpc } from "@/shared/orpc/orpc.client";
 
 export type OutgoingMessageType = UnsentMessageType & { isSending: boolean };
 
-/** Messages that the server has not confirmed yet. They survive an error, leaving the chat and a page reload. */
 export function useUnsentMessages(chatId: string, sentMessages: MessageDtoType[]) {
   const queryClient = useQueryClient();
   const toErrorMessage = useErrorMessage();

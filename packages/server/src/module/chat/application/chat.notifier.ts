@@ -1,10 +1,6 @@
 import type { ChatRepositoryType } from "#src/module/chat/application/port/chat.port";
 import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
-/**
- * Tells open tabs to load the chats again. The event goes to each user's own channel, so someone who has lost access
- * stops getting it at once.
- */
 export class ChatNotifier {
   constructor(
     private readonly chats: ChatRepositoryType,

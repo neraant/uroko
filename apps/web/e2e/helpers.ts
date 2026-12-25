@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "correct-horse-battery";
-/** Of the accounts from README.md: the e2e database gets the same sample data as the local one. */
 export const SEED_PASSWORD = "password123";
 
 // Hydration clears what was typed before it.

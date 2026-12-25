@@ -1,7 +1,6 @@
 import type { ChatDirectoryType } from "#src/module/chat/application/port/chat.port";
 import type { ChatType } from "#src/module/chat/domain/chat.entity";
 
-/** A tutor sees the name from the student's card, a student sees the tutor, and everyone sees the group. */
 export async function readChatTitles(
   directory: ChatDirectoryType,
   { chats, viewerId }: { chats: ChatType[]; viewerId: string },

@@ -23,7 +23,6 @@ type ChatRoomProps = {
   chatId: string;
 };
 
-/** Fills the height of its parent, so a page and a call panel can both hold it. */
 export function ChatRoom({ chatId }: ChatRoomProps) {
   use(browser());
   const t = useTranslations("chat.room");
