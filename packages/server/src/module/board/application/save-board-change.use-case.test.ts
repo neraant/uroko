@@ -9,6 +9,7 @@ import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector, Map as SharedMap, mergeUpdates } from "yjs";
+import { createTestApp } from "#src/app/app.testing";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
@@ -17,10 +18,6 @@ import {
   BoardDrizzleRepository,
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { NotFoundError } from "#src/shared/error/app.error";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
@@ -72,13 +69,7 @@ describe("SaveBoardChangeUseCase", () => {
     boards = new BoardDrizzleRepository(db);
     const logger = createLogger("silent");
     realtime = createDevRealtime(logger);
-    const deps = { db, modules: () => modules };
-    const modules = {
-      student: createStudentModule(deps),
-      group: createGroupModule(deps),
-      lesson: createLessonModule(deps),
-      profile: createProfileModule(deps),
-    };
+    const { modules } = createTestApp(db);
     const access = new BoardAccess(boards, () => modules.lesson.api);
     const compactor = new BoardCompactor(createBoardTransaction(db));
     readBoard = new ReadBoardUseCase(boards, access);

@@ -10,12 +10,9 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestApp } from "#src/app/app.testing";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardDrizzleRepository } from "#src/module/board/infrastructure/board.drizzle.repository";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { ForbiddenError, NotFoundError } from "#src/shared/error/app.error";
 
 const HOUR_MS = 3_600_000;
@@ -50,13 +47,7 @@ describe("BoardAccess", () => {
 
   beforeEach(async () => {
     const { db } = database;
-    const deps = { db, modules: () => modules };
-    const modules = {
-      student: createStudentModule(deps),
-      group: createGroupModule(deps),
-      lesson: createLessonModule(deps),
-      profile: createProfileModule(deps),
-    };
+    const { modules } = createTestApp(db);
     access = new BoardAccess(new BoardDrizzleRepository(db), () => modules.lesson.api);
 
     await db.delete(lessonTable);
