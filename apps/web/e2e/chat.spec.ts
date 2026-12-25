@@ -1,15 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { SEED_PASSWORD, signIn } from "./helpers";
+import { fillSignIn } from "./helpers";
 
 const SEND_RPC = "**/api/rpc/chat/send";
+const SEED_PASSWORD = "password123";
 const TUTOR = { email: "tutor2@example.com", name: "James Miller" };
 const STUDENT = { email: "student@example.com", name: "Mia Novak" };
 const OUTSIDER_EMAIL = "student2@example.com";
 
 async function openChats(browser: Browser, email: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
-  await signIn(page, email, SEED_PASSWORD);
+  await page.goto("/sign-in");
+  await fillSignIn(page, email, SEED_PASSWORD);
   await page.waitForURL("/dashboard");
   await page.goto("/chats");
   await expect(page.getByRole("main").getByRole("listitem").first()).toBeVisible();

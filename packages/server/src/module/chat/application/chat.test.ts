@@ -118,7 +118,7 @@ describe("chat", () => {
   async function addToGroup(groupId: string, studentId: string): Promise<void> {
     await app.database.db.transaction(async (tx) => {
       await tx.insert(groupMemberTable).values({ groupId, studentId });
-      await app.events["group.memberAdded"]({ studentId }, tx);
+      await app.events["group.memberAdded"]({ type: "group.memberAdded", actorId: null, groupId, studentId }, tx);
     });
   }
 
@@ -359,7 +359,10 @@ describe("chat", () => {
         await tx
           .delete(groupMemberTable)
           .where(and(eq(groupMemberTable.groupId, groupId), eq(groupMemberTable.studentId, leoCard)));
-        await app.events["group.memberRemoved"]({ studentId: leoCard }, tx);
+        await app.events["group.memberRemoved"](
+          { type: "group.memberRemoved", actorId: null, groupId, studentId: leoCard },
+          tx,
+        );
       });
 
       expect(await refusal(send(app.as(leo), chatId, "Still here?"))).toBe(ChatErrorCode.NotFound);

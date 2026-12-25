@@ -1,0 +1,169 @@
+import { randomUUID } from "node:crypto";
+import { expect, type Page, test } from "@playwright/test";
+import { createDatabase } from "@workspace/database/client";
+import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
+import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
+import { studentTable } from "@workspace/database/schema/student.schema";
+import { getTestDatabaseUrl } from "@workspace/database/testing";
+import { hashPassword } from "better-auth/crypto";
+import { PASSWORD, signIn, signUp } from "./helpers";
+
+const MINUTE_MS = 60_000;
+
+test.use({
+  launchOptions: {
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  },
+});
+
+async function createLesson() {
+  const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
+  const password = await hashPassword(PASSWORD);
+
+  async function createUser(role: "tutor" | "student", name: string) {
+    const id = randomUUID();
+    const email = `${role}-${id}@example.com`;
+    await db.insert(userTable).values({ id, name, email, role, emailVerified: true });
+    await db.insert(accountTable).values({ id, accountId: id, providerId: "credential", userId: id, password });
+    return { id, email };
+  }
+
+  try {
+    const tutor = await createUser("tutor", "Anna Petrova");
+    const student = await createUser("student", "Mia Novak");
+    const [studentId, lessonId] = [randomUUID(), randomUUID()];
+    const startsAt = new Date(Date.now() + 5 * MINUTE_MS);
+    await db
+      .insert(studentTable)
+      .values({ id: studentId, tutorId: tutor.id, userId: student.id, name: "Mia Novak", currency: "EUR" });
+    await db.insert(lessonTable).values({
+      id: lessonId,
+      tutorId: tutor.id,
+      studentId,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 60 * MINUTE_MS),
+      format: "uroko",
+      topic: "Present perfect",
+    });
+    await db.insert(lessonParticipantTable).values({ lessonId, studentId, price: 0, currency: "EUR" });
+    return { tutor, student, lessonUrl: `/lessons/${lessonId}` };
+  } finally {
+    await close();
+  }
+}
+
+async function openAs(page: Page, email: string, url: string): Promise<void> {
+  await signIn(page, email);
+  await expect(page).toHaveURL("/dashboard");
+  await page.goto(url);
+}
+
+const joinButton = (page: Page) => page.getByRole("button", { name: "Join the call" });
+
+test("a student waits for the tutor and enters the call when the tutor starts it", async ({ browser }, testInfo) => {
+  const { tutor, student, lessonUrl } = await createLesson();
+  const [studentPage, tutorPage, strangerPage] = await Promise.all([
+    browser.newPage(),
+    browser.newPage(),
+    browser.newPage(),
+  ]);
+
+  await openAs(studentPage, student.email, lessonUrl);
+  await studentPage.getByRole("link", { name: "Join the call" }).click();
+  await joinButton(studentPage).click();
+  await expect(studentPage.getByRole("heading", { name: "Waiting for the tutor" })).toBeVisible();
+  await studentPage.screenshot({ path: testInfo.outputPath("waiting.png"), fullPage: true });
+
+  let isVideoDown = true;
+  await tutorPage.routeWebSocket(/:7880/, (socket) => void (isVideoDown ? socket.close() : socket.connectToServer()));
+  await openAs(tutorPage, tutor.email, lessonUrl);
+  await expect(tutorPage.getByText("You can join now.")).toBeVisible();
+  await tutorPage.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
+  await tutorPage.goto(`${lessonUrl}/call`);
+  await joinButton(tutorPage).click();
+  await expect(tutorPage.getByRole("alert").filter({ hasText: "Video calls don’t work right now" })).toBeVisible();
+  await tutorPage.screenshot({ path: testInfo.outputPath("video-down.png"), fullPage: true });
+  isVideoDown = false;
+  await tutorPage.getByRole("button", { name: "Join again" }).click();
+
+  for (const page of [tutorPage, studentPage]) {
+    const participants = page.getByRole("region", { name: "In the call" }).getByRole("listitem");
+    // LiveKit tells about people without a camera and microphone every 3 seconds.
+    await expect(participants).toHaveCount(2, { timeout: 10_000 });
+    await expect(participants.filter({ hasText: "Anna Petrova" })).toContainText("Tutor");
+    await expect(participants.filter({ hasText: "Mia Novak" })).toBeVisible();
+  }
+  await studentPage.screenshot({ path: testInfo.outputPath("in-call.png"), fullPage: true });
+
+  await signUp(strangerPage);
+  await strangerPage.goto(`${lessonUrl}/call`);
+  await expect(strangerPage.getByRole("alert").filter({ hasText: "There is no such call" })).toBeVisible();
+  await strangerPage.screenshot({ path: testInfo.outputPath("refused.png"), fullPage: true });
+
+  await studentPage.getByRole("button", { name: "Leave the call" }).click();
+  await expect(tutorPage.getByRole("listitem").filter({ hasText: "Mia Novak" })).toBeHidden();
+  await expect(joinButton(studentPage)).toBeVisible();
+});
+
+test("a participant tests and chooses devices before joining", async ({ page, context }, testInfo) => {
+  await context.grantPermissions(["camera", "microphone"]);
+  const { tutor, lessonUrl } = await createLesson();
+  await openAs(page, tutor.email, `${lessonUrl}/call`);
+
+  const preview = page.getByLabel("Your camera");
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveJSProperty("paused", false);
+  await page.getByRole("button", { name: "Play a test sound" }).click();
+  await expect(page.getByText("Didn’t hear anything?")).toBeVisible();
+  await expect(page.getByText("We can hear you.")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("devices.png"), fullPage: true });
+
+  const microphone = page.getByRole("combobox", { name: "Microphone" });
+  await microphone.click();
+  await page.getByRole("option", { name: "Fake Audio Input 2" }).click();
+  await expect(microphone).toContainText("Fake Audio Input 2");
+  await expect(page.getByText("We can hear you.")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Turn off camera" }).click();
+  await expect(preview).toBeHidden();
+  await expect(page.getByRole("button", { name: "Turn on camera" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("camera-off.png"), fullPage: true });
+});
+
+test("blocked access is explained and does not stop from joining", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    const queryPermission = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (descriptor) => {
+      if (descriptor.name === "camera" || descriptor.name === "microphone") {
+        return Promise.resolve({
+          name: descriptor.name,
+          state: "denied",
+          onchange: null,
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent() {
+            return false;
+          },
+        });
+      }
+      return queryPermission(descriptor);
+    };
+  });
+  const { tutor, lessonUrl } = await createLesson();
+  await openAs(page, tutor.email, `${lessonUrl}/call`);
+
+  const hint = page
+    .getByRole("status")
+    .filter({ hasText: "The browser doesn’t let Uroko use the camera and microphone" });
+  await expect(hint).toContainText("Click the icon to the left of the page address");
+  await hint.getByRole("button", { name: "Try again" }).click();
+  await expect(hint).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("blocked.png"), fullPage: true });
+
+  await joinButton(page).click();
+  await expect(page.getByText("You’re in the call")).toBeVisible();
+});

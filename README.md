@@ -73,7 +73,7 @@ Put local values into `.env.local`: Turborepo does not pass most of these variab
   {
     "AllowedOrigins": ["https://uroko.example.com"],
     "AllowedMethods": ["GET", "PUT"],
-    "AllowedHeaders": ["content-type", "range"],
+    "AllowedHeaders": ["content-type", "if-none-match", "range"],
     "ExposeHeaders": ["accept-ranges", "content-length", "content-range", "etag"],
     "MaxAgeSeconds": 3600
   }

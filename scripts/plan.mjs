@@ -2,7 +2,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 
 const TASKS = new URL("../docs/plan/tasks/", import.meta.url);
-const STATUSES = ["todo", "done"];
+const STATUSES = ["todo", "done", "deferred"];
+const isDeferred = ({ status }) => status === "deferred";
 const isCheck = ({ id }) => id.startsWith("V");
 const list = (value) => value.match(/[^\s,[\]]+/g) ?? [];
 
@@ -36,7 +37,9 @@ for (const { id, file, status, pr, depends, criteria: covered } of tasks) {
   if (status === "done" && !pr) errors.push(`${id}: done without a PR`);
   for (const dependency of depends) {
     if (!byId.has(dependency)) errors.push(`${id}: unknown dependency ${dependency}`);
-    else if (status === "done" && byId.get(dependency).status !== "done") {
+    else if (status !== "deferred" && isDeferred(byId.get(dependency))) {
+      errors.push(`${id}: depends on the deferred task ${dependency}`);
+    } else if (status === "done" && byId.get(dependency).status !== "done") {
       errors.push(`${id}: done before its dependency ${dependency}`);
     }
   }
@@ -47,14 +50,20 @@ for (const { id, file, status, pr, depends, criteria: covered } of tasks) {
 
 if (new Set(criteria).size !== criteria.length) errors.push("SPEC.md: duplicate criterion number");
 
+let deferredCriteria = 0;
 for (const criterion of criteria) {
   const owners = tasks.filter((task) => task.criteria.includes(criterion));
-  if (owners.every(isCheck)) errors.push(`${criterion}: no task builds it`);
+  const builders = owners.filter((task) => !isCheck(task));
+  if (builders.length === 0) errors.push(`${criterion}: no task builds it`);
+  else if (builders.every(isDeferred)) {
+    deferredCriteria += 1;
+    continue;
+  }
   if (!owners.some(isCheck)) errors.push(`${criterion}: no task verifies it`);
 }
 
 const waves = new Map();
-let pending = tasks;
+let pending = tasks.filter((task) => !isDeferred(task));
 while (pending.length > 0) {
   const ready = pending.filter(({ depends }) => depends.every((id) => waves.has(id) || !byId.has(id)));
   if (ready.length === 0) {
@@ -77,8 +86,11 @@ for (const wave of new Set(waves.values())) {
 }
 
 const done = tasks.filter(({ status }) => status === "done").length;
+const deferred = tasks.filter(isDeferred);
+console.log(`\nDeferred: ${deferred.map(({ id }) => id).join(" ")}, see docs/plan/deferred.md`);
+console.log(`${criteria.length} criteria, ${deferredCriteria} of them deferred.`);
 console.log(
-  `\n${criteria.length} criteria, ${tasks.length} tasks, ${done} done. → is ready to start, ~ can start with a part.`,
+  `${tasks.length} tasks, ${done} done, ${deferred.length} deferred. → is ready to start, ~ can start with a part.`,
 );
 
 if (errors.length > 0) {

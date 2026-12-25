@@ -1,15 +1,17 @@
 "use client";
 
-import { PageContainer } from "@workspace/design-system/components/layout/page";
-import { useTranslations } from "next-intl";
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { GroupDetails } from "@/module/group/components/group-details";
+import { NewLessonLink } from "@/module/lesson/components/new-lesson-link";
+import { toAudienceKey } from "@/shared/audience/audience.key";
 
 export default function Page() {
-  const t = useTranslations("group.card");
+  const { id } = useParams<{ id: string }>();
 
   return (
-    <PageContainer title={t("title")}>
-      <ComingSoon />
-    </PageContainer>
+    <Suspense fallback={<GroupDetails.Skeleton />}>
+      <GroupDetails id={id} newLesson={<NewLessonLink audience={toAudienceKey("group", id)} />} />
+    </Suspense>
   );
 }

@@ -5,46 +5,57 @@ import type { RealtimePortType } from "#src/shared/service/realtime/realtime.por
 
 const PUBLISH_TIMEOUT_MS = 2_000;
 const PING_INTERVAL_MS = 20_000;
-const SOCKET_TIMEOUT_MS = 50_000;
-const MAX_RECONNECT_PAUSE_MS = 2_000;
+const PING_TIMEOUT_MS = 10_000;
 
 export function createRedisRealtime(url: string, logger: LoggerType): RealtimePortType {
-  const interruptions = new Set<() => void>();
-  const inChannelOrder = createKeyedQueue();
+  let current: ReturnType<typeof connect> | undefined;
+  const getConnection = () => (current ??= connect());
 
   function connect() {
-    const newClient = createClient({
-      url,
-      pingInterval: PING_INTERVAL_MS,
-      socket: {
-        socketTimeout: SOCKET_TIMEOUT_MS,
-        // The default strategy of the client never reconnects after a socket timeout.
-        reconnectStrategy: (retries) => Math.min(50 * 2 ** retries, MAX_RECONNECT_PAUSE_MS) + Math.random() * 200,
-      },
-    });
-    newClient.on("error", (err: unknown) => {
+    const client = createClient({ url, socket: { reconnectStrategy: false } });
+    const interruptions = new Set<() => void>();
+
+    // Every subscriber starts over after a loss, so a lost connection is replaced and not repaired.
+    const drop = (err: unknown): void => {
+      if (current !== connection) {
+        return;
+      }
+      current = undefined;
+      clearInterval(ping);
       logger.warn({ err }, "redis connection lost");
-      const interrupted = [...interruptions];
-      interruptions.clear();
-      interrupted.forEach((onInterrupted) => onInterrupted());
-    });
-    newClient.connect().catch((err: unknown) => logger.error({ err }, "redis connection closed"));
-    return newClient;
+      if (client.isOpen) {
+        client.destroy();
+      }
+      interruptions.forEach((onInterrupted) => onInterrupted());
+    };
+    const ping = setInterval(() => {
+      client.withCommandOptions({ timeout: PING_TIMEOUT_MS, rejectInFlight: true }).ping().catch(drop);
+    }, PING_INTERVAL_MS).unref();
+
+    const connection = { client, drop, interruptions, inChannelOrder: createKeyedQueue() };
+    client.on("error", drop);
+    client.connect().catch(drop);
+    return connection;
   }
 
-  let client: ReturnType<typeof connect> | undefined;
-  const getClient = () => (client ??= connect());
-
-  async function publishWithOneRetry(channel: string, message: string): Promise<void> {
-    const options = { abortSignal: AbortSignal.timeout(PUBLISH_TIMEOUT_MS), rejectInFlight: true };
-    const send = () => getClient().withCommandOptions(options).publish(channel, message);
-    await send().catch(send);
+  async function publishOnce(channel: string, message: string): Promise<void> {
+    const { client, drop } = getConnection();
+    const abortSignal = AbortSignal.timeout(PUBLISH_TIMEOUT_MS);
+    try {
+      await client.withCommandOptions({ abortSignal, rejectInFlight: true }).publish(channel, message);
+    } catch (err) {
+      if (abortSignal.aborted) {
+        drop(err);
+      }
+      throw err;
+    }
   }
 
   return {
     publish: async (channel, event) => {
       try {
-        await publishWithOneRetry(channel, JSON.stringify(event));
+        const send = () => publishOnce(channel, JSON.stringify(event));
+        await send().catch(send);
       } catch (err) {
         logger.warn({ err }, "realtime event not published");
       }
@@ -59,9 +70,11 @@ export function createRedisRealtime(url: string, logger: LoggerType): RealtimePo
         }
       };
       const interrupt = () => onInterrupted();
+      const connection = getConnection();
+      const { client, interruptions, inChannelOrder } = connection;
       interruptions.add(interrupt);
       try {
-        await inChannelOrder(channel, () => getClient().subscribe(channel, listener));
+        await inChannelOrder(channel, () => client.subscribe(channel, listener));
       } catch (err) {
         interruptions.delete(interrupt);
         throw err;
@@ -69,7 +82,13 @@ export function createRedisRealtime(url: string, logger: LoggerType): RealtimePo
       return {
         unsubscribe: async () => {
           interruptions.delete(interrupt);
-          await inChannelOrder(channel, () => getClient().unsubscribe(channel, listener));
+          try {
+            await inChannelOrder(channel, () => client.unsubscribe(channel, listener));
+          } catch (err) {
+            if (current === connection) {
+              throw err;
+            }
+          }
         },
       };
     },

@@ -1,10 +1,48 @@
 import { implement } from "@orpc/server";
+import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { profileContract } from "@workspace/contract/profile/profile.contract";
-import { authedMiddleware, type RequestContextType, requestContextMiddleware } from "#src/shared/orpc/orpc.middleware";
+import type { GetProfileUseCase } from "#src/module/profile/application/get-profile.use-case";
+import type { GetTeachingSettingsUseCase } from "#src/module/profile/application/get-teaching-settings.use-case";
+import type { InitializeProfileUseCase } from "#src/module/profile/application/initialize-profile.use-case";
+import type { UpdateProfileUseCase } from "#src/module/profile/application/update-profile.use-case";
+import type { UpdateTeachingSettingsUseCase } from "#src/module/profile/application/update-teaching-settings.use-case";
+import {
+  authedMiddleware,
+  type RequestContextType,
+  requestContextMiddleware,
+  requireWorkspaceRole,
+} from "#src/shared/orpc/orpc.middleware";
 
 const os = implement(profileContract)
   .$context<RequestContextType>()
   .use(requestContextMiddleware)
   .use(authedMiddleware);
+const forTutor = os.use(requireWorkspaceRole(UserRole.Tutor));
 
-export const profileRouter = os.router({});
+type ProfileRouterDepsType = {
+  getProfile: GetProfileUseCase;
+  updateProfile: UpdateProfileUseCase;
+  initializeProfile: InitializeProfileUseCase;
+  getTeachingSettings: GetTeachingSettingsUseCase;
+  updateTeachingSettings: UpdateTeachingSettingsUseCase;
+};
+
+export function createProfileRouter({
+  getProfile,
+  updateProfile,
+  initializeProfile,
+  getTeachingSettings,
+  updateTeachingSettings,
+}: ProfileRouterDepsType) {
+  return os.router({
+    get: os.get.handler(({ context }) => getProfile.execute(context.scope)),
+    update: os.update.handler(({ input, context }) => updateProfile.execute(context.scope, input)),
+    initialize: os.initialize.handler(({ input, context }) => initializeProfile.execute(context.scope, input)),
+    getTeachingSettings: forTutor.getTeachingSettings.handler(({ context }) =>
+      getTeachingSettings.execute(context.scope),
+    ),
+    updateTeachingSettings: forTutor.updateTeachingSettings.handler(({ input, context }) =>
+      updateTeachingSettings.execute(context.scope, input),
+    ),
+  });
+}
