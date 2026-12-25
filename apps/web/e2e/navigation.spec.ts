@@ -66,17 +66,13 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   await page.screenshot({ path: testInfo.outputPath("not-found.png") });
 });
 
-test("the lesson and its call show a place for every part", async ({ page }, testInfo) => {
+test("the lesson shows a place for every part", async ({ page }, testInfo) => {
   await signUp(page);
   const parts = page.getByRole("main").getByRole("heading", { level: 2 });
 
   await page.goto("/lessons/any");
   await expect(parts).toHaveText(["Call", "Materials", "Whiteboards", "Homework", "Recordings", "Attendance"]);
   await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
-
-  await page.goto("/lessons/any/call");
-  await expect(parts).toHaveText(["Whiteboards", "Materials", "Plan", "Chat"]);
-  await page.screenshot({ path: testInfo.outputPath("call.png"), fullPage: true });
 });
 
 test("on a phone the menu opens with a keyboard, leads to a section and closes", async ({ page }, testInfo) => {

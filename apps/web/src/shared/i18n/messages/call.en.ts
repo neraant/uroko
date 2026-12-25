@@ -1,7 +1,42 @@
 export const callEn = {
   page: {
     title: "Lesson call",
-    description: "Check your camera and sound before you join.",
+  },
+  status: {
+    startsAt: "The lesson starts on {time}.",
+    early: "You can join from {time}. Meanwhile, check your camera and sound.",
+    waiting: "The tutor hasn’t started the call yet. You can come in and wait.",
+    open: "You can join now.",
+    ended: "This call is over",
+    cancelled: "This lesson is cancelled",
+    elsewhere: "This lesson isn’t held in Uroko",
+  },
+  join: "Join the call",
+  backToLesson: "Back to the lesson",
+  waitingRoom: {
+    title: "Waiting for the tutor",
+    description: "You’ll enter the call by yourself as soon as the tutor starts it. Keep this page open.",
+    back: "Go back",
+  },
+  room: {
+    connecting: "Connecting…",
+    connected: "You’re in the call",
+    participants: "In the call",
+    you: "You",
+    tutor: "Tutor",
+    admin: "Administrator",
+    leave: "Leave the call",
+    rejoin: "Join again",
+    back: "Go back",
+    failed: "Couldn’t connect to the call",
+    disconnected: "You’re no longer in the call",
+    disconnectedDescription: "The connection was lost, or you joined from another tab or device.",
+  },
+  errors: {
+    CALL_NOT_FOUND: "There is no such call, or it isn’t available to you.",
+    CALL_NOT_OPEN: "You can’t join this call right now. Go back to see why.",
+    CALL_VIDEO_UNAVAILABLE:
+      "Video calls don’t work right now. Try again in a few minutes. If it doesn’t help, agree on another way to hold the lesson.",
   },
   deviceTest: {
     camera: {
@@ -75,10 +110,5 @@ export const callEn = {
   },
   lesson: {
     title: "Call",
-    empty: "You’ll join the lesson call from here.",
-  },
-  lesson: {
-    title: "Call",
-    empty: "You’ll join the lesson call from here.",
   },
 } as const;

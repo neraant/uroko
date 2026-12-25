@@ -4,7 +4,42 @@ import type { TranslationType } from "@/shared/i18n/translation.type";
 export const callRu: TranslationType<typeof callEn> = {
   page: {
     title: "Звонок",
-    description: "Проверьте камеру и звук перед входом.",
+  },
+  status: {
+    startsAt: "Начало урока: {time}.",
+    early: "Войти можно с {time}. А пока проверьте камеру и звук.",
+    waiting: "Преподаватель ещё не начал звонок. Можно войти и подождать.",
+    open: "Можно входить.",
+    ended: "Звонок завершён",
+    cancelled: "Урок отменён",
+    elsewhere: "Этот урок проходит не в Uroko",
+  },
+  join: "Войти в звонок",
+  backToLesson: "Вернуться к уроку",
+  waitingRoom: {
+    title: "Ждём преподавателя",
+    description: "Вы войдёте в звонок сами, как только преподаватель его начнёт. Не закрывайте страницу.",
+    back: "Назад",
+  },
+  room: {
+    connecting: "Подключаемся…",
+    connected: "Вы в звонке",
+    participants: "В звонке",
+    you: "Вы",
+    tutor: "Преподаватель",
+    admin: "Администратор",
+    leave: "Выйти из звонка",
+    rejoin: "Войти снова",
+    back: "Назад",
+    failed: "Не удалось подключиться к звонку",
+    disconnected: "Вы больше не в звонке",
+    disconnectedDescription: "Связь прервалась, или вы вошли с другой вкладки или устройства.",
+  },
+  errors: {
+    CALL_NOT_FOUND: "Такого звонка нет, или он вам недоступен.",
+    CALL_NOT_OPEN: "Сейчас войти в этот звонок нельзя. Вернитесь назад, чтобы узнать причину.",
+    CALL_VIDEO_UNAVAILABLE:
+      "Видеозвонки сейчас не работают. Попробуйте через несколько минут. Если не поможет, договоритесь провести урок по-другому.",
   },
   deviceTest: {
     camera: {
@@ -79,10 +114,5 @@ export const callRu: TranslationType<typeof callEn> = {
   },
   lesson: {
     title: "Звонок",
-    empty: "Отсюда вы будете подключаться к звонку.",
-  },
-  lesson: {
-    title: "Звонок",
-    empty: "Отсюда вы будете подключаться к звонку.",
   },
 };
