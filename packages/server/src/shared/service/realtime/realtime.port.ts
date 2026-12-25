@@ -1,15 +1,14 @@
-export type RealtimeJsonType =
-  string | number | boolean | null | RealtimeJsonType[] | { [key: string]: RealtimeJsonType };
-
-export type RealtimeEventType = { type: string; data?: RealtimeJsonType };
+import type { RealtimeEventType } from "@workspace/contract/shared/realtime.schema";
 
 export type RealtimeListenerType = (channel: string, event: RealtimeEventType) => void;
+
+export type RealtimeSubscriptionType = { unsubscribe: () => Promise<void> };
 
 export type RealtimePortType = {
   publish: (channel: string, event: RealtimeEventType) => Promise<void>;
   subscribe: (subscription: {
-    channels: string[];
+    channel: string;
     onEvent: RealtimeListenerType;
     onInterrupted: () => void;
-  }) => Promise<{ unsubscribe: () => Promise<void> }>;
+  }) => Promise<RealtimeSubscriptionType>;
 };
