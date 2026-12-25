@@ -5,12 +5,13 @@ import { PdfPage } from "@/shared/file/viewer/pdf-page";
 import type { ViewProps } from "@/shared/file/viewer/view-props.type";
 import { ZoomArea } from "@/shared/file/viewer/zoom-area";
 
-type OpenedPdfType = { document: PDFDocumentProxy; firstPageRatio: number };
+type OpenedPdfType = { document: PDFDocumentProxy; firstPageRatio: number; attempt: number };
 
 export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [pdf, setPdf] = useState<OpenedPdfType>();
+  const [attempt, setAttempt] = useState(0);
   const reportReady = useEffectEvent(onReady);
   const reportError = useEffectEvent(onError);
 
@@ -22,7 +23,7 @@ export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
         const document = await openPdf(file.url, abort.signal);
         const { width, height } = (await document.getPage(1)).getViewport({ scale: 1 });
         if (!abort.signal.aborted) {
-          setPdf({ document, firstPageRatio: width / height });
+          setPdf({ document, firstPageRatio: width / height, attempt });
           reportReady();
         }
       } catch {
@@ -34,7 +35,7 @@ export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
 
     void open();
     return () => abort.abort();
-  }, [file.url]);
+  }, [file.url, attempt]);
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
@@ -45,16 +46,17 @@ export function PdfView({ file, zoom, onReady, onError }: ViewProps) {
   }, []);
 
   return (
-    <ZoomArea label={file.name} zoom={zoom} contentRef={contentRef} className="flex flex-col gap-3">
+    <ZoomArea label={file.name} zoom={zoom} startsAt="top" contentRef={contentRef} className="flex flex-col gap-3">
       {pdf &&
         width > 0 &&
         Array.from({ length: pdf.document.numPages }, (_, index) => (
           <PdfPage
-            key={index}
+            key={`${pdf.attempt}-${index}`}
             document={pdf.document}
             pageNumber={index + 1}
             width={width}
             expectedRatio={pdf.firstPageRatio}
+            onRetry={() => setAttempt(pdf.attempt + 1)}
           />
         ))}
     </ZoomArea>

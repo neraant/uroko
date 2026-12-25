@@ -4,7 +4,7 @@ import { ZoomArea } from "@/shared/file/viewer/zoom-area";
 
 export function ImageView({ file, zoom, onReady, onError }: ViewProps) {
   return (
-    <ZoomArea label={file.name} zoom={zoom} className="h-[calc(100%*var(--zoom))]">
+    <ZoomArea label={file.name} zoom={zoom} startsAt="middle" className="h-[calc(100%*var(--zoom))]">
       <Image
         unoptimized
         fill

@@ -4,13 +4,14 @@ import { type PropsWithChildren, type Ref, useLayoutEffect, useRef } from "react
 type ZoomAreaProps = PropsWithChildren<{
   label: string;
   zoom: number;
+  startsAt: "top" | "middle";
   contentRef?: Ref<HTMLDivElement>;
   className?: string;
 }>;
 
-export function ZoomArea({ label, zoom, contentRef, className, children }: ZoomAreaProps) {
+export function ZoomArea({ label, zoom, startsAt, contentRef, className, children }: ZoomAreaProps) {
   const areaRef = useRef<HTMLDivElement>(null);
-  const centerRef = useRef({ x: 0.5, y: 0 });
+  const centerRef = useRef({ x: 0.5, y: startsAt === "top" ? 0 : 0.5 });
 
   function rememberCenter({ scrollLeft, scrollTop, clientWidth, clientHeight, scrollWidth, scrollHeight }: Element) {
     centerRef.current = {

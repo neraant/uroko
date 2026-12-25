@@ -12,9 +12,10 @@ type PdfPageProps = {
   pageNumber: number;
   width: number;
   expectedRatio: number;
+  onRetry: () => void;
 };
 
-export function PdfPage({ document: pdf, pageNumber, width, expectedRatio }: PdfPageProps) {
+export function PdfPage({ document: pdf, pageNumber, width, expectedRatio, onRetry }: PdfPageProps) {
   const t = useTranslations("file.viewer");
   const pageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -108,6 +109,11 @@ export function PdfPage({ document: pdf, pageNumber, width, expectedRatio }: Pdf
     };
   }, [page, isNear]);
 
+  function retry() {
+    pageRef.current?.closest<HTMLElement>("[role=region]")?.focus();
+    onRetry();
+  }
+
   return (
     <div
       ref={pageRef}
@@ -121,7 +127,7 @@ export function PdfPage({ document: pdf, pageNumber, width, expectedRatio }: Pdf
       {hasFailed && (
         <div className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-card p-4 text-center">
           <p role="alert">{t("pageFailed")}</p>
-          <Button variant="outline" onClick={() => setHasFailed(false)}>
+          <Button variant="outline" onClick={retry}>
             {t("tryAgain")}
           </Button>
         </div>

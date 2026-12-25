@@ -1,7 +1,12 @@
 "use client";
 
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { Suspense } from "react";
+import { UsedSpace } from "@/module/file/components/used-space";
 
 export default function Page() {
-  return <ComingSoon />;
+  return (
+    <Suspense fallback={<UsedSpace.Skeleton />}>
+      <UsedSpace />
+    </Suspense>
+  );
 }
