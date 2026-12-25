@@ -48,10 +48,10 @@ Stages 1–5 overlap in time, the dependencies set the order. F08 and F09 come f
 2. Implementation by `AGENTS.md`: first a test of the rule, then the layers, then e2e of the main flow.
 3. `pnpm check`, `pnpm e2e`, screenshots, the `no-comments` skill.
 4. A PR into `master` by the repository template, with criteria numbers and evidence.
-5. Review by a separate agent that did not write the code (`correctness-review` and `security-review`).
-6. Fix serious findings, wait for the PR's CI to be green, merge, then look at `master` as described below. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
+5. ~~Review by a separate agent.~~ Suspended for now: on 2026-12-25 Anton asked to skip the independent review, this also replaces step 6 of `AGENTS.md`. Tests and green CI stay required. Write "No independent review" under Risks in the PR, see [deferred.md](deferred.md#independent-review).
+6. Wait for the PR's CI to be green, merge, then look at `master` as described below. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
 
-When to merge, after the review and fixes:
+When to merge:
 
 - The PR's own checks are green and the branch contains a recent `master`: merge `master` in again if it has since changed files that you touch. Do not wait for the CI run on `master` before merging.
 - After merging look at the newest finished run on `master`. A later merge may cancel the run of yours.

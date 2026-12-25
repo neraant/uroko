@@ -35,6 +35,10 @@ Also incomplete until these tasks are done:
 
 **Do not create an admin account in production before X01.** The admin role works on the server, but its second factor does not exist yet. Sign-up cannot create an admin.
 
+## Independent review
+
+Suspended on 2026-12-25. PRs merged since then had tests and green CI, but no `correctness-review` or `security-review` by a separate agent. To catch up, review every PR that has "No independent review" under Risks. Start with access rights: files, invitations, chats, calls and payments.
+
 ## Taking a task back
 
 1. Set its status to `todo` and remove its row here.
