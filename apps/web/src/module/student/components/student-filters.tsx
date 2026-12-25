@@ -1,6 +1,6 @@
 "use client";
 
-import { StudentStatus, type StudentStatusType } from "@workspace/contract/student/student.schema";
+import { SEARCH_MAX_LENGTH, StudentStatus, type StudentStatusType } from "@workspace/contract/student/student.schema";
 import { Input } from "@workspace/design-system/components/ui/input";
 import {
   Select,
@@ -34,6 +34,7 @@ export function StudentFilters({ value, subjects, onChange }: StudentFiltersProp
         type="search"
         aria-label={t("search")}
         placeholder={t("search")}
+        maxLength={SEARCH_MAX_LENGTH}
         value={value.search}
         onChange={(event) => onChange({ ...value, search: event.target.value })}
       />

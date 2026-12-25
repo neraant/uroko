@@ -13,6 +13,7 @@ import {
 } from "@workspace/design-system/components/ui/dialog";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import { StudentForm } from "@/module/student/components/student-form";
 import { createEmptyForm } from "@/module/student/schema/student-form.schema";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -25,19 +26,21 @@ type CreateStudentDialogProps = {
 export function CreateStudentDialog({ label }: CreateStudentDialogProps) {
   const t = useTranslations("student.create");
   const locale = useLocale();
+  const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation(
     orpc.student.create.mutationOptions({
       onSuccess: ({ id }) => {
         void queryClient.invalidateQueries({ queryKey: orpc.student.key() });
+        setIsOpen(false);
         router.push(`${routes.students}/${id}`);
       },
     }),
   );
 
   return (
-    <Dialog>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger render={<Button />}>{label}</DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader>
