@@ -61,19 +61,40 @@ export class LessonSeriesDrizzleRepository implements LessonSeriesRepositoryType
       });
   }
 
+  async lockGroup(groupId: string): Promise<void> {
+    await this.db.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`lesson-group:${groupId}`}, 0))`);
+  }
+
   async findForUpdate(id: string): Promise<LessonSeriesType | null> {
     const [row] = await this.db.select().from(lessonSeriesTable).where(eq(lessonSeriesTable.id, id)).for("update");
-    if (!row) return null;
+    return row ? toSeries(row) : null;
+  }
 
-    const { studentId, groupId, startDate, isoWeekdays, intervalWeeks, endDate, occurrenceCount, ...series } = row;
-    const { price, currency, startTime, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = series;
-    return {
-      ...rest,
-      audience: { studentId, groupId } as AudienceRefType,
-      recurrence: { startDate, isoWeekdays, intervalWeeks, endDate, occurrenceCount },
-      startTime: startTime.slice(0, "00:00".length),
-      price: { price, currency: currencySchema.parse(currency) },
-    };
+  async listFollowing(series: LessonSeriesType, fromDate: string): Promise<LessonSeriesType[]> {
+    const { audience, recurrence, startTime, timeZone } = series;
+    const rows = await this.db
+      .select()
+      .from(lessonSeriesTable)
+      .where(
+        and(
+          eq(lessonSeriesTable.tutorId, series.tutorId),
+          audience.studentId === null
+            ? eq(lessonSeriesTable.groupId, audience.groupId)
+            : eq(lessonSeriesTable.studentId, audience.studentId),
+          eq(lessonSeriesTable.timeZone, timeZone),
+          eq(lessonSeriesTable.intervalWeeks, recurrence.intervalWeeks),
+        ),
+      )
+      .orderBy(asc(lessonSeriesTable.id));
+    return rows
+      .map(toSeries)
+      .filter(
+        (candidate) =>
+          candidate.id !== series.id &&
+          candidate.recurrence.startDate >= fromDate &&
+          candidate.startTime === startTime &&
+          sameWeekdays(candidate.recurrence.isoWeekdays, recurrence.isoWeekdays),
+      );
   }
 
   async findIdsToExtend(horizon: string): Promise<string[]> {
@@ -147,3 +168,19 @@ export const createSeriesTransaction =
   (db: DatabaseType, bindTo: (tx: TransactionType) => Omit<SeriesContextType, "series">): SeriesTransactionType =>
   (work) =>
     db.transaction((tx) => work({ ...bindTo(tx), series: new LessonSeriesDrizzleRepository(tx) }));
+
+function toSeries(row: typeof lessonSeriesTable.$inferSelect): LessonSeriesType {
+  const { studentId, groupId, startDate, isoWeekdays, intervalWeeks, endDate, occurrenceCount, ...series } = row;
+  const { price, currency, startTime, createdAt: _createdAt, updatedAt: _updatedAt, ...rest } = series;
+  return {
+    ...rest,
+    audience: { studentId, groupId } as AudienceRefType,
+    recurrence: { startDate, isoWeekdays, intervalWeeks, endDate, occurrenceCount },
+    startTime: startTime.slice(0, "00:00".length),
+    price: { price, currency: currencySchema.parse(currency) },
+  };
+}
+
+const sameWeekdays = (left: number[], right: number[]): boolean =>
+  left.length === right.length &&
+  left.toSorted((a, b) => a - b).every((day, index) => day === right.toSorted((a, b) => a - b)[index]);

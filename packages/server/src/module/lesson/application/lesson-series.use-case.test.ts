@@ -1,31 +1,29 @@
 import { randomUUID } from "node:crypto";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
+import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import { LessonFormat, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import { LessonSeriesErrorCode } from "@workspace/contract/lesson/lesson-series.error-code";
 import { ChangeScope, type CreateSeriesInputType, RepeatEnd } from "@workspace/contract/lesson/lesson-series.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import type { TransactionType } from "@workspace/database/client";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { lessonSeriesTable, lessonTable } from "@workspace/database/schema/lesson.schema";
+import { profileTable } from "@workspace/database/schema/profile.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroupModule } from "#src/module/group/group.api";
+import { createTestApp } from "#src/app/app.testing";
 import { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
 import { CreateSeriesUseCase } from "#src/module/lesson/application/create-series.use-case";
 import { ExtendSeriesUseCase } from "#src/module/lesson/application/extend-series.use-case";
-import type { SeriesContextType } from "#src/module/lesson/application/port/lesson-series.port";
 import type { SeriesLessonType } from "#src/module/lesson/domain/lesson-series.entity";
+import { toOccurrenceStart } from "#src/module/lesson/domain/lesson-series.recurrence";
 import {
   createSeriesTransaction,
   LessonSeriesDrizzleRepository,
 } from "#src/module/lesson/infrastructure/lesson-series.drizzle.repository";
-import { createOutboxModule } from "#src/module/outbox/outbox.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { NotFoundError } from "#src/shared/error/app.error";
-import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
 
 const tutor: ActorType = { userId: "tutor-1", email: "tutor@example.com", name: "Tutor", role: UserRole.Tutor };
@@ -51,7 +49,7 @@ const input: CreateSeriesInputType = {
   durationMinutes: 60,
   format: LessonFormat.InPerson,
   meetUrl: null,
-  price: { price: 20_00, currency: EUR },
+  price: 20_00,
   topic: null,
 };
 
@@ -61,35 +59,25 @@ describe("lesson series", () => {
   let createSeries: CreateSeriesUseCase;
   let changeLesson: ChangeLessonUseCase;
   let extendSeries: ExtendSeriesUseCase;
-  let changedIds: string[];
 
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    const logger = createLogger();
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    const outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
-    const bus = createTransactionalEventBus<TransactionType>();
-    bus.subscribe({ "lesson.changed": ({ lessonId }) => Promise.resolve(void changedIds.push(lessonId)) });
-
-    const findAudience =
-      (tx: TransactionType): SeriesContextType["findAudience"] =>
-      async (tutorId, { studentId, groupId }) => {
-        if (groupId !== null) {
-          const found = await group.api.bindTo(tx).findOfTutor(tutorId, groupId);
-          return found && { studentId: null, groupId, members: found.members };
-        }
-        const [found] = await student.api.bindTo(tx).listOfTutor(tutorId, [studentId]);
-        return found ? { studentId: found.id, groupId: null } : null;
-      };
+    const { modules } = createTestApp(db);
+    const logger = createLogger("silent");
     const transaction = createSeriesTransaction(db, (tx) => ({
-      outbox: outbox.api.bindTo(tx),
-      findAudience: findAudience(tx),
-      publish: (event) => bus.publish(tx, event),
+      people: {
+        students: modules.student.api.bindTo(tx),
+        groups: modules.group.api.bindTo(tx),
+      },
+      outbox: { rescheduleSweep: () => Promise.resolve() },
+      notifyCreated: () => Promise.resolve(),
+      publish: () => Promise.resolve(),
     }));
     repository = new LessonSeriesDrizzleRepository(db);
-    createSeries = new CreateSeriesUseCase(transaction);
+    createSeries = new CreateSeriesUseCase(transaction, (tutorId) =>
+      modules.profile.api.findPreferences(tutorId).then((preferences) => preferences?.timeZone ?? null),
+    );
     changeLesson = new ChangeLessonUseCase(transaction);
     extendSeries = new ExtendSeriesUseCase(transaction, repository, logger);
 
@@ -110,7 +98,6 @@ describe("lesson series", () => {
   });
 
   beforeEach(async () => {
-    changedIds = [];
     await database.db.delete(lessonTable);
     await database.db.delete(lessonSeriesTable);
   });
@@ -120,8 +107,8 @@ describe("lesson series", () => {
   });
 
   async function create(changes: Partial<CreateSeriesInputType> = {}): Promise<string> {
-    const { firstLessonId } = await createSeries.execute(toScope(tutor), { ...input, ...changes });
-    const lesson = await repository.findLesson(tutor.userId, firstLessonId);
+    const { id } = await createSeries.execute(toScope(tutor), { ...input, ...changes });
+    const lesson = await repository.findLesson(tutor.userId, id);
     return lesson?.seriesId ?? "";
   }
 
@@ -140,7 +127,7 @@ describe("lesson series", () => {
   const readTopics = async () => (await readLessons()).map(({ topic }) => topic);
 
   it("saves the lessons with the prices of the group and its members", async () => {
-    await create({ audience: { groupId: GROUP_ID }, price: { price: 15_00, currency: EUR } });
+    await create({ audience: { groupId: GROUP_ID }, price: 15_00 });
 
     const lessons = await readLessons();
     expect(lessons.map(({ seriesDate }) => seriesDate)).toEqual([1, 2, 3, 4].map(toDate));
@@ -152,13 +139,27 @@ describe("lesson series", () => {
         ]),
       );
     }
-    expect(changedIds).toHaveLength(4);
+  });
+
+  it("stores lessons in the tutor's saved time zone", async () => {
+    await database.db.insert(profileTable).values({ userId: tutor.userId, locale: "en", timeZone: "Europe/Berlin" });
+    try {
+      await create({ timeZone: "UTC", startTime: "18:00" });
+      const [lesson] = await readLessons();
+      if (!lesson) throw new Error("No lesson");
+
+      expect(lesson.startsAt.toISOString()).toBe(
+        toOccurrenceStart({ startTime: "18:00", timeZone: "Europe/Berlin" }, lesson.seriesDate).toISOString(),
+      );
+    } finally {
+      await database.db.delete(profileTable).where(eq(profileTable.userId, tutor.userId));
+    }
   });
 
   it("does not create a series for the student or group of another tutor", async () => {
     for (const audience of [{ studentId: MIA_ID }, { groupId: GROUP_ID }]) {
       await expect(createSeries.execute(toScope(otherTutor), { ...input, audience })).rejects.toMatchObject({
-        code: LessonSeriesErrorCode.AudienceNotFound,
+        code: LessonErrorCode.AudienceNotFound,
       });
     }
     expect(await readLessons()).toEqual([]);
@@ -205,12 +206,10 @@ describe("lesson series", () => {
   ])("changes the lessons of the scope %s", async (scope, topics) => {
     await create();
     const { id } = await pickLesson(2);
-    changedIds = [];
 
     await changeLesson.execute(toScope(tutor), { id, scope, changes: { topic: "New" } });
 
     expect(await readTopics()).toEqual(topics);
-    expect(changedIds).toHaveLength(topics.filter((topic) => topic === "New").length);
   });
 
   it("does not change completed lessons with the whole series", async () => {

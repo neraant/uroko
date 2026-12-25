@@ -1,8 +1,10 @@
 import { implement } from "@orpc/server";
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { lessonContract } from "@workspace/contract/lesson/lesson.contract";
+import type { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
 import type { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import type { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
+import type { CreateSeriesUseCase } from "#src/module/lesson/application/create-series.use-case";
 import type { DeleteBusySlotUseCase } from "#src/module/lesson/application/delete-busy-slot.use-case";
 import type { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import type { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
@@ -20,6 +22,8 @@ import {
 
 type LessonUseCasesType = {
   createLesson: CreateLessonUseCase;
+  createSeries: CreateSeriesUseCase;
+  changeLesson: ChangeLessonUseCase;
   listLessons: ListLessonsUseCase;
   getLesson: GetLessonUseCase;
   getDefaults: GetLessonDefaultsUseCase;
@@ -40,6 +44,12 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
     create: os.create
       .use(requireTutor)
       .handler(({ context, input }) => useCases.createLesson.execute(context.scope, input)),
+    createSeries: os.createSeries
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.createSeries.execute(context.scope, input)),
+    change: os.change
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.changeLesson.execute(context.scope, input)),
     list: os.list
       .use(requireParticipant)
       .handler(({ context, input }) => useCases.listLessons.execute(context.scope, input)),

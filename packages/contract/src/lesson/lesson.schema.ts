@@ -97,6 +97,9 @@ export type LessonPageType = z.infer<typeof lessonPageSchema>;
 export const lessonDtoSchema = lessonListItemDtoSchema.extend({
   access: z.enum(LessonAccess),
   isTutor: z.boolean(),
+  seriesId: z.uuid().nullable(),
+  price: lessonPriceSchema,
+  currency: currencySchema,
   /** A student sees only themselves here. */
   participants: z.array(z.object({ studentId: z.uuid(), name: z.string(), price: z.int(), currency: currencySchema })),
 });

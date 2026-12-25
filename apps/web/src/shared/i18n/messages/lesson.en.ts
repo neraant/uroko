@@ -1,5 +1,9 @@
 import { BusySlotErrorCode, type BusySlotErrorCodeType } from "@workspace/contract/lesson/busy-slot.error-code";
 import { LessonErrorCode, type LessonErrorCodeType } from "@workspace/contract/lesson/lesson.error-code";
+import {
+  LessonSeriesErrorCode,
+  type LessonSeriesErrorCodeType,
+} from "@workspace/contract/lesson/lesson-series.error-code";
 
 export const lessonEn = {
   calendar: {
@@ -48,6 +52,8 @@ export const lessonEn = {
     participants: "Participants",
     price: "Price",
     leftGroup: "You are no longer in this group, so its materials are closed.",
+    change: "Change",
+    series: "This lesson is part of a series.",
   },
   create: {
     title: "New lesson",
@@ -64,6 +70,32 @@ export const lessonEn = {
       in_person: "In person",
     },
     submit: "Create lesson",
+    seriesSubmit: "Create series",
+    repeat: "Repeat",
+    weekdays: "Days of the week",
+    weekday: {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday",
+    },
+    interval: "How often",
+    intervals: {
+      "1": "Every week",
+      "2": "Every two weeks",
+    },
+    ends: "Ends",
+    end: {
+      never: "Does not end",
+      date: "On a date",
+      count: "After a number of lessons",
+    },
+    endDate: "Last date",
+    endCount: "Number of lessons",
+    topic: "Topic",
     overlap: {
       title: "You already have plans at this time",
       busy: "Busy",
@@ -97,6 +129,16 @@ export const lessonEn = {
     title: "Attendance",
     empty: "After the lesson you’ll see here who was there.",
   },
+  edit: {
+    title: "Change lesson",
+    submit: "Save",
+    scope: "What to change",
+    scopes: {
+      lesson: "This lesson",
+      following: "This and the following lessons",
+      series: "The whole series",
+    },
+  },
   errors: {
     [LessonErrorCode.NotFound]: "We couldn’t find this lesson",
     [LessonErrorCode.AudienceNotFound]: "This student or group no longer exists",
@@ -105,5 +147,10 @@ export const lessonEn = {
     [LessonErrorCode.GroupEmpty]: "There is no one in this group yet. Add students first.",
     [LessonErrorCode.NotScheduled]: "Only a scheduled lesson can be moved.",
     [BusySlotErrorCode.NotFound]: "This busy time is already gone. Refresh the page.",
-  } satisfies Record<LessonErrorCodeType | BusySlotErrorCodeType, string>,
+    [LessonSeriesErrorCode.NotFound]: "We couldn’t find this lesson",
+    [LessonSeriesErrorCode.AudienceNotFound]: "This student or group no longer exists",
+    [LessonSeriesErrorCode.NoLessons]: "This series has no lessons in the next 12 months.",
+    [LessonSeriesErrorCode.StartsInPast]: "A series cannot start in the past.",
+    [LessonSeriesErrorCode.NothingToChange]: "There are no upcoming lessons to change.",
+  } satisfies Record<LessonErrorCodeType | BusySlotErrorCodeType | LessonSeriesErrorCodeType, string>,
 } as const;

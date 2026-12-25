@@ -109,7 +109,6 @@ export function extendSeries({ series, audience, now, createId }: ExtendSeriesTy
   return { series: { ...series, generatedUntil: horizon }, lessons };
 }
 
-/** Lessons on or after `fromDate` join the changed series, and only the upcoming ones take the changes. */
 export function changeSeries({ series, lessons, audience, fromDate, changes, now, createId }: ChangeSeriesType): {
   ended: LessonSeriesType | null;
   current: LessonSeriesType;
@@ -156,7 +155,6 @@ export function changeLesson<TLesson extends EditableLessonType>(
 export const isUpcoming = ({ status, startsAt }: LessonType, now: Date): boolean =>
   status === LessonStatus.Scheduled && startsAt > now;
 
-/** A value that was edited in one lesson differs from the old series, and the lesson keeps it. */
 function followSeries(
   lesson: SeriesLessonType,
   old: LessonSeriesType,

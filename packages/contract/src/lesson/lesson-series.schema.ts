@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { lessonFormatSchema } from "#src/lesson/lesson.schema";
+import { durationMinutesSchema, lessonFormatSchema, lessonPriceSchema } from "#src/lesson/lesson.schema";
 import { currencySchema } from "#src/shared/currency.schema";
 import { textSchema } from "#src/shared/text.schema";
 
@@ -22,15 +22,17 @@ const isTimeZone = (value: string): boolean => {
   }
 };
 
+const moneySchema = z.object({ price: lessonPriceSchema, currency: currencySchema });
+
 const templateSchema = z.object({
-  durationMinutes: z.int().min(5).max(720),
+  durationMinutes: durationMinutesSchema,
   format: lessonFormatSchema,
   meetUrl: z.url({ protocol: /^https$/ }).nullable(),
-  price: z.object({ price: z.int().min(0), currency: currencySchema }),
+  price: moneySchema,
   topic: textSchema.max(200).nullable(),
 });
 
-export const createSeriesInputSchema = templateSchema.extend({
+export const createSeriesInputSchema = templateSchema.omit({ price: true }).extend({
   audience: z.union([z.object({ studentId: z.uuid() }).strict(), z.object({ groupId: z.uuid() }).strict()]),
   isoWeekdays: z.array(z.int().min(1).max(7)).min(1).max(7),
   intervalWeeks: z.union([z.literal(1), z.literal(2)]),
@@ -38,6 +40,7 @@ export const createSeriesInputSchema = templateSchema.extend({
   startTime: z.iso.time({ precision: -1 }),
   timeZone: z.string().refine(isTimeZone),
   end: repeatEndSchema,
+  price: lessonPriceSchema,
 });
 export type CreateSeriesInputType = z.infer<typeof createSeriesInputSchema>;
 
@@ -46,6 +49,8 @@ export const ChangeScope = { Lesson: "lesson", Following: "following", Series: "
 export const changeLessonInputSchema = z.object({
   id: z.uuid(),
   scope: z.enum(ChangeScope),
-  changes: templateSchema.partial(),
+  changes: templateSchema.partial().extend({
+    startTime: z.iso.time({ precision: -1 }).optional(),
+  }),
 });
 export type ChangeLessonInputType = z.infer<typeof changeLessonInputSchema>;

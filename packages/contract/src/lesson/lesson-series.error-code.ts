@@ -5,3 +5,4 @@ export const LessonSeriesErrorCode = {
   StartsInPast: "LESSON_SERIES_STARTS_IN_PAST",
   NothingToChange: "LESSON_SERIES_NOTHING_TO_CHANGE",
 } as const;
+export type LessonSeriesErrorCodeType = (typeof LessonSeriesErrorCode)[keyof typeof LessonSeriesErrorCode];

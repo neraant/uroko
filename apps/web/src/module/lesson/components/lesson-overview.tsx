@@ -1,11 +1,12 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { LessonAccess } from "@workspace/contract/lesson/lesson.schema";
+import { LessonAccess, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { PageContainer } from "@workspace/design-system/components/layout/page";
 import { Row } from "@workspace/design-system/components/layout/row";
 import { Banner } from "@workspace/design-system/components/ui/banner";
+import { buttonVariants } from "@workspace/design-system/components/ui/button";
 import { Card } from "@workspace/design-system/components/ui/card";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { Typography } from "@workspace/design-system/components/ui/typography";
@@ -30,12 +31,30 @@ export function LessonOverview({ id, children }: LessonOverviewProps) {
   const { data: lesson } = useSuspenseQuery(orpc.lesson.get.queryOptions({ input: { id } }));
 
   return (
-    <PageContainer title={lesson.title} actions={<LessonStatusBadge status={lesson.status} />}>
+    <PageContainer
+      title={lesson.title}
+      actions={
+        <>
+          {lesson.isTutor && lesson.status === LessonStatus.Scheduled && lesson.startsAt > new Date() && (
+            <Link href={`${routes.lessons}/${id}/edit`} className={buttonVariants({ variant: "outline" })}>
+              {t("card.change")}
+            </Link>
+          )}
+          <LessonStatusBadge status={lesson.status} />
+        </>
+      }
+    >
       <Card>
         <Typography variant="label">{format.dateTimeRange(lesson.startsAt, lesson.endsAt, "dateTime")}</Typography>
         <Typography variant="text-sm" color="muted">
           {t(`create.formats.${lesson.format}`)}
         </Typography>
+        {lesson.seriesId !== null && (
+          <Typography variant="text-sm" color="muted">
+            {t("card.series")}
+          </Typography>
+        )}
+        {lesson.topic && <Typography variant="text-sm">{lesson.topic}</Typography>}
         <Column as="ul" gap="xs" aria-label={t("card.participants")}>
           {lesson.participants.map(({ studentId, name, price, currency }) => (
             <Row key={studentId} as="li" justify="between">
