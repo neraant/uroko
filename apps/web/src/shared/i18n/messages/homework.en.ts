@@ -47,6 +47,7 @@ export const homeworkEn = {
     title: "Title",
     description: "Description",
     files: "Files",
+    filesMax: "You can attach at most {max, number} files.",
     removeFile: "Remove {name}",
     links: "Links",
     link: "Link {number, number}",

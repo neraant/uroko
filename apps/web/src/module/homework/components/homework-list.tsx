@@ -8,7 +8,7 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { useTranslations } from "next-intl";
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import { browser } from "react-dom";
 import { HomeworkItem } from "@/module/homework/components/homework-item";
 import { ListPages } from "@/module/homework/components/list-pages";
@@ -25,14 +25,16 @@ const viewTexts = {
 type HomeworkListProps = {
   view: HomeworkViewType;
   studentId?: string;
+  lessonId?: string;
+  empty?: ReactNode;
 };
 
-export function HomeworkList({ view, studentId }: HomeworkListProps) {
+export function HomeworkList({ view, studentId, lessonId, empty }: HomeworkListProps) {
   use(browser());
   const t = useTranslations("homework");
   const list = useSuspenseInfiniteQuery(
     orpc.homework.list.infiniteOptions({
-      input: (cursor: string | undefined) => ({ view, studentId, cursor }),
+      input: (cursor: string | undefined) => ({ view, studentId, lessonId, cursor }),
       initialPageParam: undefined,
       getNextPageParam: ({ nextCursor }) => nextCursor,
     }),
@@ -41,11 +43,13 @@ export function HomeworkList({ view, studentId }: HomeworkListProps) {
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        illustration={<HomeworkIllustration />}
-        title={t(`${viewTexts[view]}.empty.title`)}
-        description={t(`${viewTexts[view]}.empty.description`)}
-      />
+      empty ?? (
+        <EmptyState
+          illustration={<HomeworkIllustration />}
+          title={t(`${viewTexts[view]}.empty.title`)}
+          description={t(`${viewTexts[view]}.empty.description`)}
+        />
+      )
     );
   }
 

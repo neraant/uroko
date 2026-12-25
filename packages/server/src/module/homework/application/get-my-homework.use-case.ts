@@ -6,6 +6,7 @@ import type {
   HomeworkRepositoryType,
 } from "#src/module/homework/application/port/homework.port";
 import { HomeworkErrors } from "#src/module/homework/domain/homework.error";
+import { FileTarget } from "#src/shared/file/file.port";
 
 export class GetMyHomeworkUseCase {
   constructor(
@@ -14,7 +15,7 @@ export class GetMyHomeworkUseCase {
   ) {}
 
   async execute({ workspace }: ScopeType, { id }: HomeworkIdType): Promise<GivenHomeworkDtoType> {
-    const { students, tutors } = this.getModules();
+    const { students, tutors, files } = this.getModules();
     const cards = await students.listOfUser(workspace.userId);
     const given = await this.homework.findGiven(
       id,
@@ -31,6 +32,7 @@ export class GetMyHomeworkUseCase {
       ...toGivenListItem(given, tutor?.name ?? ""),
       description,
       links,
+      files: (await files.listFiles(FileTarget.Homework, [id])).get(id) ?? [],
       changedAt: changedAt && changedAt > work.createdAt ? changedAt : null,
     };
   }

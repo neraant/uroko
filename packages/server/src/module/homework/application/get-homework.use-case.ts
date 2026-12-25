@@ -6,6 +6,7 @@ import type {
   HomeworkRepositoryType,
 } from "#src/module/homework/application/port/homework.port";
 import { HomeworkErrors } from "#src/module/homework/domain/homework.error";
+import { FileTarget } from "#src/shared/file/file.port";
 
 export class GetHomeworkUseCase {
   constructor(
@@ -25,10 +26,12 @@ export class GetHomeworkUseCase {
 
     const { description, links, changedAt, lessonId } = homework;
     const lesson = lessonId === null ? null : await modules.lessons.find(lessonId);
+    const files = (await modules.files.listFiles(FileTarget.Homework, [id])).get(id) ?? [];
     return {
       ...item,
       description,
       links,
+      files,
       changedAt,
       lesson: lesson && { id: lesson.id, startsAt: lesson.startsAt, topic: lesson.topic },
     };

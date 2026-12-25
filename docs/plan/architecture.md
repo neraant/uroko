@@ -142,21 +142,21 @@ All money is an integer in minor units and a currency code. All moments are `tim
 
 ## Routes
 
-| Address                                                                    | For whom                       |
-| -------------------------------------------------------------------------- | ------------------------------ |
-| `/en`, `/ru`, `/<language>/{privacy,terms,contacts}`                       | everyone, `/` picks a language |
-| `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/invite/…` | signed out                     |
-| `/dashboard`                                                               | tutor and student              |
-| `/students`, `/students/[id]/{lessons,homework,payments,files,notes}`      | tutor                          |
-| `/groups`, `/groups/[id]`                                                  | tutor                          |
-| `/calendar`, `/lessons/[id]`, `/lessons/[id]/call`                         | tutor and student              |
-| `/chats`, `/chats/[id]`                                                    | tutor and student              |
-| `/boards`, `/boards/[id]`                                                  | library: tutor                 |
-| `/homework`, `/homework/[id]`, `/homework/review`                          | review: tutor                  |
-| `/payments`                                                                | overview or own balance        |
-| `/settings/{profile,teaching,notifications,google,storage,account}`        | by role                        |
-| `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log`                | admin                          |
-| `/dev/mail`, `/dev/google`, `/dev/upload`                                  | only with dev adapters         |
+| Address                                                                                                                            | For whom                       |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `/en`, `/ru`, `/<language>/{privacy,terms,contacts}`                                                                               | everyone, `/` picks a language |
+| `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/invite/…`                                                         | signed out                     |
+| `/dashboard`                                                                                                                       | tutor and student              |
+| `/students`, `/students/[id]/{lessons,homework,payments,files,notes}`                                                              | tutor                          |
+| `/groups`, `/groups/[id]`                                                                                                          | tutor                          |
+| `/calendar`, `/lessons/[id]`, `/lessons/[id]/call`                                                                                 | tutor and student              |
+| `/chats`, `/chats/[id]`                                                                                                            | tutor and student              |
+| `/boards`, `/boards/[id]`                                                                                                          | library: tutor                 |
+| `/homework`, `/homework/new`, `/homework/[id]`, `/homework/[id]/edit`, `/homework/drafts`, `/homework/library`, `/homework/review` | review: tutor                  |
+| `/payments`                                                                                                                        | overview or own balance        |
+| `/settings/{profile,teaching,notifications,google,storage,account}`                                                                | by role                        |
+| `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log`                                                                        | admin                          |
+| `/dev/mail`, `/dev/google`, `/dev/upload`                                                                                          | only with dev adapters         |
 
 `/` sends a signed-in user to `/dashboard` or `/admin` and everyone else to the landing page in their language. `/students/[id]` opens the lessons tab, `/settings` opens the profile.
 

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
+import { FileErrorCode } from "@workspace/contract/file/file.error-code";
 import { HomeworkErrorCode } from "@workspace/contract/homework/homework.error-code";
 import {
   type CreateHomeworkInputType,
@@ -8,6 +9,7 @@ import {
 } from "@workspace/contract/homework/homework.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
+import { fileTable } from "@workspace/database/schema/file.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { homeworkTable, homeworkWorkTable } from "@workspace/database/schema/homework.schema";
 import { lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -15,13 +17,10 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createAuthModule } from "#src/module/auth/auth.api";
-import { createGroupModule } from "#src/module/group/group.api";
+import { createTestApp } from "#src/app/app.testing";
 import { createHomeworkUseCases } from "#src/module/homework/homework.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createNotificationModule, type NotificationApiType } from "#src/module/notification/notification.api";
+import type { NotificationApiType } from "#src/module/notification/notification.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { createLogger } from "#src/shared/log/app.logger";
 
 const toUser = (id: string, role: ActorType["role"]): ActorType => ({
@@ -50,6 +49,7 @@ const draft: CreateHomeworkInputType = {
   title: "Essay",
   description: "Two pages about autumn",
   links: ["https://example.com/autumn"],
+  fileIds: [],
   dueAt: new Date("2099-01-10T18:00:00Z"),
   groupId: null,
   studentIds: [LEO],
@@ -60,6 +60,7 @@ const assigned = { ...draft, isAssigned: true };
 
 describe("homework", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
+  let app: ReturnType<typeof createTestApp>;
   let useCases: ReturnType<typeof createHomeworkUseCases>;
   let notified: { userId: string; studentId: string | null }[];
 
@@ -77,25 +78,17 @@ describe("homework", () => {
       currency: "EUR",
     });
 
+    app = createTestApp(db);
     const logger = createLogger("silent");
-    const notification = createNotificationModule();
     const notify: NotificationApiType["notify"] = async (tx, newNotification) => {
       notified.push({ userId: newNotification.userId, studentId: newNotification.studentId });
-      await notification.api.notify(tx, newNotification);
+      await app.modules.notification.api.notify(tx, newNotification);
     };
-    const auth = createAuthModule({
-      db,
-      logger,
-      config: { secret: "s".repeat(32), baseUrl: "http://localhost", trustedOrigins: [], rateLimit: false },
-    });
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    const lesson = createLessonModule({ db, modules: () => ({ student, group }) });
     const outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
     useCases = createHomeworkUseCases({
       db,
       outbox: outbox.api,
-      modules: () => ({ auth, student, group, lesson, notification: { api: { notify } } }),
+      modules: () => ({ ...app.modules, notification: { api: { notify } } }),
     });
   });
 
@@ -103,6 +96,7 @@ describe("homework", () => {
     const { db } = database;
     notified = [];
     await db.delete(homeworkTable);
+    await db.delete(fileTable);
     await db.delete(lessonTable);
     await db.delete(studentTable);
     const currency = "EUR";
@@ -313,5 +307,111 @@ describe("homework", () => {
       expect(await listTitles(HomeworkView.Assigned, outsider)).toEqual([]);
     }
     expect(await listTitles(HomeworkView.Assigned, toScope(admin, tutor))).toEqual(["Essay"]);
+  });
+
+  async function addFile(ownerId: string, name = "notes.txt"): Promise<string> {
+    const id = randomUUID();
+    await database.db.insert(fileTable).values({
+      id,
+      ownerId,
+      uploadedBy: ownerId,
+      storageKey: `file/${id}`,
+      name,
+      contentType: "text/plain",
+      size: 5,
+      status: "ready",
+    });
+    return id;
+  }
+
+  const canOpenFile = (reader: ScopeType, homeworkId: string) =>
+    database.db.transaction((tx) => app.modules.homework.fileAccess.homework(reader, homeworkId, tx));
+
+  it("attaches files, copies them to the library and opens them for the tutor and assigned students", async () => {
+    const fileId = await addFile(tutor.userId);
+    const id = await create({ ...assigned, fileIds: [fileId] });
+    const dto = { id: fileId, name: "notes.txt", contentType: "text/plain", size: 5 };
+
+    expect((await get(id)).files).toEqual([dto]);
+    expect((await useCases.getMyHomework.execute(toScope(leoUser), { id })).files).toEqual([dto]);
+    expect(await canOpenFile(scope, id)).toBe(true);
+    expect(await canOpenFile(toScope(leoUser), id)).toBe(true);
+    expect(await canOpenFile(toScope(miaUser), id)).toBe(false);
+    expect(await canOpenFile(toScope(otherTutor), id)).toBe(false);
+
+    const template = await useCases.saveToLibrary.execute(scope, { id });
+    expect((await get(template.id)).files).toEqual([dto]);
+    expect(await canOpenFile(toScope(leoUser), template.id)).toBe(false);
+  });
+
+  it("hides draft files from the student until the homework is assigned", async () => {
+    const fileId = await addFile(tutor.userId);
+    const id = await create({ ...draft, fileIds: [fileId] });
+
+    expect(await canOpenFile(scope, id)).toBe(true);
+    expect(await canOpenFile(toScope(leoUser), id)).toBe(false);
+
+    await update(id, { ...assigned, fileIds: [fileId] });
+    expect(await canOpenFile(toScope(leoUser), id)).toBe(true);
+  });
+
+  it("refuses a file the tutor may not attach and saves nothing", async () => {
+    const foreign = await addFile(otherTutor.userId);
+
+    await expect(create({ ...assigned, fileIds: [foreign] })).rejects.toMatchObject({ code: FileErrorCode.NotFound });
+    expect(await listTitles(HomeworkView.Assigned)).toEqual([]);
+  });
+
+  it("closes homework files for a disconnected student", async () => {
+    const fileId = await addFile(tutor.userId);
+    const id = await create({ ...assigned, fileIds: [fileId] });
+    await database.db.update(studentTable).set({ disconnectedAt: new Date() }).where(eq(studentTable.id, LEO));
+
+    expect(await canOpenFile(toScope(leoUser), id)).toBe(false);
+  });
+
+  it("keeps the lesson and the group when assigned homework also changes its files", async () => {
+    const lessonId = randomUUID();
+    await database.db.insert(lessonTable).values({
+      id: lessonId,
+      tutorId: tutor.userId,
+      groupId: GROUP,
+      startsAt: new Date("2027-02-01T10:00:00Z"),
+      endsAt: new Date("2027-02-01T11:00:00Z"),
+      format: "uroko",
+    });
+    const first = await addFile(tutor.userId, "one.txt");
+    const second = await addFile(tutor.userId, "two.txt");
+    const id = await create({ ...assigned, fileIds: [first] });
+
+    await update(id, {
+      ...assigned,
+      groupId: GROUP,
+      studentIds: [LEO],
+      lessonId,
+      fileIds: [first, second],
+    });
+
+    expect(await get(id)).toMatchObject({
+      group: { id: GROUP, name: "A2" },
+      lesson: { id: lessonId },
+      files: [{ id: first }, { id: second }],
+    });
+  });
+
+  it("does not show the change note to a student added in the same save", async () => {
+    const readNote = async (homeworkId: string, user: ActorType) =>
+      (await useCases.getMyHomework.execute(toScope(user), { id: homeworkId })).changedAt;
+
+    const withText = await create(assigned);
+    await update(withText, { ...assigned, description: "Three pages", studentIds: [LEO, MIA] });
+    expect(await readNote(withText, leoUser)).toBeInstanceOf(Date);
+    expect(await readNote(withText, miaUser)).toBeNull();
+
+    const fileId = await addFile(tutor.userId);
+    const withFile = await create(assigned);
+    await update(withFile, { ...assigned, studentIds: [LEO, MIA], fileIds: [fileId] });
+    expect(await readNote(withFile, leoUser)).toBeInstanceOf(Date);
+    expect(await readNote(withFile, miaUser)).toBeNull();
   });
 });

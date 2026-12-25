@@ -8,7 +8,6 @@ import { HomeworkErrors } from "#src/module/homework/domain/homework.error";
 
 type AudienceType = Pick<CreateHomeworkInputType, "groupId" | "studentIds" | "lessonId" | "isAssigned">;
 
-/** Saves who gets the homework and, once it is assigned, tells the students who have just got it. */
 export async function giveHomework(
   unit: HomeworkUnitType,
   tutor: WorkspaceType,
@@ -36,7 +35,6 @@ export async function giveHomework(
 
   const works = await unit.homework.listWorks([homework.id]);
   const newStudentIds = studentIds.filter((id) => works.every(({ studentId }) => studentId !== id));
-  // A student who has left the group or gone to the archive keeps the homework they already have.
   const keepsOldStudents = wasAssigned && groupId === saved.groupId;
   await checkStudents(unit, homework, keepsOldStudents ? newStudentIds : studentIds);
 

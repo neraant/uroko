@@ -49,6 +49,7 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     title: "Название",
     description: "Описание",
     files: "Файлы",
+    filesMax: "Можно прикрепить не больше {max, number} файлов.",
     removeFile: "Убрать {name}",
     links: "Ссылки",
     link: "Ссылка {number, number}",

@@ -29,7 +29,7 @@ export function HomeworkDetails({ id }: HomeworkDetailsProps) {
   const t = useTranslations("homework");
   const format = useFormatter();
   const { data: homework } = useSuspenseQuery(orpc.homework.get.queryOptions({ input: { id } }));
-  const { title, view, dueAt, group, works } = homework;
+  const { title, view, dueAt, group, works, lesson } = homework;
 
   return (
     <PageContainer title={title}>
@@ -37,6 +37,9 @@ export function HomeworkDetails({ id }: HomeworkDetailsProps) {
         <Badge variant={viewVariants[view]}>{t(`card.view.${view}`)}</Badge>
         {dueAt && <Badge variant="outline">{t("list.due", { date: format.dateTime(dueAt, "dateTime") })}</Badge>}
         {group && <Badge variant="outline">{group.name}</Badge>}
+        {lesson && (
+          <Badge variant="outline">{t("card.lesson", { date: format.dateTime(lesson.startsAt, "dateTime") })}</Badge>
+        )}
       </Row>
       <HomeworkContent homework={homework} />
       {works.length > 0 && (

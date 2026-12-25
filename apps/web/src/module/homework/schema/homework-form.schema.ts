@@ -19,6 +19,7 @@ export const EMPTY_HOMEWORK: HomeworkFormType = {
   title: "",
   description: "",
   links: [],
+  fileIds: [],
   dueDate: null,
   dueTime: END_OF_DAY,
   groupId: null,
@@ -27,8 +28,8 @@ export const EMPTY_HOMEWORK: HomeworkFormType = {
 };
 
 export function toFormValues(homework: HomeworkDtoType, timeZone: string): HomeworkFormType {
-  const { title, description, links, dueAt, group, works, lesson, view } = homework;
-  const content = { ...EMPTY_HOMEWORK, title, description, links };
+  const { title, description, links, files, dueAt, group, works, lesson, view } = homework;
+  const content = { ...EMPTY_HOMEWORK, title, description, links, fileIds: files.map(({ id }) => id) };
   if (view === HomeworkView.Template) {
     return content;
   }

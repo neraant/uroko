@@ -6,10 +6,10 @@ import {
   homeworkIdSchema,
   homeworkPageSchema,
   listHomeworkInputSchema,
+  listMyHomeworkInputSchema,
   updateHomeworkInputSchema,
 } from "#src/homework/homework.schema";
 import { oc } from "#src/shared/base.contract";
-import { paginationInputSchema } from "#src/shared/pagination.schema";
 
 const tags = ["Homework"];
 
@@ -51,7 +51,7 @@ export const homeworkContract = {
     .input(homeworkIdSchema),
   listMine: oc
     .route({ method: "GET", path: "/my-homework", summary: "List the homework given to you", tags })
-    .input(paginationInputSchema)
+    .input(listMyHomeworkInputSchema)
     .output(givenHomeworkPageSchema),
   getMine: oc
     .route({ method: "GET", path: "/my-homework/{id}", summary: "Get homework given to you", tags })

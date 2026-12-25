@@ -56,6 +56,11 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
     await this.db.insert(homeworkTable).values(toRow(homework));
   }
 
+  async find(homeworkId: string): Promise<HomeworkType | null> {
+    const [row] = await this.db.select().from(homeworkTable).where(eq(id, homeworkId));
+    return row ? toHomework(row) : null;
+  }
+
   async findOfTutor(homeworkId: string, userId: string): Promise<HomeworkType | null> {
     const [row] = await this.db.select().from(homeworkTable).where(isOfTutor(homeworkId, userId));
     return row ? toHomework(row) : null;
@@ -100,10 +105,22 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
     return rows.map(toHomework);
   }
 
-  async listGiven(query: { studentIds: string[]; after?: KeysetType; limit: number }): Promise<GivenHomeworkType[]> {
-    const { studentIds, after, limit } = query;
+  async listGiven(query: {
+    studentIds: string[];
+    lessonId?: string;
+    after?: KeysetType;
+    limit: number;
+  }): Promise<GivenHomeworkType[]> {
+    const { studentIds, lessonId: forLesson, after, limit } = query;
     const rows = await this.selectGiven()
-      .where(and(isNotNull(assignedAt), inArray(homeworkWorkTable.studentId, studentIds), isAfter(after)))
+      .where(
+        and(
+          isNotNull(assignedAt),
+          inArray(homeworkWorkTable.studentId, studentIds),
+          forLesson ? eq(lessonId, forLesson) : undefined,
+          isAfter(after),
+        ),
+      )
       .orderBy(desc(createdAt), desc(id))
       .limit(limit);
     return rows.map(({ homework, work }) => ({ homework: toHomework(homework), work }));
@@ -125,7 +142,8 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
 
   async insertWorks(works: Pick<HomeworkWorkType, "id" | "homeworkId" | "studentId">[]): Promise<void> {
     if (works.length > 0) {
-      await this.db.insert(homeworkWorkTable).values(works);
+      const createdAt = new Date();
+      await this.db.insert(homeworkWorkTable).values(works.map((work) => ({ ...work, createdAt })));
     }
   }
 

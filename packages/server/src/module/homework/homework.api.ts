@@ -3,6 +3,7 @@ import { CreateHomeworkUseCase } from "#src/module/homework/application/create-h
 import { DeleteHomeworkUseCase } from "#src/module/homework/application/delete-homework.use-case";
 import { GetHomeworkUseCase } from "#src/module/homework/application/get-homework.use-case";
 import { GetMyHomeworkUseCase } from "#src/module/homework/application/get-my-homework.use-case";
+import { HomeworkAccessQuery } from "#src/module/homework/application/homework-access.query";
 import { ListMyHomeworkUseCase } from "#src/module/homework/application/list-my-homework.use-case";
 import { ListHomeworkUseCase } from "#src/module/homework/application/list-homework.use-case";
 import { SaveToLibraryUseCase } from "#src/module/homework/application/save-to-library.use-case";
@@ -17,6 +18,7 @@ import type { GroupApiType } from "#src/module/group/group.api";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { NotificationApiType } from "#src/module/notification/notification.api";
 import type { StudentApiType } from "#src/module/student/student.api";
+import type { FilePortType } from "#src/shared/file/file.port";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
@@ -29,18 +31,27 @@ type HomeworkModuleDepsType = {
     group: { api: GroupApiType };
     lesson: { api: LessonApiType };
     notification: { api: NotificationApiType };
+    file: { api: { bindTo: (client: TransactionType) => FilePortType } };
   };
 };
 
 export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDepsType) {
   const homework = new HomeworkDrizzleRepository(db);
   const getModules = (): HomeworkModulesPortType => {
-    const { auth, student, group, lesson } = modules();
-    return { tutors: auth.api, students: student.api, groups: group.api, lessons: lesson.api };
+    const { auth, student, group, lesson, file } = modules();
+    return {
+      tutors: auth.api,
+      students: student.api,
+      groups: group.api,
+      lessons: lesson.api,
+      files: {
+        listFiles: (type, ids) => db.transaction((tx) => file.api.bindTo(tx).listFiles(type, ids)),
+      },
+    };
   };
   const transaction: HomeworkTransactionType = (work) =>
     db.transaction((tx) => {
-      const { student, group, lesson, notification } = modules();
+      const { student, group, lesson, notification, file } = modules();
       return work({
         homework: new HomeworkDrizzleRepository(tx),
         modules: {
@@ -48,6 +59,7 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
           groups: group.api.bindTo(tx),
           lessons: lesson.api.bindTo(tx),
         },
+        files: file.api.bindTo(tx),
         notify: (newNotification) => notification.api.notify(tx, newNotification),
         outbox: outbox.bindTo(tx),
       });
@@ -58,7 +70,7 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
     listHomework: new ListHomeworkUseCase(homework, getModules),
     getHomework: new GetHomeworkUseCase(homework, getModules),
     updateHomework: new UpdateHomeworkUseCase(transaction),
-    saveToLibrary: new SaveToLibraryUseCase(homework),
+    saveToLibrary: new SaveToLibraryUseCase(transaction),
     deleteHomework: new DeleteHomeworkUseCase(transaction),
     listMyHomework: new ListMyHomeworkUseCase(homework, getModules),
     getMyHomework: new GetMyHomeworkUseCase(homework, getModules),
@@ -66,13 +78,19 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
 }
 
 export function createHomeworkModule(deps: HomeworkModuleDepsType) {
+  const { modules } = deps;
+  const accessOn = (client: DbClientType) =>
+    new HomeworkAccessQuery(new HomeworkDrizzleRepository(client), () => modules().student.api.bindTo(client));
+
   return {
     api: {},
     router: createHomeworkRouter(createHomeworkUseCases(deps)),
     events: {},
     outbox: {},
     sweep: [],
-    fileAccess: {},
+    fileAccess: {
+      homework: (scope, id, tx) => accessOn(tx).canOpen(scope, id),
+    },
     channels: {},
     deletion: [],
   } satisfies AppModuleType<TransactionType>;

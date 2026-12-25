@@ -1,5 +1,4 @@
-import type { GivenHomeworkPageType } from "@workspace/contract/homework/homework.schema";
-import type { PaginationInputType } from "@workspace/contract/shared/pagination.schema";
+import type { GivenHomeworkPageType, ListMyHomeworkInputType } from "@workspace/contract/homework/homework.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { toGivenListItem } from "#src/module/homework/application/mapper/given-homework.mapper";
 import type {
@@ -14,11 +13,15 @@ export class ListMyHomeworkUseCase {
     private readonly getModules: () => HomeworkModulesPortType,
   ) {}
 
-  async execute({ workspace }: ScopeType, { cursor, limit }: PaginationInputType): Promise<GivenHomeworkPageType> {
+  async execute(
+    { workspace }: ScopeType,
+    { cursor, limit, lessonId }: ListMyHomeworkInputType,
+  ): Promise<GivenHomeworkPageType> {
     const { students, tutors } = this.getModules();
     const cards = await students.listOfUser(workspace.userId);
     const given = await this.homework.listGiven({
       studentIds: cards.map(({ id }) => id),
+      lessonId,
       after: cursor === undefined ? undefined : decodeCursor(cursor),
       limit: limit + 1,
     });

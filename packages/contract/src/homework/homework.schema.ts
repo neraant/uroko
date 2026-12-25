@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { fileDtoSchema } from "#src/file/file.schema";
 import { createPageSchema, paginationInputSchema } from "#src/shared/pagination.schema";
 import { textSchema } from "#src/shared/text.schema";
 
 export const HOMEWORK_LINKS_MAX = 20;
+export const HOMEWORK_FILES_MAX = 20;
 
 export const HomeworkView = { Assigned: "assigned", Draft: "draft", Template: "template" } as const;
 export const homeworkViewSchema = z.enum(HomeworkView);
@@ -21,6 +23,7 @@ const homeworkContentSchema = z.object({
   title: textSchema.min(1).max(200),
   description: textSchema.max(10_000),
   links: z.array(z.url({ protocol: /^https?$/ }).max(2000)).max(HOMEWORK_LINKS_MAX),
+  fileIds: z.array(z.uuid()).max(HOMEWORK_FILES_MAX),
   dueAt: z.date().nullable(),
 });
 
@@ -76,6 +79,7 @@ export type HomeworkPageType = z.infer<typeof homeworkPageSchema>;
 export const homeworkDtoSchema = homeworkListItemSchema.extend({
   description: z.string(),
   links: z.array(z.string()),
+  files: z.array(fileDtoSchema),
   changedAt: z.date().nullable(),
   lesson: z.object({ id: z.uuid(), startsAt: z.date(), topic: z.string().nullable() }).nullable(),
 });
@@ -96,6 +100,12 @@ export type GivenHomeworkPageType = z.infer<typeof givenHomeworkPageSchema>;
 export const givenHomeworkDtoSchema = givenHomeworkListItemSchema.extend({
   description: z.string(),
   links: z.array(z.string()),
+  files: z.array(fileDtoSchema),
   changedAt: z.date().nullable(),
 });
+
+export const listMyHomeworkInputSchema = paginationInputSchema.extend({
+  lessonId: z.uuid().optional(),
+});
+export type ListMyHomeworkInputType = z.infer<typeof listMyHomeworkInputSchema>;
 export type GivenHomeworkDtoType = z.infer<typeof givenHomeworkDtoSchema>;

@@ -4,17 +4,23 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { HomeworkIllustration } from "@workspace/design-system/components/illustrations/illustrations";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { useFormatter, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { LinkCard } from "@/module/homework/components/link-card";
 import { ListPages } from "@/module/homework/components/list-pages";
 import { SubmissionBadge } from "@/module/homework/components/submission-badge";
 import { orpc } from "@/shared/orpc/orpc.client";
 
-export function MyHomeworkList() {
+type MyHomeworkListProps = {
+  lessonId?: string;
+  empty?: ReactNode;
+};
+
+export function MyHomeworkList({ lessonId, empty }: MyHomeworkListProps) {
   const t = useTranslations("homework");
   const format = useFormatter();
   const list = useSuspenseInfiniteQuery(
     orpc.homework.listMine.infiniteOptions({
-      input: (cursor: string | undefined) => ({ cursor }),
+      input: (cursor: string | undefined) => ({ cursor, lessonId }),
       initialPageParam: undefined,
       getNextPageParam: ({ nextCursor }) => nextCursor,
     }),
@@ -23,11 +29,13 @@ export function MyHomeworkList() {
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        illustration={<HomeworkIllustration />}
-        title={t("list.empty.title")}
-        description={t("list.empty.description")}
-      />
+      empty ?? (
+        <EmptyState
+          illustration={<HomeworkIllustration />}
+          title={t("list.empty.title")}
+          description={t("list.empty.description")}
+        />
+      )
     );
   }
 
