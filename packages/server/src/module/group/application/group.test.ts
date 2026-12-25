@@ -15,10 +15,13 @@ import { GetGroupUseCase } from "#src/module/group/application/get-group.use-cas
 import { ListGroupsUseCase } from "#src/module/group/application/list-groups.use-case";
 import { SetMemberPriceUseCase } from "#src/module/group/application/set-member-price.use-case";
 import { UpdateGroupUseCase } from "#src/module/group/application/update-group.use-case";
+import { createGroupModule } from "#src/module/group/group.api";
 import {
   createGroupTransaction,
   GroupDrizzleRepository,
 } from "#src/module/group/infrastructure/group.drizzle.repository";
+import { createLessonModule } from "#src/module/lesson/lesson.api";
+import { createProfileModule } from "#src/module/profile/profile.api";
 import { createStudentModule } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
@@ -57,7 +60,14 @@ describe("groups", () => {
       { id: foreign, tutorId: otherTutor.userId, name: "Eva", currency: "EUR" },
     ]);
 
-    const students = createStudentModule({ db }).api;
+    const deps = { db, publish: () => Promise.resolve(), modules: () => modules };
+    const modules = {
+      student: createStudentModule(deps),
+      group: createGroupModule(deps),
+      lesson: createLessonModule(deps),
+      profile: createProfileModule(deps),
+    };
+    const students = modules.student.api;
     const bus = createTransactionalEventBus<TransactionType>();
     const remember = (event: AppEventType) => Promise.resolve(void events.push(event));
     bus.subscribe({ "group.created": remember, "group.memberAdded": remember });

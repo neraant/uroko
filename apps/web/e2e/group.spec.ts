@@ -1,0 +1,99 @@
+import { expect, type Page, test } from "@playwright/test";
+import { signUp } from "./helpers";
+
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+const main = (page: Page) => page.getByRole("main");
+const dialog = (page: Page) => page.getByRole("dialog");
+
+async function createStudent(page: Page, name: string, currency: string): Promise<void> {
+  const response = await page.request.post("/api/v1/students", { data: { name, currency } });
+  expect(response.status()).toBe(201);
+}
+
+async function openMemberAction(page: Page, name: string, action: string): Promise<void> {
+  await page.getByRole("button", { name: `Actions for ${name}` }).click();
+  await page.getByRole("menuitem", { name: action }).click();
+}
+
+test("a tutor creates a group, sets a personal price and changes the members", async ({ page }, testInfo) => {
+  await signUp(page);
+  await createStudent(page, "Leo Brown", "EUR");
+  await createStudent(page, "Mia Novak", "EUR");
+  await createStudent(page, "Ola Nowak", "PLN");
+  await page.goto("/groups");
+  await expect(page.getByText("No groups yet")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("empty.png"), fullPage: true });
+
+  await page.getByRole("button", { name: "New group" }).click();
+  await dialog(page).getByLabel("Name", { exact: true }).fill("English A2");
+  await dialog(page).getByLabel("Subject").fill("English");
+  await dialog(page).getByLabel("Currency").click();
+  await page.getByRole("option", { name: /EUR/ }).click();
+  await dialog(page).getByLabel("Lesson price per student").fill("15");
+  const students = dialog(page).getByRole("combobox", { name: "Students" });
+  for (const name of ["Leo Brown", "Ola Nowak"]) {
+    await students.fill(name);
+    await page.getByRole("option", { name }).click();
+  }
+  await page.keyboard.press("Tab");
+  await dialog(page).getByRole("button", { name: "Create group" }).click();
+  await expect(dialog(page).getByLabel("Price for Ola Nowak")).toHaveAccessibleDescription(/Fill in this field/);
+  await page.screenshot({ path: testInfo.outputPath("create.png") });
+  await dialog(page).getByLabel("Price for Ola Nowak").fill("60");
+  await dialog(page).getByRole("button", { name: "Create group" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "English A2" })).toBeVisible();
+  const members = main(page).getByRole("listitem");
+  await expect(members).toHaveText([/Leo Brown.*€15/, /Ola Nowak.*PLN\s60|Ola Nowak.*zł\s?60/]);
+
+  await openMemberAction(page, "Leo Brown", "Change price");
+  await dialog(page).getByLabel("Personal price").fill("12,50");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(members.first()).toContainText("€12.50");
+
+  await page.getByRole("button", { name: "Add student" }).click();
+  await dialog(page).getByRole("combobox", { name: "Student" }).fill("Mia");
+  await page.getByRole("option", { name: "Mia Novak" }).click();
+  await page.screenshot({ path: testInfo.outputPath("add-student.png") });
+  await dialog(page).getByRole("button", { name: "Add student" }).click();
+  await expect(members).toHaveCount(3);
+  await page.screenshot({ path: testInfo.outputPath("card.png"), fullPage: true });
+
+  await openMemberAction(page, "Ola Nowak", "Remove from group");
+  await page.screenshot({ path: testInfo.outputPath("remove.png") });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await expect(members).toHaveCount(2);
+
+  await page.reload();
+  await expect(members).toHaveText([/Leo Brown.*€12\.50/, /Mia Novak.*€15/]);
+
+  await page.goto("/groups");
+  await expect(members).toContainText(["2 students"]);
+  await page.screenshot({ path: testInfo.outputPath("list.png"), fullPage: true });
+
+  await page.goto("/students");
+  await expect(members).toHaveCount(3);
+  await page.getByRole("combobox", { name: "Group" }).click();
+  await page.getByRole("option", { name: "English A2" }).click();
+  await expect(members).toHaveCount(2);
+  await expect(main(page).getByText("Ola Nowak")).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath("student-filter.png"), fullPage: true });
+});
+
+test("another tutor cannot open the group by its address", async ({ page, browser }) => {
+  await signUp(page);
+  const response = await page.request.post("/api/v1/groups", {
+    data: { name: "Private club", subject: null, lessonPrice: 1500, currency: "EUR", members: [] },
+  });
+  expect(response.status()).toBe(201);
+  const { id } = (await response.json()) as { id: string };
+
+  const stranger = await (await browser.newContext()).newPage();
+  await signUp(stranger, "James Miller");
+  await stranger.goto(`/groups/${id}`);
+
+  await expect(stranger.getByRole("alert").filter({ hasText: "This group no longer exists" })).toBeVisible();
+  await expect(stranger.getByText("Private club")).toBeHidden();
+  await stranger.context().close();
+});
