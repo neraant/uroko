@@ -130,7 +130,7 @@ All money is an integer in minor units and a currency code. All moments are `tim
 | `/payments`                                                                | overview or own balance        |
 | `/settings/{profile,teaching,notifications,google,storage,account}`        | by role                        |
 | `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log`                | admin                          |
-| `/dev/mail`, `/dev/google`                                                 | only with dev adapters         |
+| `/dev/mail`, `/dev/google`, `/dev/files`                                   | only with dev adapters         |
 
 `/` sends a signed-in user to `/dashboard` or `/admin` and everyone else to `/sign-in`, until the landing page takes the address. `/students/[id]` opens the lessons tab, `/settings` opens the profile.
 

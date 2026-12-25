@@ -19,6 +19,7 @@ export const routes = {
   admin: "/admin",
   adminUsers: "/admin/users",
   adminLog: "/admin/log",
+  devFiles: "/dev/files",
   devGoogle: "/dev/google",
   devMail: "/dev/mail",
 } as const;
@@ -28,6 +29,7 @@ const PUBLIC_PATHS: readonly string[] = [
   routes.signUp,
   routes.forgotPassword,
   routes.resetPassword,
+  routes.devFiles,
   routes.devGoogle,
   routes.devMail,
 ];
