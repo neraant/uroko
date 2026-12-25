@@ -48,13 +48,13 @@ Stages 1–5 overlap in time, the dependencies set the order. F08 and F09 come f
 3. `pnpm check`, `pnpm e2e`, screenshots, the `no-comments` skill.
 4. A PR into `master` by the repository template, with criteria numbers and evidence.
 5. Review by a separate agent that did not write the code (`correctness-review` and `security-review`).
-6. Fix serious findings, wait for green CI, merge, check `master`. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
+6. Fix serious findings, wait for the PR's CI to be green, merge, then look at `master` as described below. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
 
-When to merge:
+When to merge, after the review and fixes:
 
-- The PR's own checks are green and the branch contains a recent `master`. Do not wait for the CI run on `master` to finish.
-- A later merge may cancel a run on `master`. The newest finished run counts.
-- If `master` turns red, whoever merged last fixes it or reverts their PR.
+- The PR's own checks are green and the branch contains a recent `master`: merge `master` in again if it has since changed files that you touch. Do not wait for the CI run on `master` before merging.
+- After merging look at the newest finished run on `master`. A later merge may cancel the run of yours.
+- If `master` turns red, whoever merged last finds the cause among the merges since the last green run, then fixes it or reverts that PR.
 
 A note that a later task needs goes into the file of that task, in the same PR. Of the task files, a thread reads only its own and those it refers to, so a note in a chat message does not reach it.
 
