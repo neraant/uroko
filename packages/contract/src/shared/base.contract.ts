@@ -9,4 +9,5 @@ export const oc = base.errors({
   NOT_FOUND: domainError,
   CONFLICT: domainError,
   UNPROCESSABLE_CONTENT: domainError,
+  SERVICE_UNAVAILABLE: domainError,
 });
