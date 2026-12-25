@@ -11,6 +11,7 @@ import { MIN_PART_SIZE, type StoragePortType } from "#src/shared/service/storage
 
 const objectSchema = z.object({ size: z.number(), contentType: z.string() });
 const uploadSchema = z.object({ key: z.string(), contentType: z.string() });
+const uploadParamsSchema = z.object({ contentType: z.string(), size: z.coerce.number() });
 const downloadSchema = z.object({ fileName: z.string(), disposition: z.enum(["inline", "attachment"]) });
 
 type DevStorageConfigType = { dataDir: string; baseUrl: string; secret: string };
@@ -62,11 +63,11 @@ export function createDevStorage({ dataDir, baseUrl, secret }: DevStorageConfigT
   }
 
   const storage: StoragePortType = {
-    createUploadRequest: ({ key, contentType, expiresInSeconds }) =>
+    createUploadRequest: ({ key, contentType, size, expiresInSeconds }) =>
       Promise.resolve({
         method: "PUT",
-        url: links.create({ method: "PUT", key, params: { contentType } }, expiresInSeconds),
-        headers: { "content-type": contentType },
+        url: links.create({ method: "PUT", key, params: { contentType, size: String(size) } }, expiresInSeconds),
+        headers: { "content-type": contentType, "if-none-match": "*" },
       }),
     createDownloadUrl: ({ key, fileName, disposition, expiresInSeconds }) =>
       Promise.resolve(links.create({ method: "GET", key, params: { fileName, disposition } }, expiresInSeconds)),
@@ -136,11 +137,20 @@ export function createDevStorage({ dataDir, baseUrl, secret }: DevStorageConfigT
     },
   };
 
-  async function receive(request: Request, key: string, contentType: string | undefined): Promise<Response> {
-    if (!contentType || request.headers.get("content-type") !== contentType) {
-      return new Response("SignatureDoesNotMatch: the content type is not the signed one", { status: 403 });
+  async function receive(request: Request, key: string, params: Record<string, string>): Promise<Response> {
+    const { contentType, size } = uploadParamsSchema.parse(params);
+    const { headers } = request;
+    if (headers.get("content-type") !== contentType || headers.get("if-none-match") !== "*") {
+      return new Response("SignatureDoesNotMatch: the headers are not the signed ones", { status: 403 });
     }
-    await storage.put({ key, contentType, body: new Uint8Array(await request.arrayBuffer()) });
+    const body = new Uint8Array(await request.arrayBuffer());
+    if (body.byteLength !== size) {
+      return new Response("SignatureDoesNotMatch: the size is not the signed one", { status: 403 });
+    }
+    if (await storage.head(key)) {
+      return new Response("PreconditionFailed: the object already exists", { status: 412 });
+    }
+    await storage.put({ key, contentType, body });
     return new Response(null, { status: 200 });
   }
 
@@ -178,9 +188,7 @@ export function createDevStorage({ dataDir, baseUrl, secret }: DevStorageConfigT
       if (!link) {
         return new Response("AccessDenied: the link is wrong or has expired", { status: 403 });
       }
-      return request.method === "PUT"
-        ? receive(request, link.key, link.params.contentType)
-        : serve(request, link.key, link.params);
+      return request.method === "PUT" ? receive(request, link.key, link.params) : serve(request, link.key, link.params);
     },
   };
 }

@@ -1,4 +1,5 @@
-import { applyUpdate, decodeStateVector, decodeUpdate, Doc, encodeStateAsUpdate, encodeStateVector } from "yjs";
+import { applyUpdate, decodeStateVector, Doc, encodeStateAsUpdate, encodeStateVector } from "yjs";
+import { isSafeChange } from "#src/module/board/domain/board-change";
 import { BoardErrors } from "#src/module/board/domain/board.error";
 
 const EMPTY_STATE_VECTOR = Uint8Array.of(0);
@@ -6,9 +7,7 @@ const EMPTY_STATE_VECTOR = Uint8Array.of(0);
 export type BoardSyncType = { change: Uint8Array; stateVector: Uint8Array };
 
 export function requireValidChange(change: Uint8Array): void {
-  try {
-    decodeUpdate(change);
-  } catch {
+  if (!isSafeChange(change)) {
     throw BoardErrors.changeInvalid();
   }
 }

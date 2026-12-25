@@ -28,4 +28,8 @@ export const boardRu: TranslationType<typeof boardEn> = {
     [BoardErrorCode.ChangeTooLarge]: "Изменение слишком большое. Добавляйте меньше за один раз",
     [BoardErrorCode.Full]: "На доске закончилось место. Продолжите на новой",
   },
+  lesson: {
+    title: "Доски",
+    empty: "Здесь появятся доски этого урока.",
+  },
 };

@@ -9,8 +9,8 @@ import type { BoardAccess } from "#src/module/board/application/board.access";
 import type { BoardCompactor } from "#src/module/board/application/board.compactor";
 import type { BoardRepositoryType } from "#src/module/board/application/port/board.port";
 import { BoardErrors } from "#src/module/board/domain/board.error";
-import { requireValidChange } from "#src/module/board/domain/board-document";
-import { type BoardSizeType, canFit, isLogLong } from "#src/module/board/domain/board-size";
+import { mergeChanges, requireValidChange } from "#src/module/board/domain/board-document";
+import { type BoardSizeType, canFit, canReplace, isLogLong } from "#src/module/board/domain/board-size";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
@@ -36,7 +36,7 @@ export class SaveBoardChangeUseCase {
     await this.boards.appendChange(id, change);
     await this.publish(id, change);
     if (isLogLong({ stateBytes, logRows: logRows + 1, logBytes: logBytes + change.byteLength })) {
-      await this.compactLog(id);
+      await this.tryCompactLog(id);
     }
   }
 
@@ -52,19 +52,22 @@ export class SaveBoardChangeUseCase {
     if (canFit(size, change)) {
       return size;
     }
-    await this.compactor.compact(id, ({ logRows }) => logRows > 0);
+    await this.compactor.compact(id);
     const compactedSize = await this.boards.measure(id);
-    if (!canFit(compactedSize, change)) {
+    if (canFit(compactedSize, change)) {
+      return compactedSize;
+    }
+    const merged = mergeChanges([...(await this.boards.listChanges(id)), change]);
+    if (!canReplace(compactedSize, merged)) {
       throw BoardErrors.full();
     }
     return compactedSize;
   }
 
-  private async compactLog(id: string): Promise<void> {
+  private async tryCompactLog(id: string): Promise<void> {
     try {
-      await this.compactor.compact(id, isLogLong);
+      await this.compactor.compactIfLong(id);
     } catch (err) {
-      // The change is already saved, so an error here would only make the user send it again.
       this.logger.error({ err, boardId: id }, "board compaction failed");
     }
   }

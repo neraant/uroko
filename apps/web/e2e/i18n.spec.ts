@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { PASSWORD, waitForForm } from "./helpers";
+import { PASSWORD, waitForForm, waitForMail } from "./helpers";
 
 test.describe("a visitor with a Russian browser", () => {
   test.use({ locale: "ru-RU" });
@@ -14,7 +14,8 @@ test.describe("a visitor with a Russian browser", () => {
     await expect(page.getByRole("button", { name: "Показать пароль" })).toBeVisible();
 
     await page.getByLabel("Имя").fill("Ада Лавлейс");
-    await page.getByLabel("Email").fill(`ada-${randomUUID()}@example.com`);
+    const email = `ada-${randomUUID()}@example.com`;
+    await page.getByLabel("Email").fill(email);
     await page.getByLabel("Пароль", { exact: true }).fill("short");
     await page.getByRole("button", { name: "Зарегистрироваться" }).click();
     await expect(page.getByLabel("Пароль", { exact: true })).toHaveAccessibleDescription("Нужно не меньше 8 символов");
@@ -22,6 +23,16 @@ test.describe("a visitor with a Russian browser", () => {
 
     await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+    await expect(page.getByRole("heading", { name: "Проверьте почту" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("check-email-ru.png"), fullPage: true });
+
+    const { link } = await waitForMail(page, { to: email, subject: "Подтвердите почту" });
+    await page.goto(link);
+    await waitForForm(page);
+    await expect(page.getByText("Почта подтверждена.")).toBeVisible();
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
+    await page.getByRole("button", { name: "Войти" }).click();
     await expect(page).toHaveURL("/dashboard");
     await expect(page.getByRole("button", { name: "Ада Лавлейс" })).toBeVisible();
 

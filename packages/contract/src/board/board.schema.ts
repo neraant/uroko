@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { ChannelKind, type ChannelType } from "#src/shared/realtime.schema";
 import { textSchema } from "#src/shared/text.schema";
 
 export const MAX_BOARD_CHANGE_BYTES = 1024 * 1024;
 
-const boardIdSchema = z.uuid();
-const bytesSchema = z.base64();
+export const boardIdSchema = z.uuid();
+// Keeps the parser away from huge requests. The exact limits have their own error codes.
+const bytesSchema = z.base64().max(2 * MAX_BOARD_CHANGE_BYTES);
 
 export const createBoardInputSchema = z.object({ name: textSchema.min(1).max(120) });
 export type CreateBoardInputType = z.infer<typeof createBoardInputSchema>;
@@ -21,10 +23,9 @@ export type BoardPartType = z.infer<typeof boardPartSchema>;
 
 export const saveBoardChangeInputSchema = z.object({ id: boardIdSchema, change: bytesSchema });
 
-export const getBoardChannel = (id: string): string => `board:${id}`;
+export const getBoardChannel = (id: string): ChannelType => `${ChannelKind.Board}:${id}`;
 
 export const BOARD_CHANGED_EVENT = "board.changed";
 
-/** `change` is null when it is too large for the channel: read the board again. */
 export const boardChangedDataSchema = z.object({ change: bytesSchema.nullable() });
 export type BoardChangedDataType = z.infer<typeof boardChangedDataSchema>;

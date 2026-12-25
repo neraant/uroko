@@ -10,7 +10,12 @@ export type UploadedPartType = { partNumber: number; etag: string };
 type MultipartUploadType = { key: string; uploadId: string };
 
 export type StoragePortType = {
-  createUploadRequest: (upload: { key: string; contentType: string; expiresInSeconds: number }) => Promise<{
+  createUploadRequest: (upload: {
+    key: string;
+    contentType: string;
+    size: number;
+    expiresInSeconds: number;
+  }) => Promise<{
     method: "PUT";
     url: string;
     headers: Record<string, string>;

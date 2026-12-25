@@ -1,4 +1,6 @@
 import { UserRole } from "@workspace/contract/auth/auth.schema";
+import { boardIdSchema } from "@workspace/contract/board/board.schema";
+import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { BoardRepositoryType, LessonPortType } from "#src/module/board/application/port/board.port";
 import { BoardErrors } from "#src/module/board/domain/board.error";
@@ -10,14 +12,15 @@ type CacheEntryType = { rights: BoardRightsType; expiresAt: number };
 
 export class BoardAccess {
   private readonly cache = new Map<string, CacheEntryType>();
+  private generation = 0;
 
   constructor(
     private readonly boards: BoardRepositoryType,
     private readonly lessons: () => LessonPortType,
   ) {}
 
-  async canView(scope: ScopeType, id: string): Promise<boolean> {
-    return (await this.findRights(scope, id)) !== null;
+  async canView(scope: ScopeType, channelId: string): Promise<boolean> {
+    return boardIdSchema.safeParse(channelId).success && (await this.findRights(scope, channelId)) !== null;
   }
 
   async requireView(scope: ScopeType, id: string): Promise<BoardRightsType> {
@@ -28,7 +31,6 @@ export class BoardAccess {
     return rights;
   }
 
-  /** Drawing sends several changes a second, so the rights are remembered for a few seconds. */
   async requireDraw(scope: ScopeType, id: string): Promise<void> {
     const { canDraw } = await this.requireCachedView(scope, id);
     if (!canDraw) {
@@ -37,6 +39,7 @@ export class BoardAccess {
   }
 
   forgetRights(): void {
+    this.generation++;
     this.cache.clear();
   }
 
@@ -48,7 +51,11 @@ export class BoardAccess {
       return cached.rights;
     }
 
+    const { generation } = this;
     const rights = await this.requireView(scope, id);
+    if (generation !== this.generation) {
+      return rights;
+    }
     for (const [oldKey, { expiresAt }] of this.cache) {
       if (expiresAt <= now) {
         this.cache.delete(oldKey);
@@ -58,7 +65,8 @@ export class BoardAccess {
     return rights;
   }
 
-  private async findRights({ workspace }: ScopeType, id: string): Promise<BoardRightsType | null> {
+  private async findRights(scope: ScopeType, id: string): Promise<BoardRightsType | null> {
+    const { workspace } = scope;
     const board = await this.boards.findById(id);
     if (!board) {
       return null;
@@ -70,23 +78,23 @@ export class BoardAccess {
       return null;
     }
 
-    const openIn = await this.boards.listOpenInLessons(board.id);
-    const lessons = await this.lessons().findStudentLessons(
-      workspace.userId,
-      openIn.map(({ lessonId }) => lessonId),
+    const attachments = new Map(
+      (await this.boards.listOpenInLessons(id)).map((attachment) => [attachment.lessonId, attachment]),
     );
-    const [lesson] = lessons;
-    if (!lesson) {
+    const lessons = (await this.lessons().openMany(scope, [...attachments.keys()])).filter(
+      ({ access }) => access !== "history",
+    );
+    const studentId = lessons[0]?.studentId;
+    if (!studentId) {
       return null;
     }
 
-    const drawableAfterLesson = new Set(
-      openIn.flatMap(({ lessonId, isDrawableAfterLesson }) => (isDrawableAfterLesson ? [lessonId] : [])),
-    );
     const isDrawingTime = lessons.some(
-      ({ id, status, isStudentActive }) => isStudentActive && (status === "scheduled" || drawableAfterLesson.has(id)),
+      ({ lesson, access }) =>
+        access === "full" &&
+        (lesson.status === LessonStatus.Scheduled || attachments.get(lesson.id)?.isDrawableAfterLesson),
     );
-    const isAllowed = (await this.boards.findCanDraw(board.id, lesson.studentId)) ?? board.isDrawingEnabled;
+    const isAllowed = (await this.boards.findCanDraw(id, studentId)) ?? board.isDrawingEnabled;
     return { name: board.name, canDraw: isDrawingTime && isAllowed };
   }
 }

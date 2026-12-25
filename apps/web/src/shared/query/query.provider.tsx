@@ -4,22 +4,23 @@ import { ORPCError } from "@orpc/client";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type PropsWithChildren, useState } from "react";
-import { isPublicPath, routes } from "@/shared/routes.const";
+import { getSignInPath, isPublicPath } from "@/shared/routes.const";
 
 const MAX_RETRIES = 2;
 const STALE_TIME_MS = 30_000;
 
 export function QueryProvider({ children }: PropsWithChildren) {
   const router = useRouter();
-  const [queryClient] = useState(() => createQueryClient(() => router.replace(routes.signIn)));
+  const [queryClient] = useState(() => createQueryClient((path) => router.replace(getSignInPath(path))));
 
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
-function createQueryClient(goToSignIn: () => void): QueryClient {
+function createQueryClient(goToSignIn: (returnPath: string) => void): QueryClient {
   function onError(error: Error) {
-    if (isExpiredSession(error) && !isPublicPath(window.location.pathname)) {
-      goToSignIn();
+    const { pathname, search } = window.location;
+    if (isExpiredSession(error) && !isPublicPath(pathname)) {
+      goToSignIn(`${pathname}${search}`);
     }
   }
 

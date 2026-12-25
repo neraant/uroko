@@ -1,0 +1,13 @@
+import type { LessonDetailsType } from "#src/module/lesson/domain/lesson-access";
+
+export type NextLessonType = { id: string; startsAt: Date };
+
+export type LessonAccessRepositoryType = {
+  list(ids: string[]): Promise<LessonDetailsType[]>;
+  listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]>;
+};
+
+export type LessonModulesPortType = {
+  students: { listOfUser(userId: string): Promise<{ id: string; isArchived: boolean }[]> };
+  groups: { listGroupIds(studentId: string): Promise<string[]> };
+};

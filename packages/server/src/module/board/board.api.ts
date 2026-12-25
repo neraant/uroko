@@ -1,4 +1,5 @@
-import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
+import { type DatabaseType, runAfterCommit, type TransactionType } from "@workspace/database/client";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
@@ -10,6 +11,8 @@ import {
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
 import { createBoardRouter } from "#src/module/board/transport/board.router";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
+import type { AppEventType } from "#src/shared/event/app.event";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { ServicesType } from "#src/shared/service/service.factory";
@@ -18,16 +21,18 @@ type BoardModuleDepsType = {
   db: DatabaseType;
   logger: LoggerType;
   services: Pick<ServicesType, "realtime">;
+  modules: () => { lesson: { api: LessonApiType } };
 };
 
-export function createBoardModule({ db, logger, services }: BoardModuleDepsType) {
+export function createBoardModule({ db, logger, services, modules }: BoardModuleDepsType) {
   const boards = new BoardDrizzleRepository(db);
-  const access = new BoardAccess(boards, () => ({ findStudentLessons: () => Promise.resolve([]) }));
+  const access = new BoardAccess(boards, () => modules().lesson.api);
   const compactor = new BoardCompactor(createBoardTransaction(db));
-  const forgetRights = () => {
-    access.forgetRights();
-    return Promise.resolve();
-  };
+  const forgetRights = (_event: AppEventType, tx: TransactionType) =>
+    runAfterCommit(tx, "board.forgetRights", () => {
+      access.forgetRights();
+      return Promise.resolve();
+    });
 
   return {
     api: {},
@@ -49,7 +54,7 @@ export function createBoardModule({ db, logger, services }: BoardModuleDepsType)
     outbox: {},
     sweep: [],
     fileAccess: {},
-    channels: { board: (scope, id) => access.canView(scope, id) },
+    channels: { [ChannelKind.Board]: (scope, id) => access.canView(scope, id) },
     deletion: [],
   } satisfies AppModuleType<TransactionType>;
 }

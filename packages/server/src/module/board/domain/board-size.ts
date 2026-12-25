@@ -11,3 +11,6 @@ export const isLogLong = ({ logRows, logBytes }: BoardSizeType): boolean =>
 
 export const canFit = ({ stateBytes, logBytes }: BoardSizeType, change: Uint8Array): boolean =>
   stateBytes + logBytes + change.byteLength <= MAX_BOARD_BYTES;
+
+export const canReplace = ({ stateBytes }: BoardSizeType, merged: Uint8Array): boolean =>
+  merged.byteLength <= Math.max(stateBytes, MAX_BOARD_BYTES);

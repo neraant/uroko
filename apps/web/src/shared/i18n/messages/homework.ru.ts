@@ -23,4 +23,8 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
   card: {
     title: "Задание",
   },
+  lesson: {
+    title: "Домашнее задание",
+    empty: "Здесь появятся задания к этому уроку.",
+  },
 };

@@ -6,8 +6,10 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { boardTable } from "@workspace/database/schema/board.schema";
 import { createTestDatabase } from "@workspace/database/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector } from "yjs";
+import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector, Map as SharedMap, mergeUpdates } from "yjs";
+import { createTestApp } from "#src/app/app.testing";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
@@ -36,6 +38,12 @@ function draw(key: string, value: string | Uint8Array): Uint8Array {
   return encodeStateAsUpdate(document);
 }
 
+function encodeChange(edit: (elements: SharedMap<unknown>, document: Doc) => void): Uint8Array {
+  const document = new Doc();
+  edit(document.getMap("elements"), document);
+  return encodeStateAsUpdate(document);
+}
+
 function readKeys(changes: Uint8Array[]): string[] {
   const document = new Doc();
   changes.forEach((change) => {
@@ -61,7 +69,8 @@ describe("SaveBoardChangeUseCase", () => {
     boards = new BoardDrizzleRepository(db);
     const logger = createLogger("silent");
     realtime = createDevRealtime(logger);
-    const access = new BoardAccess(boards, () => ({ findStudentLessons: () => Promise.resolve([]) }));
+    const { modules } = createTestApp(db);
+    const access = new BoardAccess(boards, () => modules.lesson.api);
     const compactor = new BoardCompactor(createBoardTransaction(db));
     readBoard = new ReadBoardUseCase(boards, access);
     useCase = new SaveBoardChangeUseCase(boards, access, compactor, realtime, logger);
@@ -130,7 +139,7 @@ describe("SaveBoardChangeUseCase", () => {
   it("sends a saved change to the channel of the board, and only a signal when it is large", async () => {
     const events: unknown[] = [];
     const { unsubscribe } = await realtime.subscribe({
-      channels: [getBoardChannel(id)],
+      channel: getBoardChannel(id),
       onEvent: (_channel, event) => void events.push(event),
       onInterrupted: () => undefined,
     });
@@ -158,6 +167,28 @@ describe("SaveBoardChangeUseCase", () => {
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toEqual(["allowed"]);
   });
 
+  it.each([
+    [
+      "a value nested too deeply",
+      () => encodeChange((elements) => elements.set("a", JSON.parse("[".repeat(100) + "]".repeat(100)) as unknown)),
+    ],
+    [
+      "a map inside an element",
+      () => encodeChange((elements) => elements.set("a", new SharedMap([["b", new SharedMap()]]))),
+    ],
+    ["a list", () => encodeChange((_, document) => document.getArray("list").push([1]))],
+    ["another root", () => encodeChange((_, document) => document.getMap("other").set("a", 1))],
+    ["a value that follows a later one of its own author", () => Uint8Array.of(1, 1, 5, 0, 0x88, 5, 7, 1, 125, 1, 0)],
+    [
+      "many values fighting for one key",
+      () => mergeUpdates(Array.from({ length: 21 }, () => encodeChange((elements) => elements.set("a", 1)))),
+    ],
+  ])("refuses a crafted change: %s", async (_name, craft) => {
+    const saving = useCase.execute(scope, { id, change: craft() });
+
+    await expect(saving).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
+  });
+
   it("stops at 10 MiB of content, not of history", async () => {
     const document = new Doc();
     const redraw = (key: string) => {
@@ -175,6 +206,23 @@ describe("SaveBoardChangeUseCase", () => {
 
     await expect(redraw("extra")).rejects.toMatchObject({ code: BoardErrorCode.Full });
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toHaveLength(10);
+
+    const eraser = new Doc();
+    applyUpdate(eraser, (await readBoard.execute(scope, { id })).change);
+    const known = encodeStateVector(eraser);
+    eraser.getMap("elements").clear();
+    await useCase.execute(scope, { id, change: encodeStateAsUpdate(eraser, known) });
+    await useCase.execute(scope, { id, change: draw("again", createPicture(MEBIBYTE - 1000)) });
+    expect(readKeys([(await readBoard.execute(scope, { id })).change])).toEqual(["again"]);
+  });
+
+  it("answers that the board is gone when it is deleted while someone draws", async () => {
+    await useCase.execute(scope, { id, change: draw("before", "line") });
+    await database.db.delete(boardTable).where(eq(boardTable.id, id));
+
+    const late = useCase.execute(scope, { id, change: draw("late", "line") });
+
+    await expect(late).rejects.toMatchObject({ code: BoardErrorCode.NotFound });
   });
 
   it("opens a board only in the workspace of its tutor", async () => {

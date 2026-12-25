@@ -1,0 +1,57 @@
+import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
+import { currencySchema } from "@workspace/contract/shared/currency.schema";
+import type { DbClientType } from "@workspace/database/client";
+import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import type {
+  LessonAccessRepositoryType,
+  NextLessonType,
+} from "#src/module/lesson/application/port/lesson-access.port";
+import type { LessonDetailsType, LessonParticipantDetailsType } from "#src/module/lesson/domain/lesson-access";
+
+export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType {
+  constructor(private readonly db: DbClientType) {}
+
+  async list(ids: string[]): Promise<LessonDetailsType[]> {
+    const { id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl } = lessonTable;
+    const lessons = await this.db
+      .select({ id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl })
+      .from(lessonTable)
+      .where(inArray(id, ids));
+    const participants = await this.listParticipants(ids);
+    return lessons.map((lesson) => ({
+      ...lesson,
+      participants: participants.flatMap(({ lessonId, ...participant }) =>
+        lessonId === lesson.id ? [participant] : [],
+      ),
+    }));
+  }
+
+  async listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]> {
+    const { studentId } = lessonParticipantTable;
+    return this.db
+      .selectDistinctOn([studentId], { studentId, id: lessonTable.id, startsAt: lessonTable.startsAt })
+      .from(lessonParticipantTable)
+      .innerJoin(lessonTable, eq(lessonTable.id, lessonParticipantTable.lessonId))
+      .where(
+        and(
+          inArray(studentId, studentIds),
+          eq(lessonTable.status, LessonStatus.Scheduled),
+          gt(lessonTable.endsAt, after),
+        ),
+      )
+      .orderBy(asc(studentId), asc(lessonTable.startsAt), asc(lessonTable.id));
+  }
+
+  private async listParticipants(
+    lessonIds: string[],
+  ): Promise<(LessonParticipantDetailsType & { lessonId: string })[]> {
+    const { lessonId, studentId, price, discount, currency, isPresent, isCharged } = lessonParticipantTable;
+    const rows = await this.db
+      .select({ lessonId, studentId, price, discount, currency, isPresent, isCharged })
+      .from(lessonParticipantTable)
+      .where(inArray(lessonId, lessonIds))
+      .orderBy(asc(studentId));
+    return rows.map((row) => ({ ...row, currency: currencySchema.parse(row.currency) }));
+  }
+}
