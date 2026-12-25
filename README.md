@@ -125,6 +125,14 @@ Create a separate project for each environment at https://cloud.livekit.io. In i
 2. Add a webhook with the address `<BETTER_AUTH_URL>/api/livekit` and the same API key as its signing key. With another key every event is refused.
 3. Turn off automatic room creation. Otherwise someone who still has a valid token can reopen a closed call.
 
+### Inngest
+
+Create a separate environment for staging at https://app.inngest.com. For each environment:
+
+1. Copy the event key and the signing key into `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`.
+2. After the first deploy sync the app: "Apps", then "Sync new app" with the address `<BETTER_AUTH_URL>/api/inngest`. Sync it again when a release changes the background functions, or install the Inngest integration for Vercel, which does it after every deploy. An unsigned `curl -X PUT` is refused on purpose.
+3. If Vercel Deployment Protection covers that address, allow Inngest through it, otherwise no background work runs.
+
 ### Release
 
 To release, merge `master` into `staging`, check it, then merge `staging` into `production`.
