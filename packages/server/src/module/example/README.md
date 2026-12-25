@@ -62,6 +62,9 @@ UI and imports only itself, `shared/`, the design system and the contract.
   need each other, merge them or move the orchestration into one of them.
 - **Another module must change together with ours.** Publish an event of `src/shared/event` with our `tx`. The handlers of
   other modules run in the same transaction.
+- **Live update of open tabs.** After the commit call `realtime.publish(channel, event)`, as in both use cases here. The page
+  listens with `useChannel` (`example-list.tsx`): `onEvent` reacts to an event, `onSync` loads what may have been missed. A
+  module that owns a channel kind says who may listen in its `channels` field, see `src/shared/realtime/channel.access.ts`.
 - **External services** (email, payments) are called after the commit, never inside a transaction: a rollback cannot
   unsend an email, and a slow call holds the locks.
 - **Public procedure.** Leave out `authedMiddleware` and add the path to `PUBLIC_PROCEDURES` in

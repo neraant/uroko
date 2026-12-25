@@ -7,6 +7,7 @@ import { createOutboxModule } from "#src/module/outbox/outbox.api";
 import { readEnv } from "#src/shared/env";
 import { createLogger, type LoggerType } from "#src/shared/log/app.logger";
 import { createOpenScope } from "#src/shared/orpc/scope";
+import { createRealtimeHandler } from "#src/shared/realtime/realtime.handler";
 import { createServices, type ServicesType } from "#src/shared/service/service.factory";
 
 type AppConfigType = {
@@ -21,7 +22,7 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
   const outbox = createOutboxModule({ db, logger, job: services.job });
   const auth = createAuthModule({ db, logger, config: authConfig });
   const admin = createAdminModule(db);
-  const example = createExampleModule(db); // TEMPLATE-EXAMPLE
+  const example = createExampleModule(db, services.realtime); // TEMPLATE-EXAMPLE
 
   const router = {
     auth: auth.router,
@@ -42,7 +43,9 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     apiDocs,
   });
 
-  return { auth: auth.api, services, jobs: outbox.jobs, openScope, ...handlers };
+  const handleRealtime = createRealtimeHandler({ realtime: services.realtime, openScope, logger, modules: [] });
+
+  return { auth: auth.api, services, jobs: outbox.jobs, openScope, handleRealtime, ...handlers };
 }
 
 declare global {
