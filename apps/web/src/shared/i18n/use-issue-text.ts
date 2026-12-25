@@ -14,6 +14,9 @@ export function useIssueText(): z.core.$ZodErrorMap {
     if (issue.code === "invalid_format" && issue.format === "email") {
       return t("email");
     }
+    if (issue.code === "invalid_format" && issue.format === "url") {
+      return t("url");
+    }
     return t("invalid");
   };
 }
