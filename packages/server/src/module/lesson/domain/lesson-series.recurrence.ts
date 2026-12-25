@@ -10,7 +10,7 @@ export type RecurrenceType = {
   occurrenceCount: number | null;
 };
 
-export type OccurrenceTemplateType = { startTime: string; timeZone: string; durationMinutes: number };
+export type OccurrenceTimeType = { startTime: string; timeZone: string };
 
 export function listOccurrenceDates(recurrence: RecurrenceType, until: string): string[] {
   const { isoWeekdays, intervalWeeks, endDate, occurrenceCount } = recurrence;
@@ -34,7 +34,7 @@ export function splitRecurrence(
   recurrence: RecurrenceType,
   date: string,
 ): { before: RecurrenceType; following: RecurrenceType } {
-  const dayBefore = Temporal.PlainDate.from(date).subtract({ days: 1 }).toString();
+  const dayBefore = getDayBefore(date);
   const { occurrenceCount } = recurrence;
 
   return {
@@ -48,15 +48,9 @@ export function splitRecurrence(
   };
 }
 
-export function toOccurrenceTime(
-  { startTime, timeZone, durationMinutes }: OccurrenceTemplateType,
-  date: string,
-): { startsAt: Date; endsAt: Date } {
+export function toOccurrenceStart({ startTime, timeZone }: OccurrenceTimeType, date: string): Date {
   const start = Temporal.PlainDate.from(date).toZonedDateTime({ timeZone, plainTime: startTime });
-  return {
-    startsAt: new Date(start.epochMilliseconds),
-    endsAt: new Date(start.add({ minutes: durationMinutes }).epochMilliseconds),
-  };
+  return new Date(start.epochMilliseconds);
 }
 
 export function getGenerationHorizon(now: Date, timeZone: string): string {
@@ -66,6 +60,8 @@ export function getGenerationHorizon(now: Date, timeZone: string): string {
     .add({ months: GENERATED_MONTHS })
     .toString();
 }
+
+export const getDayBefore = (date: string): string => Temporal.PlainDate.from(date).subtract({ days: 1 }).toString();
 
 function findFirstDate({ startDate, isoWeekdays }: RecurrenceType): Temporal.PlainDate {
   const start = Temporal.PlainDate.from(startDate);

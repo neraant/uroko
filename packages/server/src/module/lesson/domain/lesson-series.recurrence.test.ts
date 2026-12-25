@@ -4,7 +4,7 @@ import {
   listOccurrenceDates,
   type RecurrenceType,
   splitRecurrence,
-  toOccurrenceTime,
+  toOccurrenceStart,
 } from "#src/module/lesson/domain/lesson-series.recurrence";
 
 const MONDAY = 1;
@@ -88,30 +88,25 @@ describe("splitRecurrence", () => {
   });
 });
 
-describe("toOccurrenceTime", () => {
-  const evening = { startTime: "18:00", timeZone: "Europe/Berlin", durationMinutes: 60 };
-  const night = { startTime: "02:30", timeZone: "Europe/Berlin", durationMinutes: 60 };
+describe("toOccurrenceStart", () => {
+  const evening = { startTime: "18:00", timeZone: "Europe/Berlin" };
+  const night = { startTime: "02:30", timeZone: "Europe/Berlin" };
 
   it.each([
-    ["before clocks go forward", "2027-03-27", "2027-03-27T17:00:00.000Z", "2027-03-27T18:00:00.000Z"],
-    ["after clocks go forward", "2027-03-28", "2027-03-28T16:00:00.000Z", "2027-03-28T17:00:00.000Z"],
-    ["before clocks go back", "2027-10-30", "2027-10-30T16:00:00.000Z", "2027-10-30T17:00:00.000Z"],
-    ["after clocks go back", "2027-10-31", "2027-10-31T17:00:00.000Z", "2027-10-31T18:00:00.000Z"],
-  ])("keeps the tutor's hour %s", (_name, date, startsAt, endsAt) => {
-    const time = toOccurrenceTime(evening, date);
-
-    expect([time.startsAt.toISOString(), time.endsAt.toISOString()]).toEqual([startsAt, endsAt]);
+    ["before clocks go forward", "2027-03-27", "2027-03-27T17:00:00.000Z"],
+    ["after clocks go forward", "2027-03-28", "2027-03-28T16:00:00.000Z"],
+    ["before clocks go back", "2027-10-30", "2027-10-30T16:00:00.000Z"],
+    ["after clocks go back", "2027-10-31", "2027-10-31T17:00:00.000Z"],
+  ])("keeps the tutor's hour %s", (_name, date, startsAt) => {
+    expect(toOccurrenceStart(evening, date).toISOString()).toBe(startsAt);
   });
 
   it("moves a lesson from the skipped hour one hour later", () => {
-    expect(toOccurrenceTime(night, "2027-03-28").startsAt.toISOString()).toBe("2027-03-28T01:30:00.000Z");
+    expect(toOccurrenceStart(night, "2027-03-28").toISOString()).toBe("2027-03-28T01:30:00.000Z");
   });
 
-  it("takes the first of two repeated hours and keeps the duration", () => {
-    const { startsAt, endsAt } = toOccurrenceTime(night, "2027-10-31");
-
-    expect(startsAt.toISOString()).toBe("2027-10-31T00:30:00.000Z");
-    expect(endsAt.toISOString()).toBe("2027-10-31T01:30:00.000Z");
+  it("takes the first of two repeated hours", () => {
+    expect(toOccurrenceStart(night, "2027-10-31").toISOString()).toBe("2027-10-31T00:30:00.000Z");
   });
 });
 
