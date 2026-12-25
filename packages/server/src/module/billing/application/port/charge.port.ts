@@ -4,7 +4,7 @@ import type { ChargeType, LessonChargeType } from "#src/module/billing/domain/ch
 
 export type ChargeRepositoryType = {
   insert(charge: ChargeType): Promise<void>;
-  update(charge: ChargeType): Promise<void>;
+  update(charge: ChargeType): Promise<boolean>;
   delete(id: string): Promise<void>;
   findById(id: string): Promise<ChargeType | null>;
   listByStudent(studentId: string): Promise<ChargeType[]>;
@@ -12,10 +12,11 @@ export type ChargeRepositoryType = {
   deleteLessonChargesExcept(lessonId: string, studentIds: string[]): Promise<void>;
 };
 
-/** Answers only for a student of the open workspace. */
-export type FindStudentType = (scope: ScopeType, studentId: string) => Promise<{ currency: CurrencyType } | null>;
+export type FindOwnStudentType = (scope: ScopeType, studentId: string) => Promise<{ currency: CurrencyType } | null>;
 
 type LessonDiscountType = { lessonId: string; studentId: string; discount: number };
 
-/** Saves the discount in the lesson, which recalculates the charge. False if the lesson price is lower. */
-export type SetLessonDiscountType = (scope: ScopeType, discount: LessonDiscountType) => Promise<boolean>;
+export type SetLessonDiscountType = (
+  scope: ScopeType,
+  discount: LessonDiscountType,
+) => Promise<"saved" | "too_large" | "not_found">;

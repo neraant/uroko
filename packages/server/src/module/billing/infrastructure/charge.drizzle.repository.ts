@@ -30,8 +30,13 @@ export class ChargeDrizzleRepository implements ChargeRepositoryType {
     await this.db.insert(chargeTable).values(charge);
   }
 
-  async update({ id, ...changes }: ChargeType): Promise<void> {
-    await this.db.update(chargeTable).set(changes).where(eq(chargeTable.id, id));
+  async update({ id, ...changes }: ChargeType): Promise<boolean> {
+    const updated = await this.db
+      .update(chargeTable)
+      .set(changes)
+      .where(eq(chargeTable.id, id))
+      .returning({ id: chargeTable.id });
+    return updated.length > 0;
   }
 
   async delete(id: string): Promise<void> {

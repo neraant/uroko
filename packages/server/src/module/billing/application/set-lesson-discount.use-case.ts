@@ -2,7 +2,7 @@ import { ChargeKind, type SetLessonDiscountInputType } from "@workspace/contract
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   ChargeRepositoryType,
-  FindStudentType,
+  FindOwnStudentType,
   SetLessonDiscountType,
 } from "#src/module/billing/application/port/charge.port";
 import { requireOwnCharge } from "#src/module/billing/application/require-own-charge";
@@ -11,7 +11,7 @@ import { BillingErrors } from "#src/module/billing/domain/billing.error";
 export class SetLessonDiscountUseCase {
   constructor(
     private readonly charges: ChargeRepositoryType,
-    private readonly findStudent: FindStudentType,
+    private readonly findOwnStudent: FindOwnStudentType,
     private readonly setLessonDiscount: SetLessonDiscountType,
   ) {}
 
@@ -20,14 +20,15 @@ export class SetLessonDiscountUseCase {
       scope,
       charge: await this.charges.findById(id),
       kind: ChargeKind.Lesson,
-      findStudent: this.findStudent,
+      findOwnStudent: this.findOwnStudent,
     });
     if (lessonId === null) {
       throw BillingErrors.chargeNotFound();
     }
 
-    if (!(await this.setLessonDiscount(scope, { lessonId, studentId, discount }))) {
-      throw BillingErrors.discountTooLarge();
+    const result = await this.setLessonDiscount(scope, { lessonId, studentId, discount });
+    if (result !== "saved") {
+      throw result === "too_large" ? BillingErrors.discountTooLarge() : BillingErrors.chargeNotFound();
     }
   }
 }

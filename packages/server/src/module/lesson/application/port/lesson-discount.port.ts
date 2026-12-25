@@ -2,10 +2,11 @@ import type { AppEventType } from "#src/shared/event/app.event";
 
 export type ParticipantDiscountType = { lessonId: string; studentId: string; discount: number };
 
+export type ParticipantOfTutorType = { tutorId: string; lessonId: string; studentId: string };
+
 export type LessonDiscountRepositoryType = {
-  lockOfTutor(lessonId: string, tutorId: string): Promise<boolean>;
-  /** False if the student is not in the lesson or the price is lower than the discount. */
-  saveDiscount(discount: ParticipantDiscountType): Promise<boolean>;
+  lockLessonAndFindPrice(participant: ParticipantOfTutorType): Promise<number | null>;
+  saveDiscount(discount: ParticipantDiscountType): Promise<void>;
 };
 
 export type LessonDiscountTransactionType = <T>(
