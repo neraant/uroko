@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signUp } from "./helpers";
+import { changeLanguage, signUp } from "./helpers";
 import { AUDIO_FILE, DAMAGED_PDF_FILE, PDF_FILE, TEXT_FILE } from "./sample-files";
 
 type SampleFileType = { name: string; mimeType: string; buffer: Buffer };
@@ -70,9 +70,9 @@ test("other files are downloaded, and a damaged one offers a download", async ({
 });
 
 test("the viewer fits a phone and speaks Russian", async ({ page }, testInfo) => {
-  await signUp(page);
+  const { name } = await signUp(page);
+  await changeLanguage(page, name, "ru");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
   await upload(page, [PDF_FILE, DAMAGED_PDF_FILE]);
 
   const pdf = await open(page, "Exercises.pdf");
