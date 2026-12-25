@@ -1,10 +1,13 @@
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { ListStudentsInputType, StudentPageType } from "@workspace/contract/student/student.schema";
-import type { StudentRepositoryType } from "#src/module/student/application/port/student.port";
+import type { LessonPortType, StudentRepositoryType } from "#src/module/student/application/port/student.port";
 import { decodeCursor, toPage } from "#src/shared/pagination/keyset.cursor";
 
 export class ListStudentsUseCase {
-  constructor(private readonly students: StudentRepositoryType) {}
+  constructor(
+    private readonly students: StudentRepositoryType,
+    private readonly lessons: () => LessonPortType,
+  ) {}
 
   async execute(
     { workspace }: ScopeType,
@@ -17,9 +20,14 @@ export class ListStudentsUseCase {
       limit: limit + 1,
     });
     const { items, nextCursor } = toPage(rows, limit);
+    const nextLessons = await this.lessons().listNext(items.map(({ id }) => id));
 
     return {
-      items: items.map((student) => ({ ...student, nextLessonAt: null, debt: null })),
+      items: items.map((student) => ({
+        ...student,
+        nextLessonAt: nextLessons.get(student.id)?.startsAt ?? null,
+        debt: null,
+      })),
       nextCursor,
     };
   }

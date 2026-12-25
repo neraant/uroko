@@ -1,3 +1,4 @@
+import type { CurrencyType } from "@workspace/contract/shared/currency.schema";
 import type { StudentStatusType } from "@workspace/contract/student/student.schema";
 import type { StudentType } from "#src/module/student/domain/student.entity";
 import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
@@ -25,3 +26,11 @@ export type StudentRepositoryType = {
 export type StudentTransactionType = <T>(
   work: (repos: { students: StudentRepositoryType }) => Promise<T>,
 ) => Promise<T>;
+
+export type LessonPortType = {
+  listNext(studentIds: string[]): Promise<Map<string, { startsAt: Date }>>;
+};
+
+export type ProfilePortType = {
+  findTutorDefaults(tutorId: string): Promise<{ currency: CurrencyType } | null>;
+};

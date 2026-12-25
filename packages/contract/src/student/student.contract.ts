@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { oc } from "#src/shared/base.contract";
+import { studentOptionDtoSchema } from "#src/student/student-option.schema";
 import {
   createStudentInputSchema,
   listStudentsInputSchema,
@@ -22,6 +23,9 @@ export const studentContract = {
   listSubjects: oc
     .route({ method: "GET", path: "/students/subjects", summary: "List the subjects of your students", tags })
     .output(z.array(z.string())),
+  options: oc
+    .route({ method: "GET", path: "/students/options", summary: "List the students to choose from", tags })
+    .output(z.array(studentOptionDtoSchema)),
   get: oc
     .route({ method: "GET", path: "/students/{id}", summary: "Read a student's card", tags })
     .input(z.object({ id: z.uuid() }))

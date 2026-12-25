@@ -1,9 +1,14 @@
-import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
+import type { ProfileApiType } from "#src/module/profile/profile.api";
 import { CreateStudentUseCase } from "#src/module/student/application/create-student.use-case";
 import { GetStudentUseCase } from "#src/module/student/application/get-student.use-case";
+import { ListStudentOptionsUseCase } from "#src/module/student/application/list-student-options.use-case";
 import { ListStudentsUseCase } from "#src/module/student/application/list-students.use-case";
 import { ListSubjectsUseCase } from "#src/module/student/application/list-subjects.use-case";
+import { StudentRelationQuery } from "#src/module/student/application/student-relation.query";
 import { UpdateStudentUseCase } from "#src/module/student/application/update-student.use-case";
+import { StudentRelationDrizzleRepository } from "#src/module/student/infrastructure/student-relation.drizzle.repository";
 import {
   createStudentTransaction,
   StudentDrizzleRepository,
@@ -11,15 +16,31 @@ import {
 import { createStudentRouter } from "#src/module/student/transport/student.router";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
-export function createStudentModule({ db }: { db: DatabaseType }) {
+type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfUser">;
+
+export type StudentApiType = StudentReadsType & {
+  /** The same reads inside a transaction. */
+  bindTo: (client: DbClientType) => StudentReadsType;
+};
+
+type StudentModuleDepsType = {
+  db: DatabaseType;
+  modules: () => { lesson: { api: LessonApiType }; profile: { api: ProfileApiType } };
+};
+
+const createReads = (client: DbClientType) => new StudentRelationQuery(new StudentRelationDrizzleRepository(client));
+
+export function createStudentModule({ db, modules }: StudentModuleDepsType) {
+  const api: StudentApiType = Object.assign(createReads(db), { bindTo: createReads });
   const students = new StudentDrizzleRepository(db);
 
   return {
-    api: {},
+    api,
     router: createStudentRouter({
-      createStudent: new CreateStudentUseCase(students),
+      createStudent: new CreateStudentUseCase(students, () => modules().profile.api),
       getStudent: new GetStudentUseCase(students),
-      listStudents: new ListStudentsUseCase(students),
+      listStudentOptions: new ListStudentOptionsUseCase(new StudentRelationDrizzleRepository(db)),
+      listStudents: new ListStudentsUseCase(students, () => modules().lesson.api),
       listSubjects: new ListSubjectsUseCase(students),
       updateStudent: new UpdateStudentUseCase(createStudentTransaction(db)),
     }),
