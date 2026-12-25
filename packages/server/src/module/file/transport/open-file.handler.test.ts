@@ -46,6 +46,7 @@ beforeAll(async () => {
     outbox: { bindTo: () => ({ add: () => Promise.resolve(), rescheduleSweep: () => Promise.resolve() }) },
     modules: () => ({
       profile: { fileAccess: { profile: ({ workspace }, id) => Promise.resolve(workspace.userId === id) } },
+      recording: { fileAccess: {}, api: { getUsedBytes: () => Promise.resolve(0) } },
     }),
   });
   await database.db.transaction((tx) =>

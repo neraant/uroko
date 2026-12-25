@@ -26,6 +26,7 @@ import type { FileTransactionType } from "#src/module/file/application/port/file
 import { createFileModule } from "#src/module/file/file.api";
 import { createFileTransaction, FileDrizzleRepository } from "#src/module/file/infrastructure/file.drizzle.repository";
 import type { FileTargetType } from "#src/shared/file/file.port";
+import { createRecordingModule } from "#src/module/recording/recording.api";
 import { createLogger } from "#src/shared/log/app.logger";
 import type { NewOutboxJobType } from "#src/shared/outbox/outbox.port";
 import { createDevStorage } from "#src/shared/service/storage/storage.dev.adapter";
@@ -260,7 +261,7 @@ describe("files", () => {
         logger: createLogger("silent"),
         services: { storage },
         outbox: { bindTo: () => ({ add: () => Promise.resolve(), rescheduleSweep: () => Promise.resolve() }) },
-        modules,
+        modules: () => ({ ...modules(), recording: createRecordingModule({ db: database.db }) }),
       });
 
       await database.db.transaction(async (tx) => {
