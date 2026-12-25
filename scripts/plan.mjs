@@ -7,9 +7,10 @@ const isCheck = ({ id }) => id.startsWith("V");
 const list = (value) => value.match(/[^\s,[\]]+/g) ?? [];
 
 function readTask(file) {
-  const header = readFileSync(new URL(file, TASKS), "utf8").split("---\n")[1];
+  const text = readFileSync(new URL(file, TASKS), "utf8");
+  const header = text.split("---\n")[1];
   const matches = header.matchAll(/^(\w+):(?:\s*(\[[^\]]*\])|[ \t]*(.*))$/gm);
-  const fields = Object.fromEntries([...matches].map(([, key, array, text]) => [key, array ?? text]));
+  const fields = Object.fromEntries([...matches].map(([, key, array, value]) => [key, array ?? value]));
   return {
     ...fields,
     file,
@@ -17,6 +18,7 @@ function readTask(file) {
     depends: list(fields.depends),
     criteria: list(fields.criteria),
     locks: list(fields.locks),
+    canStartEarly: text.includes("\n## Can start early\n"),
   };
 }
 
@@ -68,14 +70,16 @@ for (const wave of new Set(waves.values())) {
   console.log(`\nWave ${wave}`);
   for (const task of tasks.filter(({ id }) => waves.get(id) === wave)) {
     const isReady = task.status === "todo" && task.depends.every((id) => byId.get(id)?.status === "done");
-    const mark = task.status === "done" ? "✓" : isReady ? "→" : " ";
+    const mark = task.status === "done" ? "✓" : isReady ? "→" : task.canStartEarly ? "~" : " ";
     const after = task.depends.length > 0 ? `, after ${task.depends.join(" ")}` : "";
     console.log(`${mark} ${task.id} ${task.title} [${task.locks.join(" ")}]${after}`);
   }
 }
 
 const done = tasks.filter(({ status }) => status === "done").length;
-console.log(`\n${criteria.length} criteria, ${tasks.length} tasks, ${done} done. → is ready to start.`);
+console.log(
+  `\n${criteria.length} criteria, ${tasks.length} tasks, ${done} done. → is ready to start, ~ can start with a part.`,
+);
 
 if (errors.length > 0) {
   console.error(`\n${errors.join("\n")}`);
