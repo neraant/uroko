@@ -8,19 +8,28 @@ export const NotInvitedReason = { Never: "never", Expired: "expired", Disconnect
 export const studentIdInputSchema = z.object({ id: z.uuid() });
 export type StudentIdInputType = z.infer<typeof studentIdInputSchema>;
 
+const emailSchema = z.email().max(254);
+
+export const inviteEmailSchema = z.object({ email: emailSchema });
+
 export const inviteStudentInputSchema = z.object({
   id: z.uuid(),
-  email: z.email().max(254).nullable(),
+  email: emailSchema.nullable(),
   locale: localeSchema,
 });
 export type InviteStudentInputType = z.infer<typeof inviteStudentInputSchema>;
 
 export const studentAccessDtoSchema = z.discriminatedUnion("state", [
-  z.object({ state: z.literal(InvitationState.NotInvited), reason: z.enum(NotInvitedReason) }),
+  z.object({
+    state: z.literal(InvitationState.NotInvited),
+    reason: z.enum(NotInvitedReason),
+    cardEmail: z.string().nullable(),
+  }),
   z.object({
     state: z.literal(InvitationState.Invited),
     url: z.url(),
     email: z.string().nullable(),
+    cardEmail: z.string().nullable(),
     expiresAt: z.date(),
   }),
   z.object({ state: z.literal(InvitationState.Connected), accountEmail: z.string() }),

@@ -104,6 +104,14 @@ export class BetterAuthAdapter {
     return workspace ?? null;
   }
 
+  async findUser(userId: string): Promise<{ name: string; email: string } | null> {
+    const [user] = await this.db
+      .select({ name: userTable.name, email: userTable.email })
+      .from(userTable)
+      .where(eq(userTable.id, userId));
+    return user ?? null;
+  }
+
   async handleRequest(request: Request): Promise<Response> {
     try {
       return await this.auth.handler(request);

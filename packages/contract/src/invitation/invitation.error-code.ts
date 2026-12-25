@@ -5,5 +5,6 @@ export const InvitationErrorCode = {
   Closed: "INVITATION_CLOSED",
   TooManyEmails: "INVITATION_TOO_MANY_EMAILS",
   AlreadyConnected: "INVITATION_ALREADY_CONNECTED",
+  AnotherCard: "INVITATION_ANOTHER_CARD",
   StudentAccountRequired: "INVITATION_STUDENT_ACCOUNT_REQUIRED",
 } as const;

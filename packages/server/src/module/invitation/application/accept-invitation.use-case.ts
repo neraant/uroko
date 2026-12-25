@@ -33,7 +33,9 @@ export class AcceptInvitationUseCase {
       }
       assertInvitationOpen(invitation, now);
 
-      await students.connect({ id: card.id, userId });
+      if ((await students.connect(card, userId)) === "hasAnotherCard") {
+        throw InvitationErrors.anotherCard();
+      }
       await invitations.markAccepted(invitation.id, now);
       await publish({ type: "student.connected", actorId: userId, studentId: card.id });
     });

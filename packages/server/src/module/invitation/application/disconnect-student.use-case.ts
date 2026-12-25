@@ -17,7 +17,7 @@ export class DisconnectStudentUseCase {
       if (!card.userId || card.disconnectedAt) {
         return this.access.read(card, invitations, now);
       }
-      await students.disconnect({ id, now });
+      await students.disconnect(id, now);
       await publish({ type: "student.disconnected", actorId: scope.actor.userId, studentId: id });
       return this.access.read({ ...card, disconnectedAt: now }, invitations, now);
     });

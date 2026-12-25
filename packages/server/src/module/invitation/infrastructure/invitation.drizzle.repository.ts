@@ -1,8 +1,10 @@
 import type { DbClientType } from "@workspace/database/client";
 import { invitationTable } from "@workspace/database/schema/student.schema";
-import { and, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import type { InvitationRepositoryType } from "#src/module/invitation/application/port/invitation.port";
 import type { InvitationType } from "#src/module/invitation/domain/invitation.entity";
+
+const isStillOpen = sql`(${invitationTable.revokedAt} IS NULL AND ${invitationTable.acceptedAt} IS NULL)`;
 
 export class InvitationDrizzleRepository implements InvitationRepositoryType {
   constructor(private readonly db: DbClientType) {}
@@ -26,7 +28,7 @@ export class InvitationDrizzleRepository implements InvitationRepositoryType {
       .select()
       .from(invitationTable)
       .where(eq(invitationTable.studentId, studentId))
-      .orderBy(desc(invitationTable.createdAt))
+      .orderBy(desc(isStillOpen), desc(invitationTable.createdAt))
       .limit(1);
     return invitation ?? null;
   }
@@ -46,13 +48,7 @@ export class InvitationDrizzleRepository implements InvitationRepositoryType {
     await this.db
       .update(invitationTable)
       .set({ revokedAt: now })
-      .where(
-        and(
-          eq(invitationTable.studentId, studentId),
-          isNull(invitationTable.revokedAt),
-          isNull(invitationTable.acceptedAt),
-        ),
-      );
+      .where(and(eq(invitationTable.studentId, studentId), isStillOpen));
   }
 
   async markAccepted(id: string, now: Date): Promise<void> {

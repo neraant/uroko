@@ -21,6 +21,7 @@ export type InvitationRepositoryType = {
 export type StudentCardType = {
   id: string;
   tutorId: string;
+  email: string | null;
   userId: string | null;
   disconnectedAt: Date | null;
 };
@@ -28,8 +29,8 @@ export type StudentCardType = {
 export type StudentPortType = {
   findCard(id: string): Promise<StudentCardType | null>;
   findCardForUpdate(id: string): Promise<StudentCardType | null>;
-  connect(card: { id: string; userId: string }): Promise<void>;
-  disconnect(card: { id: string; now: Date }): Promise<void>;
+  connect(card: StudentCardType, userId: string): Promise<"connected" | "hasAnotherCard">;
+  disconnect(id: string, now: Date): Promise<void>;
 };
 
 export type UserPortType = {

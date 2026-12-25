@@ -35,14 +35,15 @@ export class StudentAccessReader {
     const invitation = await invitations.findLatest(card.id);
     if (invitation && isInvitationOpen(invitation, now)) {
       const { id, email, expiresAt } = invitation;
-      return { state: InvitationState.Invited, url: this.link.getUrl(id), email, expiresAt };
+      return { state: InvitationState.Invited, url: this.link.getUrl(id), email, cardEmail: card.email, expiresAt };
     }
 
     const isExpired = invitation && !invitation.revokedAt && !invitation.acceptedAt;
-    if (isExpired) {
-      return { state: InvitationState.NotInvited, reason: NotInvitedReason.Expired };
-    }
-    const reason = card.disconnectedAt ? NotInvitedReason.Disconnected : NotInvitedReason.Never;
-    return { state: InvitationState.NotInvited, reason };
+    const otherReason = card.disconnectedAt ? NotInvitedReason.Disconnected : NotInvitedReason.Never;
+    return {
+      state: InvitationState.NotInvited,
+      reason: isExpired ? NotInvitedReason.Expired : otherReason,
+      cardEmail: card.email,
+    };
   }
 }
