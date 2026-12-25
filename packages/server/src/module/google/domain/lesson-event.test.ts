@@ -4,6 +4,8 @@ import { toLessonEvent } from "#src/module/google/domain/lesson-event";
 it("describes a lesson with an ID that Google accepts and a link back to Uroko", () => {
   const lesson = {
     id: "01890A5D-AC96-774B-BCCE-B302099A8057",
+    tutorId: "ada",
+    isCancelled: false,
     audienceName: "Ada Lovelace",
     topic: "Fractions",
     startsAt: new Date("2027-01-10T10:00:00Z"),

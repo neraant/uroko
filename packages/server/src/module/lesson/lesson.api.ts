@@ -6,7 +6,7 @@ import { lessonRouter } from "#src/module/lesson/transport/lesson.router";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
-type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "listNext">;
+type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "listNext" | "listUpcomingIds">;
 
 export type LessonApiType = LessonReadsType & {
   /** The same reads inside a transaction. */

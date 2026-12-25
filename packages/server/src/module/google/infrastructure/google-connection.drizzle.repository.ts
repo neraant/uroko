@@ -74,6 +74,15 @@ export class GoogleConnectionDrizzleRepository implements GoogleConnectionReposi
     return rowCount === 1;
   }
 
+  async clearCalendar(connection: GoogleConnectionType): Promise<void> {
+    if (connection.calendarId !== null) {
+      await this.db
+        .update(googleConnectionTable)
+        .set({ calendarId: null })
+        .where(and(isSameGrant(connection), eq(googleConnectionTable.calendarId, connection.calendarId)));
+    }
+  }
+
   async delete(userId: string): Promise<void> {
     await this.db.delete(googleConnectionTable).where(eq(googleConnectionTable.userId, userId));
   }

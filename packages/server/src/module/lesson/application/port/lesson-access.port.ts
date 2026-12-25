@@ -4,6 +4,7 @@ export type NextLessonType = { id: string; startsAt: Date };
 
 export type LessonAccessRepositoryType = {
   find(id: string): Promise<LessonDetailsType | null>;
+  listUpcomingIds(tutorId: string, now: Date): Promise<string[]>;
   listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]>;
 };
 

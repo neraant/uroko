@@ -2,6 +2,8 @@ import type { GoogleEventType } from "#src/shared/service/google/google.port";
 
 export type SyncedLessonType = {
   id: string;
+  tutorId: string;
+  isCancelled: boolean;
   audienceName: string;
   topic: string | null;
   startsAt: Date;
