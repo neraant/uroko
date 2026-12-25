@@ -13,7 +13,7 @@ const MINUTE_MS = 60_000;
 test.use({
   launchOptions: {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
-    args: ["--use-fake-device-for-media-stream"],
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
   },
 });
 
@@ -133,6 +133,26 @@ test("a participant tests and chooses devices before joining", async ({ page, co
 });
 
 test("blocked access is explained and does not stop from joining", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    const queryPermission = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (descriptor) => {
+      if (descriptor.name === "camera" || descriptor.name === "microphone") {
+        return Promise.resolve({
+          name: descriptor.name,
+          state: "denied",
+          onchange: null,
+          addEventListener() {},
+          removeEventListener() {},
+          dispatchEvent() {
+            return false;
+          },
+        });
+      }
+      return queryPermission(descriptor);
+    };
+  });
   const { tutor, lessonUrl } = await createLesson();
   await openAs(page, tutor.email, `${lessonUrl}/call`);
 
