@@ -2,6 +2,15 @@ import { Locale, type LocaleType, localeSchema } from "@workspace/contract/share
 
 export const LOCALE_COOKIE = "uroko_locale";
 
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+
+export const LOCALE_COOKIE_OPTIONS = {
+  maxAge: ONE_YEAR_SECONDS,
+  sameSite: "lax",
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+} as const;
+
 export function toLocale(value: string | undefined): LocaleType | undefined {
   return localeSchema.safeParse(value).data;
 }
