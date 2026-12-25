@@ -7,12 +7,12 @@ import { chargeTable } from "@workspace/database/schema/billing.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { getTestDatabaseUrl } from "@workspace/database/testing";
-import { PASSWORD, signIn, signOut, signUp } from "./helpers";
+import { changeLanguage, PASSWORD, signIn, signOut, signUp } from "./helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 async function connectStudent(page: Page) {
-  const me = (await (await page.request.get("/api/v1/auth/me")).json()) as { actor: { userId: string } };
+  const me = (await (await page.request.get("/api/v1/auth/me")).json()) as { workspace: { userId: string } };
   const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
   const userId = randomUUID();
   const studentId = randomUUID();
@@ -29,11 +29,11 @@ async function connectStudent(page: Page) {
     });
     await db
       .insert(studentTable)
-      .values({ id: studentId, tutorId: me.actor.userId, userId, name: "Mia Novak", currency: "EUR" });
+      .values({ id: studentId, tutorId: me.workspace.userId, userId, name: "Mia Novak", currency: "EUR" });
     const endsAt = new Date(Date.UTC(2026, 2, 8, 11));
     await db.insert(lessonTable).values({
       id: lessonId,
-      tutorId: me.actor.userId,
+      tutorId: me.workspace.userId,
       studentId,
       startsAt: new Date(Date.UTC(2026, 2, 8, 10)),
       endsAt,
@@ -146,8 +146,7 @@ test("a payment covers the oldest charges, is corrected and deleted, and the stu
   await page.screenshot({ path: testInfo.outputPath("delete.png") });
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(balance(page, "Debt", "€75")).toBeVisible();
-  await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
-  await page.reload();
+  await changeLanguage(page, tutor.name, "ru");
   await expect(balance(page, "Долг", "75 €")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("russian.png"), fullPage: true });
 });

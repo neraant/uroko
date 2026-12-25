@@ -8,10 +8,8 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule, type LessonApiType } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
+import { createTestApp } from "#src/app/app.testing";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
 
 const HOUR_MS = 3_600_000;
 
@@ -32,14 +30,7 @@ describe("lesson for other modules", () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    const deps = { db, modules: () => modules };
-    const modules = {
-      student: createStudentModule(deps),
-      group: createGroupModule(deps),
-      lesson: createLessonModule(deps),
-      profile: createProfileModule(deps),
-    };
-    lessons = modules.lesson.api;
+    lessons = createTestApp(db).modules.lesson.api;
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
         id: userId,
@@ -143,16 +134,18 @@ describe("lesson for other modules", () => {
     expect(await lessons.open(toScope(mia), ownLesson)).toMatchObject({ access: "readOnly" });
   });
 
-  it("finds the nearest scheduled lesson of each student", async () => {
+  it("finds the nearest scheduled lesson of each student, or the one that is going on", async () => {
     await addLesson({ studentId: miaId }, { startsInHours: -3 });
     await addLesson({ studentId: miaId }, { startsInHours: 1, status: "cancelled" });
     await addLesson({ studentId: miaId }, { startsInHours: 5 });
     const nearest = await addLesson({ groupId }, { startsInHours: 2 });
-    await addLesson({ studentId: leoId }, { startsInHours: -3, status: "completed" });
+    await addLesson({ studentId: leoId }, { startsInHours: 3 });
+    const running = await addLesson({ studentId: leoId }, { startsInHours: -0.5 });
 
     const next = await lessons.listNext([miaId, leoId]);
 
-    expect([...next].map(([studentId, { id }]) => [studentId, id])).toEqual([[miaId, nearest]]);
+    expect(next.get(miaId)?.id).toBe(nearest);
+    expect(next.get(leoId)?.id).toBe(running);
     expect(await lessons.listNext([])).toEqual(new Map());
   });
 });

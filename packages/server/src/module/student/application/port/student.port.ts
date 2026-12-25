@@ -6,9 +6,9 @@ import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
 export type ListStudentsQueryType = {
   tutorId: string;
   status: StudentStatusType;
-  ids?: string[];
   search?: string;
   subject?: string;
+  ids?: string[];
   after?: KeysetType;
   limit: number;
 };
@@ -35,6 +35,10 @@ export type AccountPortType = {
 
 export type BalancePortType = {
   getBalances(studentIds: string[]): Promise<Map<string, number>>;
+};
+
+export type GroupPortType = {
+  findOfTutor(tutorId: string, id: string): Promise<{ members: { studentId: string }[] } | null>;
 };
 
 export type LessonPortType = {

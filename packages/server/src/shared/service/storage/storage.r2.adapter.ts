@@ -34,14 +34,24 @@ export function createR2Storage({ endpoint, accessKeyId, secretAccessKey, bucket
   });
 
   return {
-    createUploadRequest: async ({ key, contentType, expiresInSeconds }) => ({
+    createUploadRequest: async ({ key, contentType, size, expiresInSeconds }) => ({
       method: "PUT",
-      url: await getSignedUrl(client, new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType }), {
-        expiresIn: expiresInSeconds,
-        // The presigner leaves the content type out of the signature unless it is listed here.
-        signableHeaders: new Set(["host", "content-type"]),
-      }),
-      headers: { "content-type": contentType },
+      url: await getSignedUrl(
+        client,
+        new PutObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          ContentType: contentType,
+          ContentLength: size,
+          IfNoneMatch: "*",
+        }),
+        {
+          expiresIn: expiresInSeconds,
+          // The presigner leaves the content type out of the signature unless it is listed here.
+          signableHeaders: new Set(["host", "content-type", "content-length", "if-none-match"]),
+        },
+      ),
+      headers: { "content-type": contentType, "if-none-match": "*" },
     }),
     createDownloadUrl: ({ key, expiresInSeconds, ...file }) =>
       getSignedUrl(

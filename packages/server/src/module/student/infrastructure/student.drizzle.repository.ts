@@ -36,7 +36,7 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
   }
 
   async listByTutor(query: ListStudentsQueryType): Promise<StudentRowType[]> {
-    const { tutorId, status, ids, search, subject, after, limit } = query;
+    const { tutorId, status, search, subject, ids, after, limit } = query;
     const { id, name, currency, createdAt, archivedAt } = studentTable;
 
     const rows = await this.db
@@ -46,9 +46,9 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
         and(
           eq(studentTable.tutorId, tutorId),
           status === StudentStatus.Archived ? isNotNull(archivedAt) : isNull(archivedAt),
-          ids && inArray(id, ids),
           search ? ilike(name, `%${escapeLike(search)}%`) : undefined,
           subject ? eq(studentTable.subject, subject) : undefined,
+          ids && inArray(id, ids),
           after && sql`(${createdAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`,
         ),
       )

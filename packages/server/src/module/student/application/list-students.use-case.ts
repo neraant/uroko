@@ -8,6 +8,7 @@ import {
 } from "@workspace/contract/student/student.schema";
 import type {
   BalancePortType,
+  GroupPortType,
   LessonPortType,
   StudentRepositoryType,
 } from "#src/module/student/application/port/student.port";
@@ -17,16 +18,20 @@ export class ListStudentsUseCase {
   constructor(
     private readonly students: StudentRepositoryType,
     private readonly lessons: () => LessonPortType,
+    private readonly groups: () => GroupPortType,
     private readonly billing: () => BalancePortType,
   ) {}
 
   async execute(
     { workspace }: ScopeType,
-    { cursor, limit, balance, ...filters }: ListStudentsInputType,
+    { cursor, limit, groupId, balance, ...filters }: ListStudentsInputType,
   ): Promise<StudentPageType> {
+    const group = groupId === undefined ? undefined : await this.groups().findOfTutor(workspace.userId, groupId);
+    const groupIds = group === undefined ? undefined : (group?.members.map(({ studentId }) => studentId) ?? []);
+    const debtorIds = balance === StudentBalance.Debt ? await this.listDebtors(workspace.userId) : undefined;
     const rows = await this.students.listByTutor({
       ...filters,
-      ids: balance === StudentBalance.Debt ? await this.listDebtors(workspace.userId) : undefined,
+      ids: intersectIds(groupIds, debtorIds),
       tutorId: workspace.userId,
       after: cursor === undefined ? undefined : decodeCursor(cursor),
       limit: limit + 1,
@@ -53,3 +58,14 @@ export class ListStudentsUseCase {
 
 const toDebt = (balance: number, currency: CurrencyType): StudentListItemType["debt"] =>
   balance < 0 ? { amount: -balance, currency } : null;
+
+const intersectIds = (left: string[] | undefined, right: string[] | undefined): string[] | undefined => {
+  if (left === undefined) {
+    return right;
+  }
+  if (right === undefined) {
+    return left;
+  }
+  const allowed = new Set(right);
+  return left.filter((id) => allowed.has(id));
+};

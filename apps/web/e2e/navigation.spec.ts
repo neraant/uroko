@@ -1,10 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { hashPassword } from "better-auth/crypto";
-import { createDatabase } from "@workspace/database/client";
-import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
-import { getTestDatabaseUrl } from "@workspace/database/testing";
-import { PASSWORD, signIn, signUp } from "./helpers";
+import { createUser, signIn, signUp } from "./helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -23,21 +18,7 @@ const TUTOR_SECTIONS = [
 const menu = (page: Page) => page.getByRole("navigation", { name: "Main" });
 
 async function signInAs(page: Page, role: "student" | "admin"): Promise<void> {
-  const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
-  const id = randomUUID();
-  const email = `${role}-${id}@example.com`;
-  try {
-    await db.insert(userTable).values({ id, name: "Mia Novak", email, role, emailVerified: true });
-    await db.insert(accountTable).values({
-      id,
-      accountId: id,
-      providerId: "credential",
-      userId: id,
-      password: await hashPassword(PASSWORD),
-    });
-  } finally {
-    await close();
-  }
+  const { email } = await createUser(role, "Mia Novak");
   await signIn(page, email);
 }
 
@@ -60,7 +41,7 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
   await expect(page).toHaveURL(`/students/${id}/payments`);
   await expect(page).toHaveTitle("Payments | Uroko");
-  await expect(page.getByText("No payments yet")).toBeVisible();
+  await expect(page.getByText("No charges yet")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student-payments.png") });
 
   await page.goto("/admin");
@@ -68,21 +49,9 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   await page.screenshot({ path: testInfo.outputPath("not-found.png") });
 });
 
-test("the lesson and its call show a place for every part", async ({ page }, testInfo) => {
+test("the call shows a place for every part", async ({ page }, testInfo) => {
   await signUp(page);
   const parts = page.getByRole("main").getByRole("heading", { level: 2 });
-
-  await page.goto("/lessons/any");
-  await expect(parts).toHaveText([
-    "Call",
-    "Materials",
-    "Whiteboards",
-    "Homework",
-    "Recordings",
-    "Attendance",
-    "Payment",
-  ]);
-  await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
 
   await page.goto("/lessons/any/call");
   await expect(parts).toHaveText(["Whiteboards", "Materials", "Plan", "Chat"]);

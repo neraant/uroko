@@ -1,10 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { ComingSoon } from "@/shared/layout/coming-soon";
+import { ForgotPasswordForm } from "@/module/auth/components/forgot-password-form";
 
 export default function Page() {
-  const t = useTranslations("auth.forgotPassword");
-
-  return <ComingSoon title={t("title")} />;
+  return <ForgotPasswordForm />;
 }

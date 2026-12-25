@@ -1,6 +1,8 @@
 "use client";
 
+import type { GroupOptionDtoType } from "@workspace/contract/group/group-option.schema";
 import {
+  SEARCH_MAX_LENGTH,
   StudentBalance,
   type StudentBalanceType,
   StudentStatus,
@@ -21,6 +23,7 @@ const ANY = "any";
 export type StudentFiltersType = {
   search: string;
   subject: string | undefined;
+  groupId: string | undefined;
   status: StudentStatusType;
   balance: StudentBalanceType | undefined;
 };
@@ -28,19 +31,21 @@ export type StudentFiltersType = {
 type StudentFiltersProps = {
   value: StudentFiltersType;
   subjects: string[];
+  groups: GroupOptionDtoType[];
   onChange: (value: StudentFiltersType) => void;
 };
 
-export function StudentFilters({ value, subjects, onChange }: StudentFiltersProps) {
+export function StudentFilters({ value, subjects, groups, onChange }: StudentFiltersProps) {
   const t = useTranslations("student.filters");
 
   return (
-    <div role="search" className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+    <div role="search" className="grid gap-3 sm:grid-cols-3">
       <Input
         type="search"
-        className="sm:col-span-3 lg:col-span-1"
+        className="sm:col-span-3"
         aria-label={t("search")}
         placeholder={t("search")}
+        maxLength={SEARCH_MAX_LENGTH}
         value={value.search}
         onChange={(event) => onChange({ ...value, search: event.target.value })}
       />
@@ -52,6 +57,15 @@ export function StudentFilters({ value, subjects, onChange }: StudentFiltersProp
           ...subjects.map((subject) => ({ value: subject, label: subject })),
         ]}
         onChange={(subject) => onChange({ ...value, subject })}
+      />
+      <FilterSelect
+        label={t("group")}
+        value={value.groupId}
+        options={[
+          { value: undefined, label: t("anyGroup") },
+          ...groups.map(({ id, name }) => ({ value: id, label: name })),
+        ]}
+        onChange={(groupId) => onChange({ ...value, groupId })}
       />
       <FilterSelect
         label={t("status")}

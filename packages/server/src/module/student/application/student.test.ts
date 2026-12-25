@@ -8,25 +8,20 @@ import {
   listStudentsInputSchema,
 } from "@workspace/contract/student/student.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
-import { studentTable } from "@workspace/database/schema/student.schema";
 import { chargeTable } from "@workspace/database/schema/billing.schema";
+import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { tutorSettingsTable } from "@workspace/database/schema/profile.schema";
+import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { GetBalancesUseCase } from "#src/module/billing/application/get-balances.use-case";
+import { createTestApp } from "#src/app/app.testing";
 import { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
-import type { BillingApiType } from "#src/module/billing/billing.api";
-import { AccountDrizzleRepository } from "#src/module/billing/infrastructure/account.drizzle.repository";
 import { createPaymentTransaction } from "#src/module/billing/infrastructure/payment.drizzle.repository";
 import { CreateStudentUseCase } from "#src/module/student/application/create-student.use-case";
 import { GetStudentUseCase } from "#src/module/student/application/get-student.use-case";
 import { ListStudentsUseCase } from "#src/module/student/application/list-students.use-case";
 import { UpdateStudentUseCase } from "#src/module/student/application/update-student.use-case";
-import { createStudentModule } from "#src/module/student/student.api";
 import {
   createStudentTransaction,
   StudentDrizzleRepository,
@@ -41,6 +36,7 @@ const toActor = (id: string, role: ActorType["role"]): ActorType => ({
 const tutor = toActor("tutor-1", UserRole.Tutor);
 const otherTutor = toActor("tutor-2", UserRole.Tutor);
 const admin = toActor("admin-1", UserRole.Admin);
+const pupil = toActor("pupil-1", UserRole.Student);
 const toScope = (actor: ActorType, workspace = actor): ScopeType => ({ actor, workspace });
 const MISSING_ID = "00000000-0000-4000-8000-000000000000";
 
@@ -55,35 +51,25 @@ let recordPayment: RecordPaymentUseCase;
 beforeAll(async () => {
   database = await createTestDatabase();
   const { db } = database;
-  await db.insert(userTable).values([tutor, otherTutor, admin].map(({ userId, ...user }) => ({ id: userId, ...user })));
+  await db
+    .insert(userTable)
+    .values([tutor, otherTutor, admin, pupil].map(({ userId, ...user }) => ({ id: userId, ...user })));
   students = new StudentDrizzleRepository(db);
-  const getBalances = new GetBalancesUseCase(new AccountDrizzleRepository(db));
-  const billing: { api: BillingApiType } = {
-    api: {
-      getBalances: (ids) => getBalances.execute(ids),
-      bindTo: (client) => new AccountDrizzleRepository(client),
-    },
-  };
-  const deps = { db, modules: () => modules };
-  const modules = {
-    billing,
-    group: createGroupModule(deps),
-    lesson: createLessonModule(deps),
-    profile: createProfileModule(deps),
-    student: createStudentModule(deps),
-  };
+  const { modules } = createTestApp(db);
   createStudent = new CreateStudentUseCase(students, () => modules.profile.api);
   getStudent = new GetStudentUseCase(students);
   updateStudent = new UpdateStudentUseCase(createStudentTransaction(db, (tx) => modules.billing.api.bindTo(tx)));
   listStudents = new ListStudentsUseCase(
     students,
     () => modules.lesson.api,
+    () => modules.group.api,
     () => modules.billing.api,
   );
   recordPayment = new RecordPaymentUseCase(createPaymentTransaction(db, (tx) => modules.student.api.bindTo(tx)));
 });
 
 beforeEach(async () => {
+  await database.db.delete(chargeTable);
   await database.db.delete(lessonTable);
   await database.db.delete(studentTable);
   await database.db.delete(tutorSettingsTable);
@@ -100,12 +86,12 @@ async function listNames(input: Partial<ListStudentsInputType> = {}, scope = toS
   return items.map(({ name }) => name).sort();
 }
 
-async function archive(id: string) {
+async function change(id: string, changes: { userId?: string; archivedAt?: Date }) {
   const student = await students.findById(id);
   if (!student) {
     throw new Error("The student was not saved");
   }
-  await students.update({ ...student, archivedAt: new Date() });
+  await students.update({ ...student, ...changes });
 }
 
 describe("the card", () => {
@@ -142,6 +128,13 @@ describe("the card", () => {
       }
     }
     expect(await listNames()).toEqual(["Mia"]);
+  });
+
+  it("stays closed to the student it is about, because it holds the tutor's notes", async () => {
+    const { id } = await add({ name: "Mia", notes: "Shy" });
+    await change(id, { userId: pupil.userId });
+
+    await expect(getStudent.execute(toScope(pupil), { id })).rejects.toMatchObject({ code: StudentErrorCode.NotFound });
   });
 
   it("is open to an admin in the tutor's workspace", async () => {
@@ -189,11 +182,34 @@ describe("the list", () => {
     expect(await listNames({ search: "%" })).toEqual(["100% Leo_B"]);
   });
 
+  it("filters by a group of the same tutor only", async () => {
+    const [mia, , eva] = [
+      await add({ name: "Mia" }),
+      await add({ name: "Leo" }),
+      await add({ name: "Eva" }, otherTutor),
+    ];
+    const [ownGroupId, otherGroupId, emptyGroupId] = [randomUUID(), randomUUID(), randomUUID()];
+    const group = { name: "A2", lessonPrice: 15_00, currency: "EUR" };
+    await database.db.insert(groupTable).values([
+      { ...group, id: ownGroupId, tutorId: tutor.userId },
+      { ...group, id: emptyGroupId, tutorId: tutor.userId },
+      { ...group, id: otherGroupId, tutorId: otherTutor.userId },
+    ]);
+    await database.db.insert(groupMemberTable).values([
+      { groupId: ownGroupId, studentId: mia.id },
+      { groupId: otherGroupId, studentId: eva.id },
+    ]);
+
+    expect(await listNames({ groupId: ownGroupId })).toEqual(["Mia"]);
+    expect(await listNames({ groupId: emptyGroupId })).toEqual([]);
+    expect(await listNames({ groupId: otherGroupId })).toEqual([]);
+  });
+
   it("filters by subject and status", async () => {
     const mia = await add({ name: "Mia", subject: "English" });
     const leo = await add({ name: "Leo", subject: "Maths" });
     await add({ name: "Sofia", subject: "English" });
-    await archive(leo.id);
+    await change(leo.id, { archivedAt: new Date() });
     await add({ name: "Foreign", subject: "Chess" }, otherTutor);
 
     expect(await listNames()).toEqual(["Mia", "Sofia"]);
@@ -245,14 +261,14 @@ describe("money of a student", () => {
 
   it("lets the currency change only before the first charge or payment", async () => {
     const mia = await add({ name: "Mia" });
-    const change = (currency: "EUR" | "USD" | "GBP") =>
+    const changeCurrency = (currency: "EUR" | "USD" | "GBP") =>
       updateStudent.execute(toScope(tutor), { id: mia.id, name: "Mia N.", currency });
 
-    expect(await change("EUR")).toMatchObject({ currency: "EUR" });
+    expect(await changeCurrency("EUR")).toMatchObject({ currency: "EUR" });
     await recordPayment.execute(toScope(tutor), { studentId: mia.id, ...payment });
 
-    await expect(change("GBP")).rejects.toMatchObject({ code: StudentErrorCode.CurrencyLocked });
-    expect(await change("EUR")).toMatchObject({ name: "Mia N.", currency: "EUR" });
+    await expect(changeCurrency("GBP")).rejects.toMatchObject({ code: StudentErrorCode.CurrencyLocked });
+    expect(await changeCurrency("EUR")).toMatchObject({ name: "Mia N.", currency: "EUR" });
   });
 
   it("never leaves a payment in another currency when both happen at the same moment", async () => {

@@ -9,6 +9,7 @@ export type StudentStatusType = (typeof StudentStatus)[keyof typeof StudentStatu
 export const StudentBalance = { Debt: "debt" } as const;
 export type StudentBalanceType = (typeof StudentBalance)[keyof typeof StudentBalance];
 
+export const SEARCH_MAX_LENGTH = 120;
 export const NOTES_MAX_LENGTH = 20_000;
 
 const nameSchema = textSchema.min(1).max(120);
@@ -57,8 +58,9 @@ export const studentDtoSchema = z.object({
 export type StudentDtoType = z.infer<typeof studentDtoSchema>;
 
 export const listStudentsInputSchema = paginationInputSchema.extend({
-  search: textSchema.max(120).optional(),
+  search: textSchema.max(SEARCH_MAX_LENGTH).optional(),
   subject: textSchema.max(120).optional(),
+  groupId: z.uuid().optional(),
   status: z.enum(StudentStatus).default(StudentStatus.Active),
   balance: z.enum(StudentBalance).optional(),
 });

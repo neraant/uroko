@@ -25,6 +25,7 @@ const SKELETON_ROWS = 3;
 const NO_FILTERS: StudentFiltersType = {
   search: "",
   subject: undefined,
+  groupId: undefined,
   status: StudentStatus.Active,
   balance: undefined,
 };
@@ -36,6 +37,7 @@ export function StudentList() {
   const [filters, setFilters] = useState(NO_FILTERS);
   const shownFilters = useDeferredValue(filters);
   const { data: subjects } = useSuspenseQuery(orpc.student.listSubjects.queryOptions());
+  const { data: groups } = useSuspenseQuery(orpc.group.options.queryOptions());
   const list = useSuspenseInfiniteQuery(
     orpc.student.list.infiniteOptions({
       input: (cursor: string | undefined) => ({ ...shownFilters, cursor }),
@@ -44,11 +46,13 @@ export function StudentList() {
     }),
   );
   const students = list.data.pages.flatMap((page) => page.items);
-  const isFiltered = Boolean(shownFilters.search.trim() || shownFilters.subject || shownFilters.balance);
+  const isFiltered = Boolean(
+    shownFilters.search.trim() || shownFilters.subject || shownFilters.groupId || shownFilters.balance,
+  );
 
   return (
     <Column gap="lg" aria-busy={filters !== shownFilters}>
-      <StudentFilters value={filters} subjects={subjects} onChange={setFilters} />
+      <StudentFilters value={filters} subjects={subjects} groups={groups} onChange={setFilters} />
       {students.length === 0 && isFiltered && (
         <EmptyState
           illustration={<SearchIllustration />}

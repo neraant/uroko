@@ -26,6 +26,8 @@ export const studentRu: TranslationType<typeof studentEn> = {
     search: "Поиск по имени",
     subject: "Предмет",
     anySubject: "Все предметы",
+    group: "Группа",
+    anyGroup: "Все группы",
     status: "Статус",
     active: "Активные",
     archived: "В архиве",
@@ -80,7 +82,6 @@ export const studentRu: TranslationType<typeof studentEn> = {
     empty: {
       lessons: "Уроков с этим учеником пока нет",
       homework: "Заданий для этого ученика пока нет",
-      payments: "Начислений и оплат пока нет",
       files: "Файлов этого ученика пока нет",
     },
   },

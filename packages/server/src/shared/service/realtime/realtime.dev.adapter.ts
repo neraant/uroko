@@ -1,7 +1,7 @@
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { RealtimeListenerType, RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
-type SubscriptionType = { channels: Set<string>; listener: RealtimeListenerType };
+type SubscriptionType = { channel: string; listener: RealtimeListenerType };
 
 declare global {
   // Hot reload recreates the adapter while open connections keep listening.
@@ -13,8 +13,8 @@ export function createDevRealtime(logger: LoggerType): RealtimePortType {
 
   return {
     publish: (channel, event) => {
-      for (const { channels, listener } of [...subscriptions]) {
-        if (!channels.has(channel)) {
+      for (const { channel: subscribed, listener } of [...subscriptions]) {
+        if (subscribed !== channel) {
           continue;
         }
         try {
@@ -25,8 +25,8 @@ export function createDevRealtime(logger: LoggerType): RealtimePortType {
       }
       return Promise.resolve();
     },
-    subscribe: ({ channels, onEvent }) => {
-      const subscription = { channels: new Set(channels), listener: onEvent };
+    subscribe: ({ channel, onEvent }) => {
+      const subscription = { channel, listener: onEvent };
       subscriptions.add(subscription);
       return Promise.resolve({
         unsubscribe: () => {
