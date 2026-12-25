@@ -15,10 +15,10 @@ export function createSampleEmails(baseUrl: string): EmailContentType[] {
   return Object.values(Locale).flatMap((locale) => [
     createConfirmEmail({ locale, url }),
     createResetPasswordEmail({ locale, url }),
+    createAccountExistsEmail({ locale, url }),
     createInvitationEmail({ locale, tutorName: "Grace Hopper", url }),
     ...createSampleNotifications(locale).map((notification) =>
       createNotificationEmail({ notification, locale, timeZone: TIME_ZONES[locale], baseUrl }),
     ),
-    createAccountExistsEmail({ locale, url }),
   ]);
 }

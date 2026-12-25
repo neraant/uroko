@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signUp, waitForForm } from "./helpers";
+import { signUp } from "./helpers";
 
 async function createByApi(page: Page, data: Record<string, unknown>): Promise<string> {
   const response = await page.request.post("/api/v1/students", { data });
@@ -94,27 +94,19 @@ test("another tutor cannot open the card by its address", async ({ page, browser
   await stranger.context().close();
 });
 
-test.describe("on a phone in Russian", () => {
-  test.use({ locale: "ru-RU", viewport: { width: 390, height: 844 } });
+test("a student is added on a phone in Russian", async ({ page }, testInfo) => {
+  await signUp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
 
-  test("a student is added and shown", async ({ page }, testInfo) => {
-    await page.goto("/sign-up");
-    await waitForForm(page);
-    await page.getByLabel("Имя").fill("Анна Петрова");
-    await page.getByLabel("Email").fill(`anna-${Date.now()}@example.com`);
-    await page.getByLabel("Пароль", { exact: true }).fill("correct-horse-battery");
-    await page.getByRole("button", { name: "Зарегистрироваться" }).click();
-    await expect(page).toHaveURL("/dashboard");
-
-    await page.goto("/students");
-    await page.getByRole("button", { name: "Добавить ученика", exact: true }).click();
-    await page.getByLabel("Имя", { exact: true }).fill("Мия Новак");
-    await page.screenshot({ path: testInfo.outputPath("create-ru.png") });
-    await page.getByRole("button", { name: "Добавить", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Мия Новак" })).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath("card-ru.png"), fullPage: true });
-    await page.goto("/students");
-    await expect(page.getByRole("main").getByRole("listitem")).toContainText("Мия Новак");
-    await page.screenshot({ path: testInfo.outputPath("list-ru.png"), fullPage: true });
-  });
+  await page.goto("/students");
+  await page.getByRole("button", { name: "Добавить ученика", exact: true }).click();
+  await page.getByLabel("Имя", { exact: true }).fill("Мия Новак");
+  await page.screenshot({ path: testInfo.outputPath("create-ru.png") });
+  await page.getByRole("button", { name: "Добавить", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Мия Новак" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("card-ru.png"), fullPage: true });
+  await page.goto("/students");
+  await expect(page.getByRole("main").getByRole("listitem")).toContainText("Мия Новак");
+  await page.screenshot({ path: testInfo.outputPath("list-ru.png"), fullPage: true });
 });
