@@ -21,6 +21,7 @@ import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevEmail, type DevEmailType } from "#src/shared/service/email/email.dev.adapter";
 import { createInvitationEmail } from "#src/shared/service/email/template/invitation.template";
+import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
 
 const BASE_URL = "http://localhost:3000";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,7 +60,7 @@ describe("invitations", () => {
     bus.subscribe({ "student.connected": remember, "student.disconnected": remember });
     outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
     const modules = {
-      auth: createAuthModule({ db, logger, config, services: { email } }),
+      auth: createAuthModule({ db, logger, config, services: { email, realtime: createDevRealtime(logger) } }),
       student: { api: { links: (client: DbClientType = db) => new StudentLinkDrizzleRepository(client) } },
     };
     const invitation = createInvitationModule({
