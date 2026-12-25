@@ -77,4 +77,8 @@ export const callRu: TranslationType<typeof callEn> = {
       },
     },
   },
+  lesson: {
+    title: "Звонок",
+    empty: "Отсюда вы будете подключаться к звонку.",
+  },
 };
