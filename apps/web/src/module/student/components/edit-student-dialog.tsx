@@ -27,7 +27,10 @@ export function EditStudentDialog({ student }: EditStudentDialogProps) {
   const { mutateAsync } = useMutation(
     orpc.student.update.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.student.key() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: orpc.student.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.invitation.key() }),
+        ]);
         setIsOpen(false);
       },
     }),

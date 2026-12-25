@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { type PropsWithChildren, Suspense } from "react";
+import { StudentAccess } from "@/module/invitation/components/student-access";
 import { StudentCard } from "@/module/student/components/student-card";
 
 export default function Layout({ children }: PropsWithChildren) {
@@ -9,7 +10,16 @@ export default function Layout({ children }: PropsWithChildren) {
 
   return (
     <Suspense fallback={<StudentCard.Skeleton />}>
-      <StudentCard id={id}>{children}</StudentCard>
+      <StudentCard
+        id={id}
+        access={
+          <Suspense fallback={<StudentAccess.Skeleton />}>
+            <StudentAccess studentId={id} />
+          </Suspense>
+        }
+      >
+        {children}
+      </StudentCard>
     </Suspense>
   );
 }
