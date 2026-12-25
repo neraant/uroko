@@ -223,7 +223,7 @@ describe("password accounts", () => {
     await send("revoke-sessions", {}, { cookie: second });
     expect(await hasSession(third)).toBe(false);
     expect(await database.db.select().from(sessionTable)).toEqual([]);
-    expect(announcements).toEqual([channel, channel, channel]);
+    expect(announcements).toEqual([channel, channel]);
   });
 
   describe("limit of sign-in attempts per account", () => {

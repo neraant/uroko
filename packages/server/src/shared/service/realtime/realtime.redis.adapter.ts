@@ -32,22 +32,30 @@ export function createRedisRealtime(url: string, logger: LoggerType): RealtimePo
       client.withCommandOptions({ timeout: PING_TIMEOUT_MS, rejectInFlight: true }).ping().catch(drop);
     }, PING_INTERVAL_MS).unref();
 
-    const connection = { client, interruptions, inChannelOrder: createKeyedQueue() };
+    const connection = { client, drop, interruptions, inChannelOrder: createKeyedQueue() };
     client.on("error", drop);
     client.connect().catch(drop);
     return connection;
   }
 
-  async function publishWithOneRetry(channel: string, message: string): Promise<void> {
-    const options = { abortSignal: AbortSignal.timeout(PUBLISH_TIMEOUT_MS), rejectInFlight: true };
-    const send = () => getConnection().client.withCommandOptions(options).publish(channel, message);
-    await send().catch(send);
+  async function publishOnce(channel: string, message: string): Promise<void> {
+    const { client, drop } = getConnection();
+    const abortSignal = AbortSignal.timeout(PUBLISH_TIMEOUT_MS);
+    try {
+      await client.withCommandOptions({ abortSignal, rejectInFlight: true }).publish(channel, message);
+    } catch (err) {
+      if (abortSignal.aborted) {
+        drop(err);
+      }
+      throw err;
+    }
   }
 
   return {
     publish: async (channel, event) => {
       try {
-        await publishWithOneRetry(channel, JSON.stringify(event));
+        const send = () => publishOnce(channel, JSON.stringify(event));
+        await send().catch(send);
       } catch (err) {
         logger.warn({ err }, "realtime event not published");
       }
