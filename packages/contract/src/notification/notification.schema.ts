@@ -15,8 +15,6 @@ export const NotificationType = {
   RecordingChanged: "recordingChanged",
 } as const;
 
-const createNonEmptySchema = <TItem extends z.ZodType>(item: TItem) => z.tuple([item], item);
-
 const momentSchema = z.iso.datetime().transform((value) => new Date(value));
 
 const periodSchema = z.object({ startsAt: momentSchema, endsAt: momentSchema });
@@ -43,11 +41,7 @@ const lessonChangedSchema = z.discriminatedUnion("change", [
     change: z.literal("created"),
     lesson: lessonSchema,
     series: z
-      .object({
-        intervalWeeks: z.union([z.literal(1), z.literal(2)]),
-        firstLessons: createNonEmptySchema(periodSchema),
-        lastLesson: periodSchema.nullable(),
-      })
+      .object({ intervalWeeks: z.union([z.literal(1), z.literal(2)]), firstLessons: z.array(periodSchema) })
       .nullable(),
   }),
   z.object({
@@ -120,13 +114,13 @@ export const notificationSchema = z.discriminatedUnion("type", [
     type: z.literal(NotificationType.PaymentReminder),
     data: z.object({
       tutorName: z.string(),
-      debts: createNonEmptySchema(z.object({ amount: z.int().positive(), currency: currencySchema })),
+      debts: z.array(z.object({ amount: z.int().positive(), currency: currencySchema })),
     }),
   }),
   z.object({
     type: z.literal(NotificationType.ChatUnread),
     data: z.object({
-      chats: createNonEmptySchema(z.object({ id: z.uuid(), name: z.string(), unreadCount: z.int().positive() })),
+      chats: z.array(z.object({ id: z.uuid(), name: z.string(), unreadCount: z.int().positive() })),
     }),
   }),
   z.object({ type: z.literal(NotificationType.RecordingChanged), data: recordingChangedSchema }),
