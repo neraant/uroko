@@ -3,6 +3,7 @@ import { createSampleNotifications } from "#src/shared/notification/notification
 import type { EmailContentType } from "#src/shared/service/email/email.port";
 import { createAccountExistsEmail } from "#src/shared/service/email/template/account-exists.template";
 import { createConfirmEmail } from "#src/shared/service/email/template/confirm-email.template";
+import { createInvitationEmail } from "#src/shared/service/email/template/invitation.template";
 import { createNotificationEmail } from "#src/shared/service/email/template/notification.template";
 import { createResetPasswordEmail } from "#src/shared/service/email/template/reset-password.template";
 
@@ -15,6 +16,7 @@ export function createSampleEmails(baseUrl: string): EmailContentType[] {
     createConfirmEmail({ locale, url }),
     createResetPasswordEmail({ locale, url }),
     createAccountExistsEmail({ locale, url }),
+    createInvitationEmail({ locale, tutorName: "Grace Hopper", url }),
     ...createSampleNotifications(locale).map((notification) =>
       createNotificationEmail({ notification, locale, timeZone: TIME_ZONES[locale], baseUrl }),
     ),

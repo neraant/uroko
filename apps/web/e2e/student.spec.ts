@@ -95,9 +95,11 @@ test("another tutor cannot open the card by its address", async ({ page, browser
 });
 
 test("a student is added on a phone in Russian", async ({ page }, testInfo) => {
-  await signUp(page);
+  const { name } = await signUp(page);
+  await page.getByRole("button", { name }).click();
+  await page.getByRole("menuitemradio", { name: "Русский" }).click();
+  await expect(page.getByRole("link", { name: "Ученики" })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
 
   await page.goto("/students");
   await page.getByRole("button", { name: "Добавить ученика", exact: true }).click();

@@ -10,11 +10,8 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createBillingModule } from "#src/module/billing/billing.api";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createProfileModule } from "#src/module/profile/profile.api";
-import { createStudentModule } from "#src/module/student/student.api";
+import { createTestApp } from "#src/app/app.testing";
+import type { createBillingModule } from "#src/module/billing/billing.api";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
 
@@ -38,14 +35,7 @@ describe("charges", () => {
     database = await createTestDatabase();
     const { db } = database;
     bus = createTransactionalEventBus<TransactionType>();
-    const deps = { db, publish: bus.publish, modules: () => modules };
-    const modules = {
-      student: createStudentModule(deps),
-      group: createGroupModule(deps),
-      lesson: createLessonModule(deps),
-      profile: createProfileModule(deps),
-    };
-    billing = createBillingModule(deps);
+    billing = createTestApp(db).modules.billing;
     bus.subscribe(billing.events);
 
     await db
