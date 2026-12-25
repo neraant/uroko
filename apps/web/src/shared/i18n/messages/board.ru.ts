@@ -12,6 +12,14 @@ export const boardRu: TranslationType<typeof boardEn> = {
   },
   card: {
     title: "Доска",
+    notSaved: "То, что вы добавили после этого, не сохранено.",
+    reload: "Открыть сохранённую версию",
+  },
+  status: {
+    saved: "Сохранено",
+    saving: "Сохраняем…",
+    offline: "Нет связи. Продолжайте рисовать, сохраним позже",
+    rejected: "Не сохранено",
   },
   errors: {
     [BoardErrorCode.NotFound]: "Этой доски нет, или она для вас закрыта",
