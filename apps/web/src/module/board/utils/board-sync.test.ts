@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-import { BoardSync, type BoardSyncStatusType } from "@/module/board/utils/board-sync";
+import { BoardSync, type BoardSyncStateType } from "@/module/board/utils/board-sync";
 
 class RejectionError extends Error {}
 
@@ -12,7 +12,7 @@ function createServer() {
     requests: [] as number[],
     connect(maxChangeBytes = 10_000) {
       const local = new Y.Doc();
-      const statuses: BoardSyncStatusType[] = [];
+      const statuses: BoardSyncStateType["status"][] = [];
       const sync = new BoardSync(
         local,
         {
@@ -28,7 +28,7 @@ function createServer() {
           isRejection: (error) => error instanceof RejectionError,
           maxChangeBytes,
         },
-        (status) => statuses.push(status),
+        ({ status }) => statuses.push(status),
       );
       return { sync, statuses, map: local.getMap("elements") };
     },

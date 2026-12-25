@@ -28,22 +28,26 @@ Object.assign(window, { EXCALIDRAW_ASSET_PATH: "/excalidraw/" });
 
 type BoardCanvasProps = {
   doc: Y.Doc;
+  isReadOnly: boolean;
 };
 
-export function BoardCanvas({ doc }: BoardCanvasProps) {
+export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
   const locale = useLocale();
   const { resolvedTheme } = useTheme();
   const apiRef = useRef<ExcalidrawImperativeAPI>(null);
   const bindingRef = useRef<BoardBinding>(null);
 
   // A layout effect is cleaned up before Excalidraw clears its scene, so the last changes still reach the document.
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    const flush = () => bindingRef.current?.flush();
+    // Runs before the check for unsent changes, which listens without `capture`.
+    window.addEventListener("beforeunload", flush, { capture: true });
+    return () => {
+      window.removeEventListener("beforeunload", flush, { capture: true });
       bindingRef.current?.destroy();
       bindingRef.current = null;
-    },
-    [doc],
-  );
+    };
+  }, [doc]);
 
   // Excalidraw reports the first change when its own loading is over. Anything shown earlier would be erased.
   function handleChange() {
@@ -61,6 +65,7 @@ export function BoardCanvas({ doc }: BoardCanvasProps) {
         apiRef.current = api;
       }}
       onChange={handleChange}
+      viewModeEnabled={isReadOnly}
       langCode={LANGUAGE_CODES[locale]}
       theme={resolvedTheme === "dark" ? "dark" : "light"}
       UIOptions={UI_OPTIONS}

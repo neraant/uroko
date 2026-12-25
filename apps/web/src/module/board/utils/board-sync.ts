@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 
-export type BoardSyncStatusType = "saved" | "saving" | "offline" | "rejected";
+export type BoardSyncStateType = { status: "saved" | "saving" | "offline" } | { status: "rejected"; error: unknown };
 
 export type BoardTransportType = {
   /** Returns everything the document with this state vector does not have. */
@@ -20,7 +20,7 @@ const MAX_RETRY_MS = 10_000;
  */
 export class BoardSync {
   private readonly unsent: Uint8Array[] = [];
-  private status: BoardSyncStatusType = "saved";
+  private status: BoardSyncStateType["status"] = "saved";
   private isSending = false;
   private retryDelay = FIRST_RETRY_MS;
   private wakeUp: VoidFunction | undefined;
@@ -28,7 +28,7 @@ export class BoardSync {
   constructor(
     private readonly doc: Y.Doc,
     private readonly transport: BoardTransportType,
-    private readonly onStatus: (status: BoardSyncStatusType) => void,
+    private readonly onState: (state: BoardSyncStateType) => void,
   ) {
     doc.on("update", this.onUpdate);
   }
@@ -44,7 +44,10 @@ export class BoardSync {
   /** Call when the connection is back: missed changes arrive and waiting ones leave at once. */
   async refresh(): Promise<void> {
     this.wakeUp?.();
-    this.receive(await this.transport.load(Y.encodeStateVector(this.doc)));
+    const missed = await this.transport.load(Y.encodeStateVector(this.doc));
+    if (missed.byteLength > 0) {
+      this.receive(missed);
+    }
   }
 
   close(): void {
@@ -66,19 +69,19 @@ export class BoardSync {
     this.isSending = true;
 
     while (this.hasUnsent) {
-      this.setStatus(this.status === "offline" ? "offline" : "saving");
+      this.setState({ status: this.status === "offline" ? "offline" : "saving" });
       const batch = this.takeBatch();
       try {
         await this.transport.save(batch.change);
         this.unsent.splice(0, batch.count);
         this.retryDelay = FIRST_RETRY_MS;
-        this.setStatus(this.hasUnsent ? "saving" : "saved");
+        this.setState({ status: this.hasUnsent ? "saving" : "saved" });
       } catch (error) {
         if (this.transport.isRejection(error)) {
-          this.setStatus("rejected");
+          this.setState({ status: "rejected", error });
           break;
         }
-        this.setStatus("offline");
+        this.setState({ status: "offline" });
         await this.waitForRetry();
       }
     }
@@ -105,10 +108,10 @@ export class BoardSync {
     this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_MS);
   }
 
-  private setStatus(status: BoardSyncStatusType): void {
-    if (status !== this.status) {
-      this.status = status;
-      this.onStatus(status);
+  private setState(state: BoardSyncStateType): void {
+    if (state.status !== this.status) {
+      this.status = state.status;
+      this.onState(state);
     }
   }
 }
