@@ -3,6 +3,7 @@ import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthModule } from "#src/module/auth/auth.api";
+import { toAccessChannel } from "#src/shared/realtime/channel.access";
 import { createLogger } from "#src/shared/log/app.logger";
 import type { EmailMessageType } from "#src/shared/service/email/email.port";
 
@@ -16,6 +17,7 @@ describe("password accounts", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
   let auth: ReturnType<typeof createAuthModule>["api"];
   let emails: EmailMessageType[];
+  let announcements: string[];
   let isEmailDown = false;
   let logs: string;
   let requestCount = 0;
@@ -30,6 +32,7 @@ describe("password accounts", () => {
           send: (message) =>
             isEmailDown ? Promise.reject(new Error("down")) : Promise.resolve(void emails.push(message)),
         },
+        realtime: { publish: (channel) => Promise.resolve(void announcements.push(channel)) },
       },
       config: {
         secret: "test-secret-test-secret-test-secret",
@@ -42,6 +45,7 @@ describe("password accounts", () => {
 
   beforeEach(async () => {
     emails = [];
+    announcements = [];
     isEmailDown = false;
     logs = "";
     await database.db.delete(userTable);
@@ -177,6 +181,7 @@ describe("password accounts", () => {
     expect((await send("reset-password", { token, newPassword: NEW_PASSWORD })).status).toBe(200);
 
     expect(await hasSession(session)).toBe(false);
+    expect(announcements).toHaveLength(1);
     expect((await signIn(PASSWORD)).status).toBe(401);
     expect((await signIn(NEW_PASSWORD)).status).toBe(200);
     for (const used of [token, olderToken]) {
@@ -207,13 +212,18 @@ describe("password accounts", () => {
       readCookie(await signIn(PASSWORD)),
     ];
 
+    const [user] = await database.db.select().from(userTable);
+    const channel = toAccessChannel(user?.id ?? "");
+
     await send("sign-out", {}, { cookie: first });
+    expect(announcements).toEqual([channel]);
     expect(await hasSession(first)).toBe(false);
     expect(await hasSession(second)).toBe(true);
 
     await send("revoke-sessions", {}, { cookie: second });
     expect(await hasSession(third)).toBe(false);
     expect(await database.db.select().from(sessionTable)).toEqual([]);
+    expect(announcements).toEqual([channel, channel]);
   });
 
   describe("limit of sign-in attempts per account", () => {
@@ -309,13 +319,17 @@ describe("password accounts", () => {
 
   it("creates a student only through the server, and leads them back to the invitation", async () => {
     const input = { name: "Mia", email: "mia@example.com", password: PASSWORD, returnPath: "/invite/abc" };
-    await auth.signUpStudent(input, new Headers({ cookie: "uroko_locale=ru" }));
+    await auth.signUpStudent(input, crypto.randomUUID(), new Headers({ cookie: "uroko_locale=ru" }));
 
     expect(emails).toMatchObject([{ subject: "Подтвердите почту" }]);
     expect((await send(lastLink())).headers.get("location")).toBe("/sign-in?confirmed=1&next=%2Finvite%2Fabc");
     const readRole = async (email: string) =>
       (await database.db.select({ role: userTable.role }).from(userTable).where(eq(userTable.email, email)))[0]?.role;
     expect(await readRole("mia@example.com")).toBe("student");
+
+    await auth.signUpStudent(input, crypto.randomUUID(), new Headers());
+    expect(emails.at(-1)?.subject).toBe("You already have an account");
+    expect((await send(lastLink())).headers.get("location")).toContain("/reset-password?next=%2Finvite%2Fabc");
 
     await signUp({ email: "eve@example.com", role: "student" });
     expect(await readRole("eve@example.com")).not.toBe("student");

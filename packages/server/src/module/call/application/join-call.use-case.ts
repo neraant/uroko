@@ -46,7 +46,6 @@ export class JoinCallUseCase {
     return { serverUrl: video.serverUrl, token };
   }
 
-  // The room comes first: once the call is saved, a waiting student enters it at once.
   private async openRoom(session: CallSessionType): Promise<CallSessionType> {
     const { video, sessions, realtime } = this.deps;
     try {

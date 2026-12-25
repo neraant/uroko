@@ -11,12 +11,10 @@ import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { TokenVerifier } from "livekit-server-sdk";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createTestApp } from "#src/app/app.testing";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
 import { CallSessionDrizzleRepository } from "#src/module/call/infrastructure/call-session.drizzle.repository";
-import { createGroupModule } from "#src/module/group/group.api";
-import { createLessonModule } from "#src/module/lesson/lesson.api";
-import { createStudentModule } from "#src/module/student/student.api";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
 import { createDevVideo } from "#src/shared/service/video/video.dev.adapter";
@@ -50,9 +48,7 @@ describe("joining a call", () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    const lesson = createLessonModule({ db, modules: () => ({ student, group }) });
+    const lesson = createTestApp(db).modules.lesson;
     getCall = new GetCallUseCase(new CallSessionDrizzleRepository(db), lesson.api);
     joinCall = createJoinCall(video);
     await db.insert(userTable).values(

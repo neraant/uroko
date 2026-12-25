@@ -81,10 +81,12 @@ describe("dev storage", () => {
   describe("temporary links", () => {
     const FILE = { key: "chat/a b.txt", contentType: "text/plain" };
 
-    async function upload(body: string, contentType = FILE.contentType) {
-      const { url, method } = await storage.createUploadRequest({ ...FILE, expiresInSeconds: 60 });
-      return storage.handleDevRequest(new Request(url, { method, body, headers: { "content-type": contentType } }));
-    }
+    const createUpload = (size: number) => storage.createUploadRequest({ ...FILE, size, expiresInSeconds: 60 });
+
+    const send = ({ url, method, headers }: Awaited<ReturnType<typeof createUpload>>, body: string) =>
+      storage.handleDevRequest(new Request(url, { method, body, headers }));
+
+    const upload = async (body: string) => send(await createUpload(body.length), body);
 
     const createDownloadUrl = (fileName = "notes.txt") =>
       storage.createDownloadUrl({ key: FILE.key, fileName, disposition: "attachment", expiresInSeconds: 60 });
@@ -113,8 +115,25 @@ describe("dev storage", () => {
     });
 
     it("refuses an upload with another content type", async () => {
-      expect((await upload("<script></script>", "text/html")).status).toBe(403);
+      const request = await createUpload(5);
+      const headers = { ...request.headers, "content-type": "text/html" };
+
+      expect((await send({ ...request, headers }, "hello")).status).toBe(403);
       expect(await storage.head(FILE.key)).toBeNull();
+    });
+
+    it("refuses an upload of another size", async () => {
+      expect((await send(await createUpload(5), "hello!")).status).toBe(403);
+      expect(await storage.head(FILE.key)).toBeNull();
+    });
+
+    it("does not let a link replace a file that is already there", async () => {
+      const request = await createUpload(5);
+      expect((await send(request, "hello")).status).toBe(200);
+
+      expect((await send(request, "other")).status).toBe(412);
+      expect((await send({ ...request, headers: { "content-type": FILE.contentType } }, "other")).status).toBe(403);
+      expect((await readAll(FILE.key)).toString()).toBe("hello");
     });
 
     it("stops working when the time is over", async () => {

@@ -1,3 +1,4 @@
+import { BoardErrorCode } from "@workspace/contract/board/board.error-code";
 import type { boardEn } from "@/shared/i18n/messages/board.en";
 import type { TranslationType } from "@/shared/i18n/translation.type";
 
@@ -11,6 +12,13 @@ export const boardRu: TranslationType<typeof boardEn> = {
   },
   card: {
     title: "Доска",
+  },
+  errors: {
+    [BoardErrorCode.NotFound]: "Этой доски нет, или она для вас закрыта",
+    [BoardErrorCode.DrawingForbidden]: "Рисовать на этой доске сейчас нельзя",
+    [BoardErrorCode.ChangeInvalid]: "Не удалось сохранить изменение. Обновите страницу",
+    [BoardErrorCode.ChangeTooLarge]: "Изменение слишком большое. Добавляйте меньше за один раз",
+    [BoardErrorCode.Full]: "На доске закончилось место. Продолжите на новой",
   },
   lesson: {
     title: "Доски",

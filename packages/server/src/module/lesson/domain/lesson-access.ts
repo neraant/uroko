@@ -1,4 +1,4 @@
-import type { LessonFormatType, LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
+import type { LessonAccessType, LessonFormatType, LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
 import type { CurrencyType } from "@workspace/contract/shared/currency.schema";
 
 export type LessonParticipantDetailsType = {
@@ -23,14 +23,6 @@ export type LessonDetailsType = {
   meetUrl: string | null;
   participants: LessonParticipantDetailsType[];
 };
-
-export const LessonAccess = {
-  Full: "full",
-  ReadOnly: "readOnly",
-  /** Removed from the group: sees the lesson in the history, but not its call, boards, files and recordings. */
-  History: "history",
-} as const;
-export type LessonAccessType = (typeof LessonAccess)[keyof typeof LessonAccess];
 
 export type OpenedLessonType = {
   lesson: LessonDetailsType;

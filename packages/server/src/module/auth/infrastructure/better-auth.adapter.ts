@@ -28,15 +28,17 @@ import { z } from "zod";
 import { AttemptLimiter } from "#src/module/auth/infrastructure/attempt.limiter";
 import { SignInGuard } from "#src/module/auth/infrastructure/sign-in.guard";
 import type { LoggerType } from "#src/shared/log/app.logger";
+import { announceAccessChange } from "#src/shared/realtime/channel.access";
 import type { EmailContentType, EmailPortType } from "#src/shared/service/email/email.port";
 import { createAccountExistsEmail } from "#src/shared/service/email/template/account-exists.template";
 import { createConfirmEmail } from "#src/shared/service/email/template/confirm-email.template";
 import { createResetPasswordEmail } from "#src/shared/service/email/template/reset-password.template";
+import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
 export type BetterAuthAdapterDepsType = {
   db: DatabaseType;
   logger: LoggerType;
-  services: { email: EmailPortType };
+  services: { email: EmailPortType; realtime: Pick<RealtimePortType, "publish"> };
   config: { secret: string; baseUrl: string; trustedOrigins: string[]; rateLimit: boolean };
 };
 
@@ -45,11 +47,13 @@ type DeferType = (task: Promise<void>) => void;
 type StudentSignUpType = { name: string; email: string; password: string; returnPath: string };
 
 type RequestStateType = {
+  returnPath?: string;
   locale: LocaleType;
   defer?: DeferType;
   newUserRole?: UserRoleType;
   isRepeatedSignUp?: boolean;
   passwordResetEmail?: string;
+  endedSessionUserIds?: Set<string>;
 };
 
 type EmailKindType = "confirm" | "reset-password" | "account-exists";
@@ -59,12 +63,14 @@ type AuthEventsType = {
   sendResetPasswordEmail: (message: { email: string; url: string }) => Promise<void>;
   repeatSignUp: (email: string) => Promise<void>;
   completePasswordReset: (user: { id: string; email: string }) => Promise<void>;
+  endSession: (userId: string) => Promise<void>;
 };
 
 const LAST_SEEN_STEP_MS = 60 * 60 * 1000;
 const RESET_LINK_SECONDS = 60 * 60;
 const CONFIRM_LINK_SECONDS = 24 * 60 * 60;
 const EMAIL_RULE = { max: 5, windowMs: 60 * 60 * 1000 };
+const INVITED_SIGN_UP_RULE = { max: 30, windowMs: 60 * 60 * 1000 };
 const RESET_PASSWORD_PATH = "/reset-password";
 
 const userRoleSchema = z.enum(UserRole);
@@ -81,6 +87,7 @@ function createBetterAuth(
     secret: config.secret,
     baseURL: config.baseUrl,
     trustedOrigins: config.trustedOrigins,
+    disabledPaths: ["/update-user"],
     rateLimit: { storage: "database", ...(config.rateLimit ? {} : { enabled: false }) },
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -124,6 +131,11 @@ function createBetterAuth(
           },
         },
       },
+      session: {
+        delete: {
+          after: (session) => events.endSession(session.userId),
+        },
+      },
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
@@ -164,6 +176,7 @@ export class BetterAuthAdapter {
   private readonly db: DatabaseType;
   private readonly logger: LoggerType;
   private readonly email: EmailPortType;
+  private readonly realtime: BetterAuthAdapterDepsType["services"]["realtime"];
   private readonly limiter: AttemptLimiter;
   private readonly isRateLimited: boolean;
 
@@ -171,6 +184,7 @@ export class BetterAuthAdapter {
     this.db = deps.db;
     this.logger = deps.logger;
     this.email = deps.services.email;
+    this.realtime = deps.services.realtime;
     this.limiter = new AttemptLimiter(deps.db, deps.config.secret);
     this.isRateLimited = deps.config.rateLimit;
     this.auth = createBetterAuth(deps, new SignInGuard(this.limiter), {
@@ -182,6 +196,7 @@ export class BetterAuthAdapter {
           : this.sendEmail("reset-password", email, createResetPasswordEmail({ locale: this.getLocale(), url })),
       repeatSignUp: (email) => this.repeatSignUp(email),
       completePasswordReset: (user) => this.completePasswordReset(user),
+      endSession: (userId) => this.endSession(userId),
     });
   }
 
@@ -215,21 +230,54 @@ export class BetterAuthAdapter {
     return workspace ?? null;
   }
 
+  async findUser(userId: string): Promise<{ name: string; email: string } | null> {
+    const [user] = await this.db
+      .select({ name: userTable.name, email: userTable.email })
+      .from(userTable)
+      .where(eq(userTable.id, userId));
+    return user ?? null;
+  }
+
   /** The role is never taken from a request: the caller checks that the visitor was invited. */
-  async signUpStudent({ returnPath, ...body }: StudentSignUpType, headers: Headers): Promise<void> {
-    await requestState.run({ locale: readLocale(headers), newUserRole: UserRole.Student }, () =>
+  async signUpStudent(
+    { returnPath, ...body }: StudentSignUpType,
+    tutorId: string,
+    headers: Headers,
+  ): Promise<{ isAllowed: boolean }> {
+    if (this.isRateLimited) {
+      const { isAllowed } = await this.limiter.consume(`invited-sign-up:${tutorId}`, INVITED_SIGN_UP_RULE);
+      if (!isAllowed) {
+        return { isAllowed };
+      }
+    }
+    await requestState.run({ locale: readLocale(headers), newUserRole: UserRole.Student, returnPath }, () =>
       this.auth.api.signUpEmail({ body: { ...body, callbackURL: createConfirmedPath(returnPath) } }),
     );
+    return { isAllowed: true };
   }
 
   /** `defer` finishes the sending after the response, so its duration does not reveal that the account exists. */
   async handleRequest(request: Request, { defer }: { defer?: DeferType } = {}): Promise<Response> {
+    const endedSessionUserIds = new Set<string>();
+    const state = { locale: readLocale(request.headers), defer, endedSessionUserIds };
     try {
-      return await requestState.run({ locale: readLocale(request.headers), defer }, () => this.auth.handler(request));
+      return await requestState.run(state, () => this.auth.handler(request));
     } catch (err) {
       this.logger.error({ err }, "auth request failed");
       return Response.json({ code: "INTERNAL_SERVER_ERROR", message: "Internal server error" }, { status: 500 });
+    } finally {
+      await Promise.all([...endedSessionUserIds].map((userId) => announceAccessChange(this.realtime, userId)));
     }
+  }
+
+  /** One request can end many sessions of a user, one announcement is enough for all of them. */
+  private async endSession(userId: string): Promise<void> {
+    const endedSessionUserIds = requestState.getStore()?.endedSessionUserIds;
+    if (endedSessionUserIds) {
+      endedSessionUserIds.add(userId);
+      return;
+    }
+    await announceAccessChange(this.realtime, userId);
   }
 
   private getLocale(): LocaleType {
@@ -237,8 +285,10 @@ export class BetterAuthAdapter {
   }
 
   private async repeatSignUp(email: string): Promise<void> {
-    await requestState.run({ locale: this.getLocale(), ...requestState.getStore(), isRepeatedSignUp: true }, () =>
-      this.auth.api.requestPasswordReset({ body: { email, redirectTo: RESET_PASSWORD_PATH } }),
+    const state = requestState.getStore();
+    const redirectTo = withReturnPath(RESET_PASSWORD_PATH, state?.returnPath);
+    await requestState.run({ locale: this.getLocale(), ...state, isRepeatedSignUp: true }, () =>
+      this.auth.api.requestPasswordReset({ body: { email, redirectTo } }),
     );
   }
 
