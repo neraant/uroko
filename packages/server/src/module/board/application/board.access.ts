@@ -18,7 +18,6 @@ export class BoardAccess {
     private readonly lessons: () => LessonPortType,
   ) {}
 
-  /** The ID comes from the name of a channel, so it can be any text. */
   async canView(scope: ScopeType, id: string): Promise<boolean> {
     return boardIdSchema.safeParse(id).success && (await this.findRights(scope, id)) !== null;
   }
@@ -31,7 +30,6 @@ export class BoardAccess {
     return rights;
   }
 
-  /** Drawing sends several changes a second, so the rights are remembered for a few seconds. */
   async requireDraw(scope: ScopeType, id: string): Promise<void> {
     const { canDraw } = await this.requireCachedView(scope, id);
     if (!canDraw) {

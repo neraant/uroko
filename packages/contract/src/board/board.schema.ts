@@ -26,6 +26,5 @@ export const getBoardChannel = (id: string): ChannelType => `${ChannelKind.Board
 
 export const BOARD_CHANGED_EVENT = "board.changed";
 
-/** `change` is null when it is too large for the channel: read the board again. */
 export const boardChangedDataSchema = z.object({ change: bytesSchema.nullable() });
 export type BoardChangedDataType = z.infer<typeof boardChangedDataSchema>;

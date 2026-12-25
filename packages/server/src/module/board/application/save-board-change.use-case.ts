@@ -64,7 +64,6 @@ export class SaveBoardChangeUseCase {
     try {
       await this.compactor.compact(id, isLogLong);
     } catch (err) {
-      // The change is already saved, so an error here would only make the user send it again.
       this.logger.error({ err, boardId: id }, "board compaction failed");
     }
   }
