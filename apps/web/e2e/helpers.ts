@@ -7,6 +7,16 @@ import { hashPassword } from "better-auth/crypto";
 
 export const PASSWORD = "correct-horse-battery";
 
+const LANGUAGE_NAME = { en: "English", ru: "Русский" } as const;
+
+type LanguageType = keyof typeof LANGUAGE_NAME;
+
+export async function changeLanguage(page: Page, userName: string, locale: LanguageType): Promise<void> {
+  await page.getByRole("button", { name: userName }).click();
+  await page.getByRole("menuitemradio", { name: LANGUAGE_NAME[locale] }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", locale);
+}
+
 // Hydration clears what was typed before it.
 export async function waitForForm(page: Page): Promise<void> {
   await page.waitForFunction(() => Object.keys(document.forms[0] ?? {}).some((key) => key.startsWith("__react")));
