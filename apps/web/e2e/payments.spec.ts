@@ -4,6 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 import { createDatabase } from "@workspace/database/client";
 import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
 import { chargeTable } from "@workspace/database/schema/billing.schema";
+import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { getTestDatabaseUrl } from "@workspace/database/testing";
 import { PASSWORD, signIn, signOut, signUp } from "./helpers";
@@ -15,6 +16,7 @@ async function connectStudent(page: Page) {
   const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
   const userId = randomUUID();
   const studentId = randomUUID();
+  const lessonId = randomUUID();
   const email = `mia-${userId}@example.com`;
   try {
     await db.insert(userTable).values({ id: userId, name: "Mia Novak", email, role: "student", emailVerified: true });
@@ -28,8 +30,28 @@ async function connectStudent(page: Page) {
     await db
       .insert(studentTable)
       .values({ id: studentId, tutorId: me.actor.userId, userId, name: "Mia Novak", currency: "EUR" });
+    const endsAt = new Date(Date.UTC(2026, 2, 8, 11));
+    await db.insert(lessonTable).values({
+      id: lessonId,
+      tutorId: me.actor.userId,
+      studentId,
+      startsAt: new Date(Date.UTC(2026, 2, 8, 10)),
+      endsAt,
+      format: "in_person",
+      status: "completed",
+    });
+    await db.insert(lessonParticipantTable).values({ lessonId, studentId, price: 25_00, currency: "EUR" });
+    await db.insert(chargeTable).values({
+      id: randomUUID(),
+      studentId,
+      kind: "lesson",
+      lessonId,
+      amount: 25_00,
+      currency: "EUR",
+      chargedAt: endsAt,
+    });
     await db.insert(chargeTable).values(
-      [1, 8, 15].map((day) => ({
+      [1, 15].map((day) => ({
         id: randomUUID(),
         studentId,
         kind: "manual" as const,
@@ -61,19 +83,32 @@ test("a payment covers the oldest charges, is corrected and deleted, and the stu
   await page.getByRole("button", { name: "Record a payment" }).click();
   const form = page.getByRole("dialog", { name: "Record a payment" });
   await form.getByRole("button", { name: "Save" }).click();
-  await expect(form.getByLabel("Amount")).toHaveAttribute("aria-invalid", "true");
+  await expect(form.getByLabel("Amount")).toHaveAccessibleDescription(/Fill in this field/);
   await page.screenshot({ path: testInfo.outputPath("invalid.png") });
   await form.getByLabel("Amount").fill("40");
   await form.getByLabel("Comment").fill("For March");
   await form.getByRole("button", { name: "Save" }).click();
 
   await expect(balance(page, "Debt", "€35")).toBeVisible();
-  await expect(row(page, "Textbook 1").first()).toContainText("Not paid");
-  await expect(row(page, "Textbook 8")).toContainText("Partly paid");
-  await expect(row(page, "Textbook 8")).toContainText("€15 of €25 paid");
+  await expect(row(page, "Textbook 15")).toContainText("Not paid");
+  await expect(row(page, "Mar 8, 2026")).toContainText("Partly paid");
+  await expect(row(page, "Mar 8, 2026")).toContainText("€15 of €25 paid");
   await expect(form).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("tutor.png"), fullPage: true });
 
+  await row(page, "Mar 8, 2026").getByRole("link", { name: "Lesson" }).click();
+  const lessonPayment = page.getByRole("region", { name: "Payment" });
+  await expect(lessonPayment).toContainText("Partly paid");
+  await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
+
+  await page.goto("/students");
+  await page.getByRole("combobox", { name: "Balance" }).click();
+  await page.getByRole("option", { name: "In debt" }).click();
+  await expect(row(page, "Mia Novak")).toContainText("€35");
+  await page.screenshot({ path: testInfo.outputPath("debtors.png"), fullPage: true });
+
+  await row(page, "Mia Novak").getByRole("link").click();
+  await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
   await page.getByRole("button", { name: /^Actions for the payment of €40/ }).click();
   await page.getByRole("menuitem", { name: "Edit payment" }).click();
   await page.getByRole("dialog").getByLabel("Amount").fill("100,50");
@@ -113,5 +148,6 @@ test("a payment covers the oldest charges, is corrected and deleted, and the stu
   await expect(balance(page, "Debt", "€75")).toBeVisible();
   await page.context().addCookies([{ name: "uroko_locale", value: "ru", url: page.url() }]);
   await page.reload();
+  await expect(balance(page, "Долг", "75 €")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("russian.png"), fullPage: true });
 });

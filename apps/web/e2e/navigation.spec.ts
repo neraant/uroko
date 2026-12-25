@@ -60,7 +60,7 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
   await expect(page).toHaveURL(`/students/${id}/payments`);
   await expect(page).toHaveTitle("Payments | Uroko");
-  await expect(page.getByText("No charges or payments yet")).toBeVisible();
+  await expect(page.getByText("No payments yet")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student-payments.png") });
 
   await page.goto("/admin");
@@ -73,7 +73,15 @@ test("the lesson and its call show a place for every part", async ({ page }, tes
   const parts = page.getByRole("main").getByRole("heading", { level: 2 });
 
   await page.goto("/lessons/any");
-  await expect(parts).toHaveText(["Call", "Materials", "Whiteboards", "Homework", "Recordings", "Attendance"]);
+  await expect(parts).toHaveText([
+    "Call",
+    "Materials",
+    "Whiteboards",
+    "Homework",
+    "Recordings",
+    "Attendance",
+    "Payment",
+  ]);
   await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
 
   await page.goto("/lessons/any/call");

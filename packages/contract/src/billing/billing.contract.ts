@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { accountDtoSchema, accountSummaryListSchema, getAccountInputSchema } from "#src/billing/account.schema";
+import {
+  accountDtoSchema,
+  accountSummaryListSchema,
+  getAccountInputSchema,
+  lessonPaymentListSchema,
+  lessonPaymentsInputSchema,
+} from "#src/billing/account.schema";
 import {
   deletePaymentInputSchema,
   listPaymentChangesInputSchema,
@@ -20,6 +26,10 @@ export const billingContract = {
     .route({ method: "GET", path: "/accounts/{id}", summary: "Charges, payments and balance of a student", tags })
     .input(getAccountInputSchema)
     .output(accountDtoSchema),
+  listLessonPayments: oc
+    .route({ method: "GET", path: "/lessons/{id}/payments", summary: "Whether a lesson is paid, by student", tags })
+    .input(lessonPaymentsInputSchema)
+    .output(lessonPaymentListSchema),
   recordPayment: oc
     .route({ method: "POST", path: "/payments", successStatus: 201, summary: "Record a payment", tags })
     .input(recordPaymentInputSchema)

@@ -1,6 +1,6 @@
 import type { CurrencyType } from "@workspace/contract/shared/currency.schema";
 import { useFormatter, useLocale } from "next-intl";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 
 export function useBillingFormat() {
   const locale = useLocale();

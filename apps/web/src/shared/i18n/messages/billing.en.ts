@@ -1,3 +1,5 @@
+import { PaymentErrorCode, type PaymentErrorCodeType } from "@workspace/contract/billing/payment.error-code";
+
 export const billingEn = {
   page: {
     title: "Payments",
@@ -29,6 +31,10 @@ export const billingEn = {
     },
     discount: "Discount {amount}",
     covered: "{covered} of {due} paid",
+  },
+  lesson: {
+    title: "Payment",
+    empty: "Nothing has been charged for this lesson yet.",
   },
   payment: {
     record: "Record a payment",
@@ -66,6 +72,7 @@ export const billingEn = {
     byAdmin: "by the administrator",
   },
   errors: {
-    PAYMENT_NOT_FOUND: "This payment no longer exists. Reload the page.",
-  },
+    [PaymentErrorCode.NotFound]: "This payment no longer exists. Reload the page.",
+    [PaymentErrorCode.LessonNotFound]: "We couldn’t find this lesson.",
+  } satisfies Record<PaymentErrorCodeType, string>,
 } as const;

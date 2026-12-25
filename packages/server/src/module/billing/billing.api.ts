@@ -3,6 +3,7 @@ import { ChangePaymentUseCase } from "#src/module/billing/application/change-pay
 import { GetAccountUseCase } from "#src/module/billing/application/get-account.use-case";
 import { GetBalancesUseCase } from "#src/module/billing/application/get-balances.use-case";
 import { ListAccountsUseCase } from "#src/module/billing/application/list-accounts.use-case";
+import { ListLessonPaymentsUseCase } from "#src/module/billing/application/list-lesson-payments.use-case";
 import { ListPaymentChangesUseCase } from "#src/module/billing/application/list-payment-changes.use-case";
 import type { AccountStudentPortType, TutorPortType } from "#src/module/billing/application/port/account.port";
 import { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
@@ -12,6 +13,7 @@ import {
   PaymentDrizzleRepository,
 } from "#src/module/billing/infrastructure/payment.drizzle.repository";
 import { createBillingRouter } from "#src/module/billing/transport/billing.router";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
@@ -25,6 +27,7 @@ type BillingModuleDepsType = {
   db: DatabaseType;
   modules: () => {
     auth: { api: { findWorkspace(userId: string): Promise<{ name: string } | null> } };
+    lesson: { api: LessonApiType };
     student: { api: StudentApiType };
   };
 };
@@ -54,6 +57,9 @@ export function createBillingModule({ db, modules }: BillingModuleDepsType) {
     router: createBillingRouter({
       listAccounts: new ListAccountsUseCase(students, tutors, getBalances),
       getAccount: new GetAccountUseCase(accounts, payments, students),
+      listLessonPayments: new ListLessonPaymentsUseCase(accounts, students, {
+        open: (scope, id) => modules().lesson.api.open(scope, id),
+      }),
       recordPayment: new RecordPaymentUseCase(transaction),
       changePayment: new ChangePaymentUseCase(transaction),
       listPaymentChanges: new ListPaymentChangesUseCase(payments, students),

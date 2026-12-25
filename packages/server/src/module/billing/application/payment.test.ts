@@ -4,12 +4,15 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { StudentErrorCode } from "@workspace/contract/student/student.error-code";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { chargeTable, paymentTable } from "@workspace/database/schema/billing.schema";
+import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
+import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ChangePaymentUseCase } from "#src/module/billing/application/change-payment.use-case";
 import { GetAccountUseCase } from "#src/module/billing/application/get-account.use-case";
 import { GetBalancesUseCase } from "#src/module/billing/application/get-balances.use-case";
+import { ListLessonPaymentsUseCase } from "#src/module/billing/application/list-lesson-payments.use-case";
 import { ListPaymentChangesUseCase } from "#src/module/billing/application/list-payment-changes.use-case";
 import { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
 import { AccountDrizzleRepository } from "#src/module/billing/infrastructure/account.drizzle.repository";
@@ -17,6 +20,10 @@ import {
   createPaymentTransaction,
   PaymentDrizzleRepository,
 } from "#src/module/billing/infrastructure/payment.drizzle.repository";
+import { GroupDetailsQuery } from "#src/module/group/application/group-details.query";
+import { GroupDetailsDrizzleRepository } from "#src/module/group/infrastructure/group-details.drizzle.repository";
+import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
+import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
 import { StudentRelationQuery } from "#src/module/student/application/student-relation.query";
 import { StudentRelationDrizzleRepository } from "#src/module/student/infrastructure/student-relation.drizzle.repository";
 
@@ -36,6 +43,7 @@ const toScope = (actor: ActorType, workspace = actor): ScopeType => ({ actor, wo
 
 const MIA_ID = "00000000-0000-4000-8000-000000000101";
 const LEO_ID = "00000000-0000-4000-8000-000000000102";
+const GROUP_ID = "00000000-0000-4000-8000-000000000201";
 const MISSING_ID = "00000000-0000-4000-8000-000000000999";
 const cash = { amount: 30_00, paidOn: "2026-03-05", method: "cash" as const, comment: null };
 
@@ -46,6 +54,7 @@ let getAccount: GetAccountUseCase;
 let getBalances: GetBalancesUseCase;
 let listChanges: ListPaymentChangesUseCase;
 let accounts: AccountDrizzleRepository;
+let listLessonPayments: ListLessonPaymentsUseCase;
 
 beforeAll(async () => {
   database = await createTestDatabase();
@@ -63,10 +72,16 @@ beforeAll(async () => {
   changePayment = new ChangePaymentUseCase(transaction);
   getAccount = new GetAccountUseCase(accounts, payments, students);
   getBalances = new GetBalancesUseCase(accounts);
+  const groups = new GroupDetailsQuery(new GroupDetailsDrizzleRepository(db), () => students);
+  const lessons = new LessonAccessQuery(new LessonAccessDrizzleRepository(db), () => ({ students, groups }));
+  listLessonPayments = new ListLessonPaymentsUseCase(accounts, students, lessons);
   listChanges = new ListPaymentChangesUseCase(payments, students);
 });
 
 beforeEach(async () => {
+  await database.db.delete(chargeTable);
+  await database.db.delete(lessonTable);
+  await database.db.delete(groupTable);
   await database.db.delete(studentTable);
   await database.db.insert(studentTable).values([
     { id: MIA_ID, tutorId: tutor.userId, userId: mia.userId, name: "Mia", currency: "EUR" },
@@ -229,4 +244,63 @@ it("knows whether a student has any charge or payment, a deleted one included", 
 
   expect(await accounts.hasRecords(MIA_ID)).toBe(true);
   expect(await accounts.hasRecords(LEO_ID)).toBe(true);
+});
+
+describe("payment of a lesson", () => {
+  const LESSON_ID = "00000000-0000-4000-8000-000000000301";
+
+  beforeEach(async () => {
+    const { db } = database;
+    const endsAt = new Date("2026-03-02T11:00:00Z");
+    await db
+      .insert(groupTable)
+      .values({ id: GROUP_ID, tutorId: tutor.userId, name: "A2", lessonPrice: 25_00, currency: "EUR" });
+    await db.insert(groupMemberTable).values([MIA_ID, LEO_ID].map((studentId) => ({ groupId: GROUP_ID, studentId })));
+    await db.insert(lessonTable).values({
+      id: LESSON_ID,
+      tutorId: tutor.userId,
+      groupId: GROUP_ID,
+      startsAt: new Date("2026-03-02T10:00:00Z"),
+      endsAt,
+      format: "in_person",
+      status: "completed",
+    });
+    const shares = [
+      { lessonId: LESSON_ID, studentId: MIA_ID, currency: "EUR" },
+      { lessonId: LESSON_ID, studentId: LEO_ID, currency: "GBP" },
+    ];
+    await db.insert(lessonParticipantTable).values(shares.map((share) => ({ ...share, price: 25_00 })));
+    await db.insert(chargeTable).values(
+      shares.map((share) => ({
+        ...share,
+        id: crypto.randomUUID(),
+        kind: "lesson" as const,
+        amount: 25_00,
+        chargedAt: endsAt,
+      })),
+    );
+  });
+
+  const readStates = async (scope: ScopeType) =>
+    (await listLessonPayments.execute(scope, { id: LESSON_ID })).map(({ studentName, covered, state }) => [
+      studentName,
+      covered,
+      state,
+    ]);
+
+  it("shows the tutor every participant and a student only themselves", async () => {
+    await charge(MIA_ID, 10_00, 1);
+    await recordPayment.execute(toScope(tutor), { studentId: MIA_ID, ...cash });
+
+    expect(await readStates(toScope(tutor))).toEqual([
+      ["Leo", 0, "unpaid"],
+      ["Mia", 20_00, "partly_paid"],
+    ]);
+    expect(await readStates(toScope(admin, tutor))).toHaveLength(2);
+    expect(await readStates(toScope(mia))).toEqual([["Mia", 20_00, "partly_paid"]]);
+  });
+
+  it("is closed for another tutor", async () => {
+    await expect(readStates(toScope(otherTutor))).rejects.toMatchObject({ code: PaymentErrorCode.LessonNotFound });
+  });
 });

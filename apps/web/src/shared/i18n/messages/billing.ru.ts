@@ -1,3 +1,4 @@
+import { PaymentErrorCode } from "@workspace/contract/billing/payment.error-code";
 import type { billingEn } from "@/shared/i18n/messages/billing.en";
 import type { TranslationType } from "@/shared/i18n/translation.type";
 
@@ -32,6 +33,10 @@ export const billingRu: TranslationType<typeof billingEn> = {
     },
     discount: "Скидка {amount}",
     covered: "Оплачено {covered} из {due}",
+  },
+  lesson: {
+    title: "Оплата",
+    empty: "За этот урок пока ничего не начислено.",
   },
   payment: {
     record: "Записать оплату",
@@ -69,6 +74,7 @@ export const billingRu: TranslationType<typeof billingEn> = {
     byAdmin: "администратором",
   },
   errors: {
-    PAYMENT_NOT_FOUND: "Этой оплаты больше нет. Обновите страницу.",
+    [PaymentErrorCode.NotFound]: "Этой оплаты больше нет. Обновите страницу.",
+    [PaymentErrorCode.LessonNotFound]: "Не удалось найти этот урок.",
   },
 };

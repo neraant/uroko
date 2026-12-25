@@ -1,18 +1,13 @@
-import type { AccountChargeType, ChargeStateType } from "@workspace/contract/billing/account.schema";
+import type { AccountChargeType } from "@workspace/contract/billing/account.schema";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Row } from "@workspace/design-system/components/layout/row";
-import { Badge } from "@workspace/design-system/components/ui/badge";
 import { Card } from "@workspace/design-system/components/ui/card";
 import { Typography } from "@workspace/design-system/components/ui/typography";
+import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import type { ComponentProps } from "react";
+import { ChargeStateBadge } from "@/module/billing/components/charge-state-badge";
 import { useBillingFormat } from "@/module/billing/utils/use-billing-format";
-
-const STATE_VARIANTS: Record<ChargeStateType, ComponentProps<typeof Badge>["variant"]> = {
-  paid: "success",
-  partly_paid: "warning",
-  unpaid: "destructive",
-};
+import { routes } from "@/shared/routes.const";
 
 type AccountChargeListProps = {
   charges: AccountChargeType[];
@@ -25,12 +20,18 @@ export function AccountChargeList({ charges }: AccountChargeListProps) {
 
   return (
     <Column as="ul" gap="sm">
-      {charges.map(({ id, kind, description, due, covered, discount, currency, state, chargedAt }) => (
+      {charges.map(({ id, kind, lessonId, description, due, covered, discount, currency, state, chargedAt }) => (
         <Card as="li" key={id}>
           <Row justify="between" align="start">
             <Column gap="xs" minWidth="0">
               <Typography variant="label" as="h3" className="break-words">
-                {description ?? t(`kinds.${kind}`)}
+                {lessonId ? (
+                  <Link href={`${routes.lessons}/${lessonId}`} className="rounded-sm underline focus-ring">
+                    {t("kinds.lesson")}
+                  </Link>
+                ) : (
+                  (description ?? t(`kinds.${kind}`))
+                )}
               </Typography>
               <Typography variant="text-sm" color="muted">
                 {format.dateTime(chargedAt, "date")}
@@ -45,7 +46,7 @@ export function AccountChargeList({ charges }: AccountChargeListProps) {
               <Typography variant="label" as="p">
                 {money(due, currency)}
               </Typography>
-              <Badge variant={STATE_VARIANTS[state]}>{t(`states.${state}`)}</Badge>
+              <ChargeStateBadge state={state} />
               {state === "partly_paid" && (
                 <Typography variant="text-sm" color="muted">
                   {t("covered", { covered: money(covered, currency), due: money(due, currency) })}

@@ -32,6 +32,16 @@ export const accountDtoSchema = z.object({
 });
 export type AccountDtoType = z.infer<typeof accountDtoSchema>;
 
+export const lessonPaymentsInputSchema = z.object({ id: z.uuid() });
+export type LessonPaymentsInputType = z.infer<typeof lessonPaymentsInputSchema>;
+
+const lessonPaymentSchema = accountChargeSchema
+  .pick({ due: true, covered: true, state: true, currency: true })
+  .extend({ studentId: z.uuid(), studentName: z.string() });
+export type LessonPaymentType = z.infer<typeof lessonPaymentSchema>;
+
+export const lessonPaymentListSchema = z.array(lessonPaymentSchema);
+
 const accountSummarySchema = z.object({
   studentId: z.uuid(),
   tutorName: z.string(),
