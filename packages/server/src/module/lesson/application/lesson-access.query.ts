@@ -1,4 +1,4 @@
-import { LessonAccess } from "@workspace/contract/lesson/lesson.schema";
+import { LessonAccess, type LessonAccessType } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   LessonAccessRepositoryType,
@@ -6,6 +6,8 @@ import type {
   NextLessonType,
 } from "#src/module/lesson/application/port/lesson-access.port";
 import type { LessonDetailsType, OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
+
+type MembershipType = { id: string; isArchived: boolean; groupIds: string[] };
 
 export class LessonAccessQuery {
   constructor(
@@ -15,32 +17,53 @@ export class LessonAccessQuery {
 
   /** For IDs from our own rows and events. Open an ID from a request with `open`. */
   async find(id: string): Promise<LessonDetailsType | null> {
-    return this.lessons.find(id);
+    const [lesson] = await this.lessons.list([id]);
+    return lesson ?? null;
   }
 
-  async open({ workspace }: ScopeType, id: string): Promise<OpenedLessonType | null> {
-    const lesson = await this.lessons.find(id);
-    if (!lesson) {
-      return null;
-    }
-    if (lesson.tutorId === workspace.userId) {
-      return { lesson, access: LessonAccess.Full, studentId: null };
-    }
+  /** `null` if there is no such lesson or it is closed for the workspace. */
+  async open(scope: ScopeType, id: string): Promise<OpenedLessonType | null> {
+    const [opened] = await this.openMany(scope, [id]);
+    return opened ?? null;
+  }
 
-    const { students, groups } = this.getModules();
-    const participantIds = new Set(lesson.participants.map(({ studentId }) => studentId));
-    const student = (await students.listOfUser(workspace.userId)).find((relation) => participantIds.has(relation.id));
-    if (!student) {
-      return null;
+  /** Lessons that do not exist or are closed for the workspace are left out. */
+  async openMany({ workspace }: ScopeType, ids: string[]): Promise<OpenedLessonType[]> {
+    const lessons = await this.lessons.list(ids);
+    const opened: OpenedLessonType[] = [];
+    let memberships: MembershipType[] | undefined;
+    for (const lesson of lessons) {
+      if (lesson.tutorId === workspace.userId) {
+        opened.push({ lesson, access: LessonAccess.Full, studentId: null });
+        continue;
+      }
+      memberships ??= await this.listMemberships(workspace.userId);
+      const participantIds = new Set(lesson.participants.map(({ studentId }) => studentId));
+      const student = memberships.find(({ id }) => participantIds.has(id));
+      if (student) {
+        opened.push({ lesson, access: getStudentAccess(lesson, student), studentId: student.id });
+      }
     }
-    if (lesson.groupId !== null && !(await groups.isMember(lesson.groupId, student.id))) {
-      return { lesson, access: LessonAccess.History, studentId: student.id };
-    }
-    return { lesson, access: student.isArchived ? LessonAccess.ReadOnly : LessonAccess.Full, studentId: student.id };
+    return opened;
   }
 
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));
   }
+
+  private async listMemberships(userId: string): Promise<MembershipType[]> {
+    const { students, groups } = this.getModules();
+    const relations = await students.listOfUser(userId);
+    return Promise.all(
+      relations.map(async ({ id, isArchived }) => ({ id, isArchived, groupIds: await groups.listGroupIds(id) })),
+    );
+  }
+}
+
+function getStudentAccess({ groupId }: LessonDetailsType, student: MembershipType): LessonAccessType {
+  if (groupId !== null && !student.groupIds.includes(groupId)) {
+    return LessonAccess.History;
+  }
+  return student.isArchived ? LessonAccess.ReadOnly : LessonAccess.Full;
 }

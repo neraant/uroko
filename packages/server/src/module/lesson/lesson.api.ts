@@ -23,7 +23,7 @@ import type { AppEventNameType, AppEventType } from "#src/shared/event/app.event
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
-type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "listNext">;
+type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "openMany" | "listNext">;
 
 export type LessonApiType = LessonReadsType & {
   bindTo: (client: DbClientType) => LessonReadsType;
