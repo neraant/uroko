@@ -20,7 +20,6 @@ import type { AppModuleType } from "#src/shared/module/app.module";
 type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfUser">;
 
 export type StudentApiType = StudentReadsType & {
-  /** The same reads inside a transaction. */
   bindTo: (client: DbClientType) => StudentReadsType;
   /** Connects a card to an account and disconnects it, only for the `invitation` module. */
   links: (client?: DbClientType) => StudentLinkDrizzleRepository;
