@@ -35,6 +35,7 @@ export const privacy: Record<LocaleType, LegalDocumentType> = {
         paragraphs: [
           "Only a tutor can start a recording, and it is off by default. While it is on, everyone in the call sees an indicator, and those who join later see it before joining. If you do not want to be recorded, turn off your camera and microphone or leave the call.",
           "At first only the tutor and an administrator can see a recording. The tutor may open it to the participants. We delete a recording 90 days after it was made, or earlier if the tutor deletes it.",
+          "The tutor’s browser makes the recording. Until it is uploaded, parts of it may stay in that browser for up to 24 hours.",
         ],
       },
       {
@@ -109,6 +110,7 @@ export const privacy: Record<LocaleType, LegalDocumentType> = {
         paragraphs: [
           "Запись может начать только репетитор, по умолчанию она выключена. Пока идёт запись, все участники видят индикатор, а те, кто подключается позже, видят его до входа. Если вы не хотите попасть в запись, выключите камеру и микрофон или выйдите из звонка.",
           "Сначала запись видят только репетитор и администратор. Репетитор может открыть её участникам. Мы удаляем запись через 90 дней или раньше, если её удалит репетитор.",
+          "Запись создаёт браузер репетитора. Пока она не загружена, её части могут храниться в этом браузере до 24 часов.",
         ],
       },
       {

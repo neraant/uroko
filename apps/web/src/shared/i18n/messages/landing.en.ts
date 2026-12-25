@@ -62,7 +62,8 @@ export const landingEn = {
     },
     teach: {
       title: "Teach the first lesson",
-      description: "Put it in the calendar and open the call at the right time. The board is already there.",
+      description:
+        "Put it in the calendar and open the call at the right time. The whiteboard opens right next to the video.",
     },
   },
   faq: {

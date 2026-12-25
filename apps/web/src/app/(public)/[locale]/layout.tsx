@@ -23,7 +23,7 @@ export default async function Layout({ children, params }: PropsWithChildren<Lan
   const locale = await readLandingLocale(params);
 
   return (
-    <html lang={locale} className="scroll-smooth antialiased" suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang={locale} className="scroll-smooth antialiased" suppressHydrationWarning>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
       </body>
