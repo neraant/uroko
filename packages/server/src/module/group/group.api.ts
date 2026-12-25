@@ -3,19 +3,18 @@ import { GroupDetailsQuery } from "#src/module/group/application/group-details.q
 import { ListGroupOptionsUseCase } from "#src/module/group/application/list-group-options.use-case";
 import { GroupDetailsDrizzleRepository } from "#src/module/group/infrastructure/group-details.drizzle.repository";
 import { createGroupRouter } from "#src/module/group/transport/group.router";
-import type { StudentApiType } from "#src/module/student/student.api";
+import type { GroupStudentsPortType } from "#src/module/group/application/port/group-details.port";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
 type GroupReadsType = Pick<GroupDetailsQuery, "find" | "findOfTutor" | "isMember" | "listGroupIds" | "listNames">;
 
 export type GroupApiType = GroupReadsType & {
-  /** The same reads inside a transaction. */
   bindTo: (client: DbClientType) => GroupReadsType;
 };
 
 type GroupModuleDepsType = {
   db: DatabaseType;
-  modules: () => { student: { api: StudentApiType } };
+  modules: () => { student: { api: { bindTo: (client: DbClientType) => GroupStudentsPortType } } };
 };
 
 export function createGroupModule({ db, modules }: GroupModuleDepsType) {

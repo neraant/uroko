@@ -25,17 +25,27 @@ export async function fillSignUp(page: Page, name: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
-  await expect(page).toHaveURL("/dashboard");
+  const { link } = await waitForMail(page, { to: email, subject: "Confirm your email" });
+  await page.goto(link);
+  await expect(page.getByText("Your email is confirmed.")).toBeVisible();
+  await fillSignIn(page, email);
+
+  await page.waitForURL("/dashboard");
   await expect(page.getByRole("button", { name })).toBeVisible();
   return { name, email };
 }
 
 export async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/sign-in");
+  await fillSignIn(page, email);
+}
+
+export async function fillSignIn(page: Page, email: string, password = PASSWORD): Promise<void> {
   await waitForForm(page);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 

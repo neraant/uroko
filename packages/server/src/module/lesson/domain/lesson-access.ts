@@ -27,6 +27,5 @@ export type LessonDetailsType = {
 export type OpenedLessonType = {
   lesson: LessonDetailsType;
   access: LessonAccessType;
-  /** The student who opened the lesson, `null` for its tutor. */
   studentId: string | null;
 };

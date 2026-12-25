@@ -24,7 +24,6 @@ import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "listNext">;
 
 export type LessonApiType = LessonReadsType & {
-  /** The same reads inside a transaction. */
   bindTo: (client: DbClientType) => LessonReadsType;
 };
 

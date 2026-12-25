@@ -14,7 +14,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type PropsWithChildren, use } from "react";
 import { browser } from "react-dom";
 import { LessonStatusBadge } from "@/module/lesson/components/lesson-status-badge";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { routes } from "@/shared/routes.const";
 
