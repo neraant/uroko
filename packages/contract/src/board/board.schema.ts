@@ -5,7 +5,8 @@ import { textSchema } from "#src/shared/text.schema";
 export const MAX_BOARD_CHANGE_BYTES = 1024 * 1024;
 
 export const boardIdSchema = z.uuid();
-const bytesSchema = z.base64();
+// Keeps the parser away from huge requests. The exact limits have their own error codes.
+const bytesSchema = z.base64().max(2 * MAX_BOARD_CHANGE_BYTES);
 
 export const createBoardInputSchema = z.object({ name: textSchema.min(1).max(120) });
 export type CreateBoardInputType = z.infer<typeof createBoardInputSchema>;

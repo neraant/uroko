@@ -8,7 +8,7 @@ import { boardTable } from "@workspace/database/schema/board.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector } from "yjs";
+import { applyUpdate, Doc, encodeStateAsUpdate, encodeStateVector, Map as SharedMap, mergeUpdates } from "yjs";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
@@ -37,6 +37,12 @@ const createPicture = (size: number) => new Uint8Array(randomBytes(size));
 function draw(key: string, value: string | Uint8Array): Uint8Array {
   const document = new Doc();
   document.getMap("elements").set(key, value);
+  return encodeStateAsUpdate(document);
+}
+
+function encodeChange(edit: (elements: SharedMap<unknown>, document: Doc) => void): Uint8Array {
+  const document = new Doc();
+  edit(document.getMap("elements"), document);
   return encodeStateAsUpdate(document);
 }
 
@@ -160,18 +166,31 @@ describe("SaveBoardChangeUseCase", () => {
     const tooLarge = useCase.execute(scope, { id, change: draw("large", createPicture(MEBIBYTE)) });
     const broken = useCase.execute(scope, { id, change: draw("broken", "line").slice(0, -3) });
 
-    const nested = new Doc();
-    nested.getArray("list").push([JSON.parse("[".repeat(100) + "]".repeat(100))]);
-    const embedded = new Doc();
-    embedded.getText("text").insertEmbed(0, { deep: true });
-
-    for (const document of [nested, embedded]) {
-      const unreadable = useCase.execute(scope, { id, change: encodeStateAsUpdate(document) });
-      await expect(unreadable).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
-    }
     await expect(tooLarge).rejects.toMatchObject({ code: BoardErrorCode.ChangeTooLarge });
     await expect(broken).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
     expect(readKeys([(await readBoard.execute(scope, { id })).change])).toEqual(["allowed"]);
+  });
+
+  it.each([
+    [
+      "a value nested too deeply",
+      () => encodeChange((elements) => elements.set("a", JSON.parse("[".repeat(100) + "]".repeat(100)) as unknown)),
+    ],
+    [
+      "a map inside an element",
+      () => encodeChange((elements) => elements.set("a", new SharedMap([["b", new SharedMap()]]))),
+    ],
+    ["a list", () => encodeChange((_, document) => document.getArray("list").push([1]))],
+    ["another root", () => encodeChange((_, document) => document.getMap("other").set("a", 1))],
+    ["a value that follows a later one of its own author", () => Uint8Array.of(1, 1, 5, 0, 0x88, 5, 7, 1, 125, 1, 0)],
+    [
+      "many values fighting for one key",
+      () => mergeUpdates(Array.from({ length: 21 }, () => encodeChange((elements) => elements.set("a", 1)))),
+    ],
+  ])("refuses a crafted change: %s", async (_name, craft) => {
+    const saving = useCase.execute(scope, { id, change: craft() });
+
+    await expect(saving).rejects.toMatchObject({ code: BoardErrorCode.ChangeInvalid });
   });
 
   it("stops at 10 MiB of content, not of history", async () => {
