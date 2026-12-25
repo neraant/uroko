@@ -75,6 +75,10 @@ export const commonRu: TranslationType<typeof commonEn> = {
     title: "Что-то пошло не так",
     generic: "Что-то сломалось на нашей стороне. Попробуйте ещё раз через минуту.",
     tooManyRequests: "Слишком много попыток подряд. Подождите минуту и попробуйте ещё раз.",
+    retryInSeconds:
+      "Слишком много попыток подряд. Попробуйте ещё раз через {count, plural, one {# секунду} few {# секунды} other {# секунд}}.",
+    retryInMinutes:
+      "Слишком много попыток подряд. Попробуйте ещё раз через {count, plural, one {# минуту} few {# минуты} other {# минут}}.",
     tryAgain: "Попробовать ещё раз",
     goHome: "На главную",
   },
