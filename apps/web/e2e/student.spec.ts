@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signUp } from "./helpers";
+import { changeLanguage, signUp } from "./helpers";
 
 async function createByApi(page: Page, data: Record<string, unknown>): Promise<string> {
   const response = await page.request.post("/api/v1/students", { data });
@@ -96,9 +96,7 @@ test("another tutor cannot open the card by its address", async ({ page, browser
 
 test("a student is added on a phone in Russian", async ({ page }, testInfo) => {
   const { name } = await signUp(page);
-  await page.getByRole("button", { name }).click();
-  await page.getByRole("menuitemradio", { name: "Русский" }).click();
-  await expect(page.getByRole("link", { name: "Ученики" })).toBeVisible();
+  await changeLanguage(page, name, "ru");
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/students");
