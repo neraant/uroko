@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import { type CreateLessonInputType, LessonFormat, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
@@ -93,7 +94,11 @@ describe("lessons", () => {
     return Object.fromEntries(participants.map(({ name, price, currency }) => [name, `${price} ${currency}`]));
   };
 
-  const publishMember = (type: "group.memberAdded" | "group.memberRemoved", studentId: string) => {
+  const publishMember = (
+    type: "group.memberAdded" | "group.memberRemoved",
+    studentId: string,
+    beforeCommit?: () => Promise<void>,
+  ) => {
     const bus = createTransactionalEventBus<TransactionType>();
     bus.subscribe(app.modules.lesson.events);
     return database.db.transaction(async (tx) => {
@@ -105,6 +110,7 @@ describe("lessons", () => {
           .where(and(eq(groupMemberTable.groupId, GROUP_ID), eq(groupMemberTable.studentId, studentId)));
       }
       await bus.publish(tx, { type, actorId: tutor.userId, groupId: GROUP_ID, studentId });
+      await beforeCommit?.();
     });
   };
 
@@ -199,16 +205,15 @@ describe("lessons", () => {
       expect(await app.lessonsAs(mia).get({ id: past })).toMatchObject({ access: "history" });
     });
 
-    it("does not lose a member who joins while a lesson is being created", async () => {
-      const ids = await Promise.all([
-        ...Array.from({ length: 4 }, () => create({ groupId: GROUP_ID })),
-        publishMember("group.memberAdded", LEO_ID).then(() => null),
-        ...Array.from({ length: 4 }, () => create({ groupId: GROUP_ID })),
-      ]);
+    it("does not lose a member whose joining is not committed yet when a lesson is created", async () => {
+      let creating = Promise.resolve("");
 
-      for (const id of ids.filter((value) => value !== null)) {
-        expect(await readPrices(id)).toHaveProperty("Leo Brown");
-      }
+      await publishMember("group.memberAdded", LEO_ID, async () => {
+        creating = create({ groupId: GROUP_ID });
+        await setTimeout(300);
+      });
+
+      expect(await readPrices(await creating)).toHaveProperty("Leo Brown");
     });
   });
 

@@ -10,6 +10,7 @@ export const routes = {
   students: "/students",
   groups: "/groups",
   lessons: "/lessons",
+  newLesson: "/lessons/new",
   chats: "/chats",
   boards: "/boards",
   homework: "/homework",
