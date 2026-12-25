@@ -20,4 +20,8 @@ export const homeworkEn = {
   card: {
     title: "Assignment",
   },
+  lesson: {
+    title: "Homework",
+    empty: "Homework for this lesson will appear here.",
+  },
 } as const;

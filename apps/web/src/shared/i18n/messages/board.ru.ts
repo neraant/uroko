@@ -12,4 +12,8 @@ export const boardRu: TranslationType<typeof boardEn> = {
   card: {
     title: "Доска",
   },
+  lesson: {
+    title: "Доски",
+    empty: "Здесь появятся доски этого урока.",
+  },
 };
