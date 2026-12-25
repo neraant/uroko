@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import type { ChargeDtoType } from "@workspace/contract/billing/charge.schema";
 import {
   AlertDialog,
@@ -16,6 +16,7 @@ import { Button } from "@workspace/design-system/components/ui/button";
 import { FormError } from "@workspace/design-system/components/ui/form-error";
 import { SubmitButton } from "@workspace/design-system/components/ui/submit-button";
 import { useTranslations } from "next-intl";
+import { useRefreshAccounts } from "@/module/billing/utils/use-refresh-accounts";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { orpc } from "@/shared/orpc/orpc.client";
 
@@ -26,10 +27,10 @@ type DeleteChargeDialogProps = {
 export function DeleteChargeDialog({ charge }: DeleteChargeDialogProps) {
   const t = useTranslations("billing.charge");
   const toErrorMessage = useErrorMessage();
-  const queryClient = useQueryClient();
+  const refreshAccounts = useRefreshAccounts();
   const { mutate, isPending, error, reset } = useMutation(
     orpc.billing.charge.delete.mutationOptions({
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.billing.key() }),
+      onSuccess: () => refreshAccounts(),
     }),
   );
 

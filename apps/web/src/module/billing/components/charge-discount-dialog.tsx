@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import type { ChargeDtoType } from "@workspace/contract/billing/charge.schema";
 import { MoneyField } from "@workspace/design-system/components/forms/money-field";
 import { Column } from "@workspace/design-system/components/layout/column";
@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { chargeDiscountFormSchema, type ChargeDiscountFormType } from "@/module/billing/schema/charge.schema";
 import { isDiscountTooLarge } from "@/module/billing/utils/charge-form.error";
+import { useRefreshAccounts } from "@/module/billing/utils/use-refresh-accounts";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -51,7 +52,7 @@ function ChargeDiscountForm({ charge, onSaved }: ChargeDiscountDialogProps & { o
   const t = useTranslations("billing.charge");
   const toErrorMessage = useErrorMessage();
   const toIssueText = useIssueText();
-  const queryClient = useQueryClient();
+  const refreshAccounts = useRefreshAccounts();
   const { control, handleSubmit, setError, formState } = useForm<ChargeDiscountFormType>({
     resolver: zodResolver(chargeDiscountFormSchema, { error: toIssueText }),
     defaultValues: { id: charge.id, discount: charge.discount || null },
@@ -59,7 +60,7 @@ function ChargeDiscountForm({ charge, onSaved }: ChargeDiscountDialogProps & { o
   const { mutate, isPending } = useMutation(
     orpc.billing.charge.setLessonDiscount.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.billing.key() });
+        await refreshAccounts();
         onSaved();
       },
       onError: (error) => setError(isDiscountTooLarge(error) ? "discount" : "root", { message: toErrorMessage(error) }),
