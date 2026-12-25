@@ -7,19 +7,19 @@ One Next.js app on Vercel and Postgres. The code is split into modules by the ru
 | Module         | Responsible for                                  | Tasks         |
 | -------------- | ------------------------------------------------ | ------------- |
 | `auth`         | sign-in, sessions, roles, second factor          | F07, A01, A02 |
-| `profile`      | profile, tutor settings, account deletion        | A03, A04      |
+| `profile`      | profile, tutor settings, account deletion        | A03–A05       |
 | `student`      | card, notes, archive, link to an account         | P01, P04, P06 |
 | `group`        | groups and members                               | P02           |
 | `invitation`   | invitations and disconnecting                    | P03           |
 | `lesson`       | lessons, series, busy time, requests, attendance | L01–L07       |
 | `file`         | upload, access, viewing, space                   | S01, S02, P05 |
 | `chat`         | chats and materials                              | H01–H03       |
-| `board`        | boards, templates, drawing rights                | B01–B06       |
+| `board`        | boards, templates, drawing rights                | B01–B07       |
 | `call`         | joining, room, moderation, workspace             | C01–C05, C08  |
 | `recording`    | capture, assembly, access, retention             | C06, C07, C09 |
 | `google`       | connection, sync, busy time, Meet                | G01–G03       |
 | `homework`     | assignments, submission, review, annotations     | W01–W04       |
-| `billing`      | charges, payments, packages                      | M01–M04       |
+| `billing`      | charges, payments, packages                      | M01–M05       |
 | `dashboard`    | summaries, no tables of its own                  | D01, D02      |
 | `notification` | notification center, emails, reminders           | N01–N03       |
 | `admin`        | users, overview, log                             | X01–X04       |
