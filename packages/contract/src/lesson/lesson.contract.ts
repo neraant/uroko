@@ -13,6 +13,7 @@ import {
   lessonDtoSchema,
   lessonPageSchema,
   listLessonsInputSchema,
+  moveLessonInputSchema,
   overlapDtoSchema,
 } from "#src/lesson/lesson.schema";
 import { oc } from "#src/shared/base.contract";
@@ -44,6 +45,10 @@ export const lessonContract = {
     .route({ method: "GET", path: "/lessons/{id}", summary: "Read a lesson", tags })
     .input(z.object({ id: z.uuid() }))
     .output(lessonDtoSchema),
+  move: oc
+    .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson", tags })
+    .input(moveLessonInputSchema)
+    .output(z.void()),
   calendar: oc
     .route({ method: "GET", path: "/calendar", summary: "List lessons and busy time in a period", tags })
     .input(calendarInputSchema)

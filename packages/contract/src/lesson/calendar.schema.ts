@@ -22,7 +22,6 @@ export const calendarLessonDtoSchema = z.object({
   format: lessonFormatSchema,
   status: lessonStatusSchema,
   topic: z.string().nullable(),
-  /** The student or the group for the tutor, the group or the tutor for a student. */
   name: z.string(),
   isGroup: z.boolean(),
 });
@@ -30,7 +29,6 @@ export type CalendarLessonDtoType = z.infer<typeof calendarLessonDtoSchema>;
 
 export const calendarDtoSchema = z.object({
   lessons: z.array(calendarLessonDtoSchema),
-  /** Always empty for a student. */
   busySlots: z.array(busySlotDtoSchema),
 });
 export type CalendarDtoType = z.infer<typeof calendarDtoSchema>;

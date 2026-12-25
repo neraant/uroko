@@ -15,6 +15,7 @@ type CalendarEventTextsType = { cancelled: string; busy: string };
 export function toLessonEvent(
   { id, startsAt, endsAt, status, name, topic }: CalendarLessonDtoType,
   texts: CalendarEventTextsType,
+  isEditable: boolean,
 ): EventInput {
   const isCancelled = status === LessonStatus.Cancelled;
   return {
@@ -24,6 +25,7 @@ export function toLessonEvent(
     title: [name, topic, isCancelled && texts.cancelled].filter(Boolean).join(" · "),
     url: `${routes.lessons}/${id}`,
     className: isCancelled ? "line-through" : "",
+    editable: isEditable && status === LessonStatus.Scheduled,
     ...LESSON_COLOR[status],
   };
 }

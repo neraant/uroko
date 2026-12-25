@@ -103,6 +103,7 @@ export const lessonEn = {
     [LessonErrorCode.StudentArchived]: "This student is archived. Restore them to plan lessons.",
     [LessonErrorCode.GroupTooLarge]: "A call in Uroko fits up to 9 students. Choose Google Meet or in person.",
     [LessonErrorCode.GroupEmpty]: "There is no one in this group yet. Add students first.",
+    [LessonErrorCode.NotScheduled]: "Only a scheduled lesson can be moved.",
     [BusySlotErrorCode.NotFound]: "This busy time is already gone. Refresh the page.",
   } satisfies Record<LessonErrorCodeType | BusySlotErrorCodeType, string>,
 } as const;

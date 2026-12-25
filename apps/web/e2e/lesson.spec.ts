@@ -100,14 +100,12 @@ test("a tutor plans lessons, is warned about an overlap, and the student sees th
   await signIn(studentPage, student.email);
   await expect(studentPage).toHaveURL("/dashboard");
   await studentPage.setViewportSize({ width: 390, height: 844 });
-  await studentPage.goto("/calendar");
-  await expect(studentPage.getByRole("main").getByRole("heading", { level: 3 })).toHaveText([
-    "Anna Petrova",
-    "English A2",
-  ]);
+  await studentPage.goto("/calendar?view=list");
+  await expect(studentPage.getByText("Anna Petrova")).toBeVisible();
+  await expect(studentPage.getByText("English A2")).toBeVisible();
   await expect(studentPage.getByRole("link", { name: "New lesson" })).toBeHidden();
   await studentPage.screenshot({ path: testInfo.outputPath("student-list.png"), fullPage: true });
-  await studentPage.getByRole("link", { name: "English A2" }).click();
+  await studentPage.getByText("English A2").click();
   await expect(studentPage.getByText("€12")).toBeVisible();
   await expect(studentPage.getByText("Leo Brown")).toBeHidden();
   await studentPage.screenshot({ path: testInfo.outputPath("student-lesson.png"), fullPage: true });

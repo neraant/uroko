@@ -1,6 +1,6 @@
 "use client";
 
-import FullCalendar, { type EventClickInfo, useCalendarController } from "@fullcalendar/react";
+import FullCalendar, { type DateClickInfo, type EventClickInfo, useCalendarController } from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
@@ -18,7 +18,8 @@ import { Tabs, TabsContent } from "@workspace/design-system/components/ui/tabs";
 import { cn } from "@workspace/design-system/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
-import { useState } from "react";
+import { use, useState } from "react";
+import { browser } from "react-dom";
 import { BusySlotDialog } from "@/module/lesson/components/calendar/busy-slot-dialog";
 import type { BusySlotDraftType } from "@/module/lesson/components/calendar/busy-slot-form";
 import { CalendarFilters } from "@/module/lesson/components/calendar/calendar-filters";
@@ -28,7 +29,9 @@ import { getBusySlot, toBusyEvent, toLessonEvent } from "@/module/lesson/utils/c
 import { CALENDAR_HEIGHT } from "@/module/lesson/utils/calendar-height.const";
 import { LIBRARY_VIEW, readPlace, rememberDates, toCalendarView } from "@/module/lesson/utils/calendar-place";
 import { getMonthRange } from "@/module/lesson/utils/calendar-range";
+import { toAudienceKey } from "@/shared/audience/audience.key";
 import { orpc } from "@/shared/orpc/orpc.client";
+import { routes } from "@/shared/routes.const";
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/classic/theme.css";
 import "@/module/lesson/components/calendar/calendar.css";
@@ -46,6 +49,7 @@ function getNextHour(): Date {
 }
 
 export function CalendarView() {
+  use(browser());
   const t = useTranslations("lesson.calendar");
   const locale = useLocale();
   const timeZone = useTimeZone();
@@ -76,7 +80,7 @@ export function CalendarView() {
     ({ status }) => place.cancelled !== "hidden" || status !== LessonStatus.Cancelled,
   );
   const events = [
-    ...lessons.map((lesson) => toLessonEvent(lesson, texts)),
+    ...lessons.map((lesson) => toLessonEvent(lesson, texts, isTutor)),
     ...calendar.busySlots.map((slot) => toBusyEvent(slot, texts)),
   ];
 
@@ -93,6 +97,22 @@ export function CalendarView() {
   function markBusy() {
     const startsAt = getNextHour();
     setBusyDraft({ title: null, startsAt, endsAt: new Date(startsAt.getTime() + HOUR_MS) });
+  }
+
+  function createAt({ date }: DateClickInfo) {
+    if (!isTutor) {
+      return;
+    }
+    const audience = place.group
+      ? toAudienceKey("group", place.group)
+      : place.student
+        ? toAudienceKey("student", place.student)
+        : undefined;
+    const params = new URLSearchParams({ start: date.toISOString() });
+    if (audience) {
+      params.set("with", audience);
+    }
+    router.push(`${routes.newLesson}?${params}`);
   }
 
   return (
@@ -118,6 +138,8 @@ export function CalendarView() {
           datesSet={({ view: { calendar: api } }) => rememberDates(api)}
           events={events}
           eventClick={openEvent}
+          dateClick={createAt}
+          editable={isTutor}
           eventDrop={moveEvent}
           eventResize={moveEvent}
           locales={[ruLocale]}

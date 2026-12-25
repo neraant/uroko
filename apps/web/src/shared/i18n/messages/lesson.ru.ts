@@ -103,6 +103,7 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     LESSON_STUDENT_ARCHIVED: "Этот ученик в архиве. Верните его, чтобы планировать уроки.",
     LESSON_GROUP_TOO_LARGE: "В звонке Uroko помещается до 9 учеников. Выберите Google Meet или личную встречу.",
     LESSON_GROUP_EMPTY: "В этой группе пока никого нет. Сначала добавьте учеников.",
+    LESSON_NOT_SCHEDULED: "Перенести можно только запланированный урок.",
     BUSY_SLOT_NOT_FOUND: "Этой занятости уже нет. Обновите страницу.",
   },
 };

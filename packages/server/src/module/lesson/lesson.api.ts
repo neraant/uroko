@@ -11,6 +11,7 @@ import { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-
 import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
 import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
 import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
+import { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
 import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
@@ -98,6 +99,7 @@ export function createLessonModule({ db, outbox, publish, modules }: LessonModul
       getLesson: new GetLessonUseCase(reads, titles, getPeople),
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
       findOverlaps: new FindOverlapsUseCase(lessons, titles),
+      moveLesson: new MoveLessonUseCase(transaction),
       readCalendar: new ReadCalendarUseCase(new CalendarDrizzleRepository(db), busySlots, () => ({
         users: modules().auth.api,
         students: modules().student.api,

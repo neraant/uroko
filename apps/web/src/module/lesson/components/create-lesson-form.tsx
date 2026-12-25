@@ -29,9 +29,10 @@ import { routes } from "@/shared/routes.const";
 
 type CreateLessonFormProps = {
   audience?: string;
+  start?: string;
 };
 
-export function CreateLessonForm({ audience }: CreateLessonFormProps) {
+export function CreateLessonForm({ audience, start }: CreateLessonFormProps) {
   use(browser());
   const t = useTranslations("lesson.create");
   const router = useRouter();
@@ -43,13 +44,15 @@ export function CreateLessonForm({ audience }: CreateLessonFormProps) {
   const { data: defaults } = useSuspenseQuery(orpc.lesson.defaults.queryOptions());
   const getDefaultPrice = useDefaultPrice();
   const preselected = options.find(({ value }) => value === audience) ?? null;
+  const clicked = start ? new Date(start) : null;
+  const localStart = clicked && !Number.isNaN(clicked.getTime()) ? toLocalTime(clicked, timeZone) : null;
 
   const form = useForm<CreateLessonFormType, unknown, z.output<typeof createLessonFormSchema>>({
     resolver: zodResolver(createLessonFormSchema, { error: toIssueText }),
     defaultValues: {
       audience: preselected?.value ?? null,
-      date: toLocalTime(new Date(), timeZone).date,
-      time: null,
+      date: localStart?.date ?? toLocalTime(new Date(), timeZone).date,
+      time: localStart?.time ?? null,
       durationMinutes: defaults.durationMinutes,
       price: getDefaultPrice(preselected),
       format: LessonFormat.Uroko,
