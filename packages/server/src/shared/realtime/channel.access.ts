@@ -1,10 +1,9 @@
 import { ChannelKind, type ChannelType } from "@workspace/contract/shared/realtime.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
+import type { AccessCheckType } from "#src/shared/module/app.module";
 import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
-type CanListenType = (scope: ScopeType, id: string) => Promise<boolean>;
-
-export type ModuleChannelsType = { channels?: Record<string, CanListenType> };
+export type ModuleChannelsType = { channels: Record<string, AccessCheckType> };
 
 export type FilterChannelsType = (scope: ScopeType, channels: ChannelType[]) => Promise<ChannelType[]>;
 
@@ -13,8 +12,8 @@ const userChannels: ModuleChannelsType = {
 };
 
 export function createChannelFilter(modules: ModuleChannelsType[]): FilterChannelsType {
-  const rules = new Map<string, CanListenType>();
-  for (const { channels = {} } of [userChannels, ...modules]) {
+  const rules = new Map<string, AccessCheckType>();
+  for (const { channels } of [userChannels, ...modules]) {
     for (const [kind, canListen] of Object.entries(channels)) {
       if (rules.has(kind)) {
         throw new Error(`The channel kind "${kind}" is already taken`);

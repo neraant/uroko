@@ -2,7 +2,7 @@ import type { ChannelType, RealtimeEventType } from "@workspace/contract/shared/
 import { use, useEffect, useEffectEvent } from "react";
 import { RealtimeContext } from "@/shared/realtime/realtime.provider";
 
-type ChannelHandlersType = {
+export type ChannelHandlersType = {
   onEvent: (event: RealtimeEventType) => void;
   onSync: () => void;
   keepWhenHidden?: boolean;

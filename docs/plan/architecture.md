@@ -44,7 +44,33 @@ Only the foundation edits the container. The factory of every module returns the
 | `channels`   | who may listen to this module's channel                                     |
 | `deletion`   | what is lost when a user is deleted and what to delete outside the database |
 
-`app.container.ts` collects the lists and passes them to `outbox`, `file`, `realtime` and `profile`. Modules that need each other get a port as a function `() => api` and call it on a request, not during assembly.
+The types are in `packages/server/src/shared/module/app.module.ts`. `app.container.ts` registers `outbox`, `sweep` and `events`. The modules `file` and `profile` read `fileAccess` and `deletion` of the others themselves.
+
+Every factory gets the same object, and a feature declares only the parts it needs, so the container does not change:
+
+| Part                       | What it is                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `db`, `logger`, `services` | the database, the log and the ports of all external services                   |
+| `config`                   | `secret` and `baseUrl` of the app                                              |
+| `outbox`                   | `outbox.bindTo(tx)` gives the queue inside a transaction                       |
+| `publish`                  | `publish(tx, event)` sends a bus event                                         |
+| `modules`                  | a function that returns all modules. Call it on a request, not during assembly |
+
+`student` and `billing` need each other like this, each with a small type of its own:
+
+```ts
+type StudentModuleDepsType = {
+  db: DatabaseType;
+  modules: () => { billing: { api: BillingPortType } };
+};
+
+export function createStudentModule({ db, modules }: StudentModuleDepsType) {
+  const listDebts: BillingPortType["listDebts"] = (tutorId) => modules().billing.api.listDebts(tutorId);
+```
+
+Never take the type of another module's factory or `api` here: two modules that do it to each other make TypeScript infer a circular type. A function that the other module does not have yet fails the typecheck, so add it there first. A module that collects a list from all others declares `modules: () => Record<string, { fileAccess: Record<string, AccessCheckType> }>`.
+
+Routes in `apps/web` reach a module through `getApp().modules.<name>.api`.
 
 ### Links between modules
 
@@ -185,7 +211,7 @@ The state lives in Postgres. Inngest only wakes the handler, so the rules are th
 Down: one SSE connection per tab, `/api/realtime`, channels `user:<id>`, `chat:<id>`, `board:<id>`, `lesson:<id>`. Up: ordinary API calls. The server saves first and publishes after. After reconnecting the client requests the current state, so a lost event does not lose data.
 
 - **Server** (`packages/server/src/shared/realtime`): the module's `channels` field decides who may listen. The check runs on connecting and again after `announceAccessChange(realtime, userId)`, which a module calls once a change of rights is committed. Events that arrive during the check wait for its result.
-- **Browser** (`apps/web/src/shared/realtime`): `useChannel(channel, { onEvent, onSync })`. `onSync` runs when the channel is connected, when events may have been missed and when access has changed, and loads the current state with an ordinary request.
+- **Browser** (`apps/web/src/shared/realtime`): `useChannel(channel, { onEvent, onSync })`, and `useUserChannel` for the channel of the open workspace. `onSync` runs when the channel is connected, when events may have been missed and when access has changed, and loads the current state with an ordinary request.
 - The set of channels is part of the address, so a new channel means a new connection. The old one works until the new one is ready. An event may arrive twice.
 
 A tab hidden for more than a minute closes the connection, except during a call, and refreshes when it is visible again.
