@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { HomeworkView, type HomeworkViewType } from "@workspace/contract/homework/homework.schema";
+import {
+  HomeworkView,
+  type HomeworkViewType,
+  type HomeworkWorkStatusType,
+} from "@workspace/contract/homework/homework.schema";
 
 type HomeworkContentType = {
   title: string;
@@ -13,6 +17,8 @@ export type HomeworkType = HomeworkContentType & {
   id: string;
   tutorId: string;
   isTemplate: boolean;
+  groupId: string | null;
+  lessonId: string | null;
   assignedAt: Date | null;
   changedAt: Date | null;
   createdAt: Date;
@@ -31,6 +37,8 @@ export function createDraft(tutorId: string, content: HomeworkContentType): Home
     id: randomUUID(),
     tutorId,
     isTemplate: false,
+    groupId: null,
+    lessonId: null,
     assignedAt: null,
     changedAt: null,
     createdAt: new Date(),
@@ -56,3 +64,15 @@ export function getView({ isTemplate, assignedAt }: HomeworkType): HomeworkViewT
   }
   return assignedAt ? HomeworkView.Assigned : HomeworkView.Draft;
 }
+
+export type HomeworkWorkType = {
+  id: string;
+  homeworkId: string;
+  studentId: string;
+  status: HomeworkWorkStatusType;
+  submittedAt: Date | null;
+  createdAt: Date;
+};
+
+export const isLate = ({ submittedAt }: Pick<HomeworkWorkType, "submittedAt">, dueAt: Date | null): boolean =>
+  submittedAt !== null && dueAt !== null && submittedAt > dueAt;

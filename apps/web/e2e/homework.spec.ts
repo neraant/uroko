@@ -53,7 +53,7 @@ test("a draft goes to the library and is used again", async ({ page }, testInfo)
   await waitForForm(page);
   await page.getByLabel("Title").fill("Essay about snow");
   await page.getByRole("button", { name: "Remove link 1" }).click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("heading", { name: "Essay about snow" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Essay about snow" })).toBeVisible();

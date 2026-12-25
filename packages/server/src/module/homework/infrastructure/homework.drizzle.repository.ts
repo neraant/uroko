@@ -1,21 +1,16 @@
-import {
-  type HomeworkListItemType,
-  HomeworkView,
-  type HomeworkViewType,
-  HomeworkWorkStatus,
-  type HomeworkWorkStatusType,
-} from "@workspace/contract/homework/homework.schema";
-import type { DatabaseType, DbClientType } from "@workspace/database/client";
+import { HomeworkView, type HomeworkViewType } from "@workspace/contract/homework/homework.schema";
+import type { DbClientType } from "@workspace/database/client";
 import { homeworkTable, homeworkWorkTable } from "@workspace/database/schema/homework.schema";
-import { and, count, desc, eq, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import type {
+  GivenHomeworkType,
   HomeworkRepositoryType,
-  HomeworkTransactionType,
   ListHomeworkQueryType,
 } from "#src/module/homework/application/port/homework.port";
-import type { HomeworkType } from "#src/module/homework/domain/homework.entity";
+import type { HomeworkType, HomeworkWorkType } from "#src/module/homework/domain/homework.entity";
+import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
 
-const { id, tutorId, isTemplate, title, dueAt, assignedAt, createdAt } = homeworkTable;
+const { id, tutorId, isTemplate, assignedAt, createdAt, lessonId } = homeworkTable;
 
 const viewFilters = {
   [HomeworkView.Template]: eq(isTemplate, true),
@@ -29,6 +24,8 @@ const toHomework = ({ description, ...row }: typeof homeworkTable.$inferSelect):
   id: row.id,
   tutorId: row.tutorId,
   isTemplate: row.isTemplate,
+  groupId: row.groupId,
+  lessonId: row.lessonId,
   title: row.title,
   description: description ?? "",
   links: row.links,
@@ -40,11 +37,16 @@ const toHomework = ({ description, ...row }: typeof homeworkTable.$inferSelect):
 
 const toRow = (homework: HomeworkType) => ({ ...homework, description: homework.description || null });
 
-const noWorks: Record<HomeworkWorkStatusType, number> = {
-  [HomeworkWorkStatus.Assigned]: 0,
-  [HomeworkWorkStatus.Submitted]: 0,
-  [HomeworkWorkStatus.NeedsChanges]: 0,
-  [HomeworkWorkStatus.Accepted]: 0,
+const isAfter = (after?: KeysetType) =>
+  after && sql`(${createdAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
+
+const workColumns = {
+  id: homeworkWorkTable.id,
+  homeworkId: homeworkWorkTable.homeworkId,
+  studentId: homeworkWorkTable.studentId,
+  status: homeworkWorkTable.status,
+  submittedAt: homeworkWorkTable.submittedAt,
+  createdAt: homeworkWorkTable.createdAt,
 };
 
 export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
@@ -72,42 +74,69 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
     await this.db.delete(homeworkTable).where(eq(id, homeworkId));
   }
 
-  async hasSubmissions(homeworkId: string): Promise<boolean> {
-    const { homeworkId: ofHomework, submittedAt } = homeworkWorkTable;
-    return (await this.db.$count(homeworkWorkTable, and(eq(ofHomework, homeworkId), isNotNull(submittedAt)))) > 0;
-  }
-
-  async list({ tutorId: userId, view, after, limit }: ListHomeworkQueryType): Promise<HomeworkListItemType[]> {
-    const isAfter =
-      after && sql`(${createdAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
+  async list({ after, limit, ...query }: ListHomeworkQueryType): Promise<HomeworkType[]> {
+    const isForStudent =
+      query.studentId &&
+      exists(
+        this.db
+          .select({ id: homeworkWorkTable.id })
+          .from(homeworkWorkTable)
+          .where(and(eq(homeworkWorkTable.homeworkId, id), eq(homeworkWorkTable.studentId, query.studentId))),
+      );
     const rows = await this.db
-      .select({ id, title, dueAt, assignedAt, createdAt })
+      .select()
       .from(homeworkTable)
-      .where(and(eq(tutorId, userId), viewFilters[view], isAfter))
+      .where(
+        and(
+          eq(tutorId, query.tutorId),
+          viewFilters[query.view],
+          query.lessonId ? eq(lessonId, query.lessonId) : undefined,
+          isForStudent || undefined,
+          isAfter(after),
+        ),
+      )
       .orderBy(desc(createdAt), desc(id))
       .limit(limit);
-
-    const counts = await this.countWorks(rows.map((row) => row.id));
-    return rows.map((row) => ({ ...row, workCounts: { ...noWorks, ...counts.get(row.id) } }));
+    return rows.map(toHomework);
   }
 
-  private async countWorks(homeworkIds: string[]) {
-    const { homeworkId, status } = homeworkWorkTable;
-    const rows = await this.db
-      .select({ homeworkId, status, total: count() })
-      .from(homeworkWorkTable)
-      .where(inArray(homeworkId, homeworkIds))
-      .groupBy(homeworkId, status);
+  async listGiven(query: { studentIds: string[]; after?: KeysetType; limit: number }): Promise<GivenHomeworkType[]> {
+    const { studentIds, after, limit } = query;
+    const rows = await this.selectGiven()
+      .where(and(isNotNull(assignedAt), inArray(homeworkWorkTable.studentId, studentIds), isAfter(after)))
+      .orderBy(desc(createdAt), desc(id))
+      .limit(limit);
+    return rows.map(({ homework, work }) => ({ homework: toHomework(homework), work }));
+  }
 
-    const counts = new Map<string, Partial<Record<HomeworkWorkStatusType, number>>>();
-    for (const row of rows) {
-      counts.set(row.homeworkId, { ...counts.get(row.homeworkId), [row.status]: row.total });
+  async findGiven(homeworkId: string, studentIds: string[]): Promise<GivenHomeworkType | null> {
+    const [row] = await this.selectGiven().where(
+      and(eq(id, homeworkId), isNotNull(assignedAt), inArray(homeworkWorkTable.studentId, studentIds)),
+    );
+    return row ? { homework: toHomework(row.homework), work: row.work } : null;
+  }
+
+  async listWorks(homeworkIds: string[]): Promise<HomeworkWorkType[]> {
+    return this.db
+      .select(workColumns)
+      .from(homeworkWorkTable)
+      .where(inArray(homeworkWorkTable.homeworkId, homeworkIds));
+  }
+
+  async insertWorks(works: Pick<HomeworkWorkType, "id" | "homeworkId" | "studentId">[]): Promise<void> {
+    if (works.length > 0) {
+      await this.db.insert(homeworkWorkTable).values(works);
     }
-    return counts;
+  }
+
+  async deleteWorks(ids: string[]): Promise<void> {
+    await this.db.delete(homeworkWorkTable).where(inArray(homeworkWorkTable.id, ids));
+  }
+
+  private selectGiven() {
+    return this.db
+      .select({ homework: homeworkTable, work: workColumns })
+      .from(homeworkWorkTable)
+      .innerJoin(homeworkTable, eq(id, homeworkWorkTable.homeworkId));
   }
 }
-
-export const createHomeworkTransaction =
-  (db: DatabaseType): HomeworkTransactionType =>
-  (work) =>
-    db.transaction((tx) => work({ homework: new HomeworkDrizzleRepository(tx) }));

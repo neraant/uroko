@@ -52,9 +52,27 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     link: "Ссылка {number, number}",
     addLink: "Добавить ссылку",
     removeLink: "Убрать ссылку {number, number}",
+    group: "Группа",
+    groupHint: "Выбор группы добавит всех её учеников. Уберите тех, кому задание не нужно.",
+    students: "Ученики",
+    studentsPlaceholder: "Найти ученика",
+    dueDate: "Срок сдачи",
+    dueTime: "Время",
+    assign: "Выдать",
     saveDraft: "Сохранить черновик",
     save: "Сохранить",
     cancel: "Отмена",
+  },
+  status: {
+    assigned: "Задано",
+    submitted: "Сдано",
+    needs_changes: "Нужны исправления",
+    accepted: "Принято",
+    late: "С опозданием",
+  },
+  mine: {
+    from: "Репетитор: {name}",
+    changed: "Репетитор изменил задание {date}",
   },
   card: {
     title: "Задание",
@@ -64,6 +82,7 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
       template: "В библиотеке",
     },
     links: "Ссылки",
+    students: "Ученики",
     edit: "Изменить",
     use: "Использовать",
     saveToLibrary: "Сохранить в библиотеку",
@@ -78,6 +97,12 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
   },
   errors: {
     [HomeworkErrorCode.NotFound]: "Этого задания больше нет.",
-    [HomeworkErrorCode.HasSubmissions]: "Ученик уже сдал работу, поэтому удалить задание нельзя.",
+    [HomeworkErrorCode.HasSubmissions]:
+      "Ученик уже сдал работу, поэтому удалить задание или убрать этого ученика нельзя.",
+    [HomeworkErrorCode.NoStudents]: "Выберите хотя бы одного ученика.",
+    [HomeworkErrorCode.StudentUnavailable]:
+      "Кто-то из учеников уже не в группе или в архиве. Уберите его и попробуйте снова.",
+    [HomeworkErrorCode.LessonUnavailable]: "Этого урока больше нет.",
+    [HomeworkErrorCode.DueInPast]: "Этот срок уже прошёл. Выберите более поздний.",
   },
 };

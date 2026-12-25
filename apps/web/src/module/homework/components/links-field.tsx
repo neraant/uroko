@@ -1,15 +1,16 @@
 "use client";
 
-import { type CreateHomeworkInputType, HOMEWORK_LINKS_MAX } from "@workspace/contract/homework/homework.schema";
+import { HOMEWORK_LINKS_MAX } from "@workspace/contract/homework/homework.schema";
 import { TextField } from "@workspace/design-system/components/forms/text-field";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { FieldLegend, FieldSet } from "@workspace/design-system/components/ui/field";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type UseFormReturn, useWatch } from "react-hook-form";
+import type { HomeworkFormType } from "@/module/homework/schema/homework-form.schema";
 
 type LinksFieldProps = {
-  form: UseFormReturn<CreateHomeworkInputType>;
+  form: UseFormReturn<HomeworkFormType>;
 };
 
 export function LinksField({ form }: LinksFieldProps) {

@@ -9,12 +9,18 @@ import { HomeworkForm } from "@/module/homework/components/homework-form";
 
 export default function Page() {
   const t = useTranslations("homework.form");
-  const templateId = useSearchParams().get("template");
+  const searchParams = useSearchParams();
+  const templateId = searchParams.get("template");
+  const studentId = searchParams.get("student");
 
   return (
     <PageContainer title={t("newTitle")}>
       <Suspense fallback={<HomeworkForm.Skeleton />}>
-        {templateId ? <CreateFromTemplate templateId={templateId} /> : <CreateHomework />}
+        {templateId ? (
+          <CreateFromTemplate templateId={templateId} />
+        ) : (
+          <CreateHomework defaultValues={{ studentIds: studentId ? [studentId] : [] }} />
+        )}
       </Suspense>
     </PageContainer>
   );

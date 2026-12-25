@@ -1,42 +1,36 @@
 "use client";
 
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { CreateHomeworkInputType } from "@workspace/contract/homework/homework.schema";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useTimeZone } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
 import { HomeworkForm } from "@/module/homework/components/homework-form";
+import { EMPTY_HOMEWORK, type HomeworkFormType, toFormValues } from "@/module/homework/schema/homework-form.schema";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { routes } from "@/shared/routes.const";
 
-const EMPTY: CreateHomeworkInputType = { title: "", description: "", links: [], dueAt: null };
-
 type CreateHomeworkProps = {
-  defaultValues?: CreateHomeworkInputType;
+  defaultValues?: Partial<HomeworkFormType>;
 };
 
-export function CreateHomework({ defaultValues = EMPTY }: CreateHomeworkProps) {
-  const t = useTranslations("homework.form");
+export function CreateHomework({ defaultValues }: CreateHomeworkProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { mutate, isPending, error } = useMutation(
+  const { mutateAsync } = useMutation(
     orpc.homework.create.mutationOptions({
-      onSuccess: async ({ id }) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.homework.key() });
+      onSuccess: ({ id }) => {
         router.push(`${routes.homework}/${id}`);
+        return queryClient.invalidateQueries({ queryKey: orpc.homework.key() });
       },
     }),
   );
 
   return (
     <HomeworkForm
-      defaultValues={defaultValues}
-      submitLabel={t("saveDraft")}
+      defaultValues={{ ...EMPTY_HOMEWORK, ...defaultValues }}
       cancelHref={routes.homework}
-      isPending={isPending}
-      error={error}
-      onSubmit={(values) => mutate(values)}
+      onSubmit={(input) => mutateAsync(input)}
     />
   );
 }
@@ -47,7 +41,8 @@ type CreateFromTemplateProps = {
 
 export function CreateFromTemplate({ templateId }: CreateFromTemplateProps) {
   use(browser());
+  const timeZone = useTimeZone() ?? "UTC";
   const { data } = useSuspenseQuery(orpc.homework.get.queryOptions({ input: { id: templateId } }));
 
-  return <CreateHomework defaultValues={data} />;
+  return <CreateHomework defaultValues={toFormValues(data, timeZone)} />;
 }

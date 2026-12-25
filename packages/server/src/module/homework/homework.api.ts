@@ -1,31 +1,74 @@
-import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { CreateHomeworkUseCase } from "#src/module/homework/application/create-homework.use-case";
 import { DeleteHomeworkUseCase } from "#src/module/homework/application/delete-homework.use-case";
 import { GetHomeworkUseCase } from "#src/module/homework/application/get-homework.use-case";
+import { GetMyHomeworkUseCase } from "#src/module/homework/application/get-my-homework.use-case";
+import { ListMyHomeworkUseCase } from "#src/module/homework/application/list-my-homework.use-case";
 import { ListHomeworkUseCase } from "#src/module/homework/application/list-homework.use-case";
 import { SaveToLibraryUseCase } from "#src/module/homework/application/save-to-library.use-case";
 import { UpdateHomeworkUseCase } from "#src/module/homework/application/update-homework.use-case";
-import {
-  createHomeworkTransaction,
-  HomeworkDrizzleRepository,
-} from "#src/module/homework/infrastructure/homework.drizzle.repository";
+import type {
+  HomeworkModulesPortType,
+  HomeworkTransactionType,
+} from "#src/module/homework/application/port/homework.port";
+import { HomeworkDrizzleRepository } from "#src/module/homework/infrastructure/homework.drizzle.repository";
 import { createHomeworkRouter } from "#src/module/homework/transport/homework.router";
+import type { GroupApiType } from "#src/module/group/group.api";
+import type { LessonApiType } from "#src/module/lesson/lesson.api";
+import type { NotificationApiType } from "#src/module/notification/notification.api";
+import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppModuleType } from "#src/shared/module/app.module";
+import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
-export function createHomeworkModule({ db }: { db: DatabaseType }) {
+type HomeworkModuleDepsType = {
+  db: DatabaseType;
+  outbox: { bindTo: (client: DbClientType) => OutboxPortType };
+  modules: () => {
+    auth: { api: HomeworkModulesPortType["tutors"] };
+    student: { api: StudentApiType };
+    group: { api: GroupApiType };
+    lesson: { api: LessonApiType };
+    notification: { api: NotificationApiType };
+  };
+};
+
+export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDepsType) {
   const homework = new HomeworkDrizzleRepository(db);
-  const transaction = createHomeworkTransaction(db);
+  const getModules = (): HomeworkModulesPortType => {
+    const { auth, student, group, lesson } = modules();
+    return { tutors: auth.api, students: student.api, groups: group.api, lessons: lesson.api };
+  };
+  const transaction: HomeworkTransactionType = (work) =>
+    db.transaction((tx) => {
+      const { student, group, lesson, notification } = modules();
+      return work({
+        homework: new HomeworkDrizzleRepository(tx),
+        modules: {
+          students: student.api.bindTo(tx),
+          groups: group.api.bindTo(tx),
+          lessons: lesson.api.bindTo(tx),
+        },
+        notify: (newNotification) => notification.api.notify(tx, newNotification),
+        outbox: outbox.bindTo(tx),
+      });
+    });
 
   return {
+    createHomework: new CreateHomeworkUseCase(transaction),
+    listHomework: new ListHomeworkUseCase(homework, getModules),
+    getHomework: new GetHomeworkUseCase(homework, getModules),
+    updateHomework: new UpdateHomeworkUseCase(transaction),
+    saveToLibrary: new SaveToLibraryUseCase(homework),
+    deleteHomework: new DeleteHomeworkUseCase(transaction),
+    listMyHomework: new ListMyHomeworkUseCase(homework, getModules),
+    getMyHomework: new GetMyHomeworkUseCase(homework, getModules),
+  };
+}
+
+export function createHomeworkModule(deps: HomeworkModuleDepsType) {
+  return {
     api: {},
-    router: createHomeworkRouter({
-      createHomework: new CreateHomeworkUseCase(homework),
-      listHomework: new ListHomeworkUseCase(homework),
-      getHomework: new GetHomeworkUseCase(homework),
-      updateHomework: new UpdateHomeworkUseCase(transaction),
-      saveToLibrary: new SaveToLibraryUseCase(transaction),
-      deleteHomework: new DeleteHomeworkUseCase(transaction),
-    }),
+    router: createHomeworkRouter(createHomeworkUseCases(deps)),
     events: {},
     outbox: {},
     sweep: [],

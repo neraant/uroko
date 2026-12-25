@@ -24,35 +24,78 @@ const homeworkContentSchema = z.object({
   dueAt: z.date().nullable(),
 });
 
-export const createHomeworkInputSchema = homeworkContentSchema;
+export const createHomeworkInputSchema = homeworkContentSchema.extend({
+  groupId: z.uuid().nullable(),
+  studentIds: z.array(z.uuid()).max(200),
+  lessonId: z.uuid().nullable(),
+  isAssigned: z.boolean(),
+});
 export type CreateHomeworkInputType = z.infer<typeof createHomeworkInputSchema>;
 
-export const updateHomeworkInputSchema = homeworkContentSchema.extend({ id: z.uuid() });
+export const updateHomeworkInputSchema = createHomeworkInputSchema.extend({ id: z.uuid() });
 export type UpdateHomeworkInputType = z.infer<typeof updateHomeworkInputSchema>;
 
-export const homeworkIdInputSchema = z.object({ id: z.uuid() });
-export type HomeworkIdInputType = z.infer<typeof homeworkIdInputSchema>;
+export const homeworkIdSchema = z.object({ id: z.uuid() });
+export type HomeworkIdType = z.infer<typeof homeworkIdSchema>;
 
-export const listHomeworkInputSchema = paginationInputSchema.extend({ view: homeworkViewSchema });
+export const listHomeworkInputSchema = paginationInputSchema.extend({
+  view: homeworkViewSchema,
+  studentId: z.uuid().optional(),
+  lessonId: z.uuid().optional(),
+});
 export type ListHomeworkInputType = z.infer<typeof listHomeworkInputSchema>;
 
-export const homeworkDtoSchema = z.object({
+const submissionStateSchema = z.object({
+  status: homeworkWorkStatusSchema,
+  submittedAt: z.date().nullable(),
+  isLate: z.boolean(),
+});
+
+export const homeworkWorkDtoSchema = submissionStateSchema.extend({
+  id: z.uuid(),
+  studentId: z.uuid(),
+  studentName: z.string(),
+});
+export type HomeworkWorkDtoType = z.infer<typeof homeworkWorkDtoSchema>;
+
+export const homeworkListItemSchema = z.object({
   id: z.uuid(),
   view: homeworkViewSchema,
   title: z.string(),
-  description: z.string(),
-  links: z.array(z.string()),
   dueAt: z.date().nullable(),
   assignedAt: z.date().nullable(),
-  changedAt: z.date().nullable(),
   createdAt: z.date(),
+  group: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  works: z.array(homeworkWorkDtoSchema),
 });
-export type HomeworkDtoType = z.infer<typeof homeworkDtoSchema>;
-
-export const homeworkListItemSchema = homeworkDtoSchema
-  .pick({ id: true, title: true, dueAt: true, assignedAt: true, createdAt: true })
-  .extend({ workCounts: z.record(homeworkWorkStatusSchema, z.number().int()) });
 export type HomeworkListItemType = z.infer<typeof homeworkListItemSchema>;
 
 export const homeworkPageSchema = createPageSchema(homeworkListItemSchema);
 export type HomeworkPageType = z.infer<typeof homeworkPageSchema>;
+
+export const homeworkDtoSchema = homeworkListItemSchema.extend({
+  description: z.string(),
+  links: z.array(z.string()),
+  changedAt: z.date().nullable(),
+  lesson: z.object({ id: z.uuid(), startsAt: z.date(), topic: z.string().nullable() }).nullable(),
+});
+export type HomeworkDtoType = z.infer<typeof homeworkDtoSchema>;
+
+export const givenHomeworkListItemSchema = submissionStateSchema.extend({
+  id: z.uuid(),
+  title: z.string(),
+  dueAt: z.date().nullable(),
+  assignedAt: z.date(),
+  tutorName: z.string(),
+});
+export type GivenHomeworkListItemType = z.infer<typeof givenHomeworkListItemSchema>;
+
+export const givenHomeworkPageSchema = createPageSchema(givenHomeworkListItemSchema);
+export type GivenHomeworkPageType = z.infer<typeof givenHomeworkPageSchema>;
+
+export const givenHomeworkDtoSchema = givenHomeworkListItemSchema.extend({
+  description: z.string(),
+  links: z.array(z.string()),
+  changedAt: z.date().nullable(),
+});
+export type GivenHomeworkDtoType = z.infer<typeof givenHomeworkDtoSchema>;

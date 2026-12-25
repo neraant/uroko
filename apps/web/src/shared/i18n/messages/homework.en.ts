@@ -50,9 +50,27 @@ export const homeworkEn = {
     link: "Link {number, number}",
     addLink: "Add a link",
     removeLink: "Remove link {number, number}",
+    group: "Group",
+    groupHint: "Choosing a group adds all its students. Remove those who don’t need this homework.",
+    students: "Students",
+    studentsPlaceholder: "Find a student",
+    dueDate: "Due date",
+    dueTime: "Due time",
+    assign: "Assign",
     saveDraft: "Save draft",
     save: "Save",
     cancel: "Cancel",
+  },
+  status: {
+    assigned: "Assigned",
+    submitted: "Submitted",
+    needs_changes: "Needs changes",
+    accepted: "Accepted",
+    late: "Late",
+  },
+  mine: {
+    from: "From {name}",
+    changed: "The tutor changed this homework on {date}",
   },
   card: {
     title: "Assignment",
@@ -62,6 +80,7 @@ export const homeworkEn = {
       template: "In the library",
     },
     links: "Links",
+    students: "Students",
     edit: "Edit",
     use: "Use",
     saveToLibrary: "Save to library",
@@ -76,6 +95,12 @@ export const homeworkEn = {
   },
   errors: {
     [HomeworkErrorCode.NotFound]: "This homework no longer exists.",
-    [HomeworkErrorCode.HasSubmissions]: "A student has already submitted work, so this homework can’t be deleted.",
+    [HomeworkErrorCode.HasSubmissions]:
+      "A student has already submitted work, so you can’t delete this homework or remove that student.",
+    [HomeworkErrorCode.NoStudents]: "Choose at least one student.",
+    [HomeworkErrorCode.StudentUnavailable]:
+      "One of the students is no longer in the group or is in the archive. Remove them and try again.",
+    [HomeworkErrorCode.LessonUnavailable]: "This lesson no longer exists.",
+    [HomeworkErrorCode.DueInPast]: "This date has already passed. Choose a later one.",
   } satisfies Record<HomeworkErrorCodeType, string>,
 } as const;

@@ -2,14 +2,14 @@
 
 import { useParams } from "next/navigation";
 import { Suspense } from "react";
-import { HomeworkDetails } from "@/module/homework/components/homework-details";
+import { HomeworkCard } from "@/module/homework/components/homework-card";
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
 
   return (
-    <Suspense fallback={<HomeworkDetails.Skeleton />}>
-      <HomeworkDetails id={id} />
+    <Suspense fallback={<HomeworkCard.Skeleton />}>
+      <HomeworkCard id={id} />
     </Suspense>
   );
 }

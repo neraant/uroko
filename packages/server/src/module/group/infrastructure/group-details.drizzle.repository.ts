@@ -2,7 +2,7 @@ import type { GroupOptionDtoType } from "@workspace/contract/group/group-option.
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { GroupDetailsRepositoryType } from "#src/module/group/application/port/group-details.port";
 import type { GroupHeaderType } from "#src/module/group/domain/group-details";
 
@@ -49,8 +49,12 @@ export class GroupDetailsDrizzleRepository implements GroupDetailsRepositoryType
 
   async listOptions(tutorId: string): Promise<GroupOptionDtoType[]> {
     const { id, name, lessonPrice, currency } = groupTable;
+    const members = this.db
+      .select({ studentIds: sql<string[]>`coalesce(array_agg(${groupMemberTable.studentId}), '{}')` })
+      .from(groupMemberTable)
+      .where(eq(groupMemberTable.groupId, id));
     const rows = await this.db
-      .select({ id, name, lessonPrice, currency })
+      .select({ id, name, lessonPrice, currency, studentIds: sql<string[]>`(${members})` })
       .from(groupTable)
       .where(eq(groupTable.tutorId, tutorId))
       .orderBy(asc(name), asc(id));
