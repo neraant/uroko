@@ -26,7 +26,6 @@ export type LessonDetailsType = {
 
 export const LessonAccess = {
   Full: "full",
-  /** An archived student: opens everything and changes nothing. */
   ReadOnly: "readOnly",
   /** Removed from the group: sees the lesson in the history, but not its call, boards, files and recordings. */
   History: "history",
@@ -36,6 +35,5 @@ export type LessonAccessType = (typeof LessonAccess)[keyof typeof LessonAccess];
 export type OpenedLessonType = {
   lesson: LessonDetailsType;
   access: LessonAccessType;
-  /** The student who opened the lesson, `null` for its tutor. */
   studentId: string | null;
 };
