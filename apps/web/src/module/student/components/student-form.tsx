@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { type StudentFormType, studentFormSchema } from "@/module/student/schema/student-form.schema";
 import { useErrorMessage } from "@/shared/error/use-error-message";
+import { MoneyField } from "@workspace/design-system/components/forms/money-field";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 
 type StudentFormProps = {
@@ -50,6 +51,7 @@ export function StudentForm({ defaultValues, submitLabel, onSubmit }: StudentFor
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField control={control} name="subject" label={t("subject")} autoComplete="off" />
           <TextField control={control} name="level" label={t("level")} autoComplete="off" />
+          <MoneyField control={control} name="lessonPrice" label={t("lessonPrice")} />
           <SelectField
             control={control}
             name="currency"

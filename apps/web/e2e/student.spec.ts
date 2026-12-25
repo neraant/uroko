@@ -7,6 +7,8 @@ async function createByApi(page: Page, data: Record<string, unknown>): Promise<s
   return ((await response.json()) as { id: string }).id;
 }
 
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 const card = (page: Page) => page.getByRole("navigation", { name: "Student", exact: true });
 
 test("a tutor adds the first student by name, fills in the card and keeps private notes", async ({
@@ -30,6 +32,7 @@ test("a tutor adds the first student by name, fills in the card and keeps privat
 
   await page.getByRole("button", { name: "Edit" }).click();
   await dialog.getByLabel("Subject").fill("English");
+  await dialog.getByLabel("Lesson price").fill("25,50");
   await dialog.getByLabel("Email", { exact: true }).fill("mia@example.com");
   await dialog.getByLabel("Payer’s name").fill("Helen Novak");
   await dialog.getByLabel("Payer’s email").fill("helen");
@@ -39,6 +42,7 @@ test("a tutor adds the first student by name, fills in the card and keeps privat
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("region", { name: "About the student" })).toContainText("mia@example.com");
+  await expect(page.getByRole("region", { name: "About the student" })).toContainText("$25.50");
   await expect(page.getByRole("region", { name: "Parent or payer" })).toContainText("helen@example.com");
 
   await card(page).getByRole("link", { name: "Notes" }).click();

@@ -72,16 +72,18 @@ function FilterSelect<TValue extends string | undefined>({
   options,
   onChange,
 }: FilterSelectProps<TValue>) {
-  // The index is the key: a subject is free text and could match any reserved word.
-  const items = options.map((option, index) => ({ ...option, value: option.value === undefined ? ANY : `${index}` }));
+  const itemsByIndex = options.map((option, index) => ({
+    ...option,
+    value: option.value === undefined ? ANY : `${index}`,
+  }));
   const selected = options.findIndex((option) => option.value === value);
 
   return (
     <Select
-      items={items}
-      value={items[selected]?.value ?? null}
+      items={itemsByIndex}
+      value={itemsByIndex[selected]?.value ?? null}
       onValueChange={(key) => {
-        const option = options[items.findIndex((item) => item.value === key)];
+        const option = options[itemsByIndex.findIndex((item) => item.value === key)];
         if (option) {
           onChange(option.value);
         }
@@ -91,7 +93,7 @@ function FilterSelect<TValue extends string | undefined>({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {items.map((item) => (
+        {itemsByIndex.map((item) => (
           <SelectItem key={item.value} value={item.value}>
             {item.label}
           </SelectItem>
