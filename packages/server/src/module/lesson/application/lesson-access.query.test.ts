@@ -137,16 +137,18 @@ describe("lesson for other modules", () => {
     expect(await lessons.open(toScope(mia), ownLesson)).toMatchObject({ access: "readOnly" });
   });
 
-  it("finds the nearest scheduled lesson of each student", async () => {
+  it("finds the nearest scheduled lesson of each student, or the one that is going on", async () => {
     await addLesson({ studentId: miaId }, { startsInHours: -3 });
     await addLesson({ studentId: miaId }, { startsInHours: 1, status: "cancelled" });
     await addLesson({ studentId: miaId }, { startsInHours: 5 });
     const nearest = await addLesson({ groupId }, { startsInHours: 2 });
-    await addLesson({ studentId: leoId }, { startsInHours: -3, status: "completed" });
+    await addLesson({ studentId: leoId }, { startsInHours: 3 });
+    const running = await addLesson({ studentId: leoId }, { startsInHours: -0.5 });
 
     const next = await lessons.listNext([miaId, leoId]);
 
-    expect([...next].map(([studentId, { id }]) => [studentId, id])).toEqual([[miaId, nearest]]);
+    expect(next.get(miaId)?.id).toBe(nearest);
+    expect(next.get(leoId)?.id).toBe(running);
     expect(await lessons.listNext([])).toEqual(new Map());
   });
 });
