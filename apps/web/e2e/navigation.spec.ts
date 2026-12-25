@@ -66,6 +66,19 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   await page.screenshot({ path: testInfo.outputPath("not-found.png") });
 });
 
+test("the lesson and its call show a place for every part", async ({ page }, testInfo) => {
+  await signUp(page);
+  const parts = page.getByRole("main").getByRole("heading", { level: 2 });
+
+  await page.goto("/lessons/any");
+  await expect(parts).toHaveText(["Call", "Materials", "Whiteboards", "Homework", "Recordings", "Attendance"]);
+  await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
+
+  await page.goto("/lessons/any/call");
+  await expect(parts).toHaveText(["Whiteboards", "Materials", "Plan", "Chat"]);
+  await page.screenshot({ path: testInfo.outputPath("call.png"), fullPage: true });
+});
+
 test("on a phone the menu opens with a keyboard, leads to a section and closes", async ({ page }, testInfo) => {
   await signUp(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -93,6 +106,7 @@ test("a student sees only their own sections", async ({ page }, testInfo) => {
     "Payments",
     "Settings",
   ]);
+  await expect(page.getByText("Your next lesson, homework and new messages")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("student.png") });
 
   for (const path of ["/students", "/groups/any", "/boards", "/homework/review", "/settings/teaching", "/admin/log"]) {
@@ -111,6 +125,9 @@ test("an admin starts in the admin section and can open a tutor's screens", asyn
 
   await page.goto("/students");
   await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
+
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
 test("a screen that fails to load keeps the menu and recovers", async ({ page }, testInfo) => {

@@ -18,4 +18,8 @@ export const boardEn = {
     [BoardErrorCode.ChangeTooLarge]: "This change is too large to save. Add less at a time",
     [BoardErrorCode.Full]: "This whiteboard is full. Continue on a new one",
   } satisfies Record<BoardErrorCodeType, string>,
+  lesson: {
+    title: "Whiteboards",
+    empty: "Whiteboards of this lesson will appear here.",
+  },
 } as const;

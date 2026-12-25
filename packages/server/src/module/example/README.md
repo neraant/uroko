@@ -59,8 +59,6 @@ UI and imports only itself, `shared/`, the design system and the contract.
 - **Call another module.** The factory declares `modules: () => { billing: { api: BillingPortType } }`, and
   `application/port` declares the small port type. Call `modules()` on a request, not in the factory. See "Module
   assembly" in `docs/plan/architecture.md`.
-- **One transaction across modules.** B's factory accepts `DbClientType`, so A can build B on its `tx`. If two modules
-  need each other, merge them or move the orchestration into one of them.
 - **Another module must change together with ours.** Publish an event of `src/shared/event` with our `tx`. The handlers of
   other modules run in the same transaction.
 - **External services** (email, payments) are called after the commit, never inside a transaction: a rollback cannot
@@ -71,12 +69,13 @@ UI and imports only itself, `shared/`, the design system and the contract.
 
 ## Copy it for a real feature
 
-1. Contract: `packages/contract/src/<feature>/` with schema, permission, error codes and contract. Add it to
-   `app.contract.ts`.
+1. Contract: `packages/contract/src/<feature>/` with schema, permission, error codes and contract. The
+   modules of the plan are already in `app.contract.ts`.
 2. Database: `packages/database/src/schema/<feature>.schema.ts`, then `pnpm db:generate --name <feature>` and
    `pnpm db:migrate`.
 3. Server: copy this folder to `src/module/<feature>/`, and rename.
-4. Wire `create<Feature>Module` in `src/app/app.container.ts`.
+4. Fill `create<Feature>Module` in `<feature>.api.ts`. The modules of the plan are already wired in
+   `src/app/app.container.ts`, only a new one is added there.
 5. Write the use case test first. Put every rule that must survive parallel requests into a database constraint.
 6. UI: copy `apps/web/src/module/example/` and `apps/web/src/app/(main)/(app)/examples/` (`page.tsx` and `layout.tsx`). Write the texts,
    with one for every error code, in `apps/web/src/shared/i18n/messages/<feature>.{en,ru}.ts`, and send the errors a user can fix in a field to that field (`utils/example-form.error.ts`).
