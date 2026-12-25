@@ -18,7 +18,7 @@ test("a new user signs up, signs out and signs in again", async ({ page }) => {
 });
 
 test("an anonymous visitor is sent to sign in, and wrong credentials show an error", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page).toHaveURL("/sign-in");
   await waitForForm(page);
 
