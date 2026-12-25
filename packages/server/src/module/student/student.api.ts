@@ -1,4 +1,5 @@
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import type { BillingApiType } from "#src/module/billing/billing.api";
 import type { GroupApiType } from "#src/module/group/group.api";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { ProfileApiType } from "#src/module/profile/profile.api";
@@ -21,14 +22,19 @@ import type { AppModuleType } from "#src/shared/module/app.module";
 type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfUser">;
 
 export type StudentApiType = StudentReadsType & {
-  bindTo: (client: DbClientType) => StudentReadsType;
+  bindTo: (client: DbClientType) => StudentReadsType & Pick<StudentRelationQuery, "findForUpdate">;
   /** Connects a card to an account and disconnects it, only for the `invitation` module. */
   links: (client?: DbClientType) => StudentLinkDrizzleRepository;
 };
 
 type StudentModuleDepsType = {
   db: DatabaseType;
-  modules: () => { group: { api: GroupApiType }; lesson: { api: LessonApiType }; profile: { api: ProfileApiType } };
+  modules: () => {
+    billing: { api: BillingApiType };
+    group: { api: GroupApiType };
+    lesson: { api: LessonApiType };
+    profile: { api: ProfileApiType };
+  };
 };
 
 const createReads = (client: DbClientType) => new StudentRelationQuery(new StudentRelationDrizzleRepository(client));
@@ -50,9 +56,10 @@ export function createStudentModule({ db, modules }: StudentModuleDepsType) {
         students,
         () => modules().lesson.api,
         () => modules().group.api,
+        () => modules().billing.api,
       ),
       listSubjects: new ListSubjectsUseCase(students),
-      updateStudent: new UpdateStudentUseCase(createStudentTransaction(db)),
+      updateStudent: new UpdateStudentUseCase(createStudentTransaction(db, (tx) => modules().billing.api.bindTo(tx))),
     }),
     events: {},
     outbox: {},

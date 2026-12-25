@@ -14,6 +14,14 @@ export type ChargeRepositoryType = {
 
 export type FindOwnStudentType = (scope: ScopeType, studentId: string) => Promise<{ currency: CurrencyType } | null>;
 
+export type ChargeStudentLockType = {
+  findForUpdate(studentId: string): Promise<{ tutorId: string; currency: CurrencyType } | null>;
+};
+
+export type ChargeTransactionType = <T>(
+  work: (repos: { charges: ChargeRepositoryType; students: ChargeStudentLockType }) => Promise<T>,
+) => Promise<T>;
+
 type LessonDiscountType = { lessonId: string; studentId: string; discount: number };
 
 export type SetLessonDiscountType = (
