@@ -1,8 +1,47 @@
+import { BusySlotErrorCode, type BusySlotErrorCodeType } from "@workspace/contract/lesson/busy-slot.error-code";
 import { LessonErrorCode, type LessonErrorCodeType } from "@workspace/contract/lesson/lesson.error-code";
 
 export const lessonEn = {
   calendar: {
     title: "Calendar",
+    today: "Today",
+    previous: "Back",
+    next: "Forward",
+    view: "Calendar view",
+    views: {
+      day: "Day",
+      week: "Week",
+      month: "Month",
+      list: "List",
+    },
+    filter: {
+      audience: "Student or group",
+      everyone: "All students and groups",
+      group: "Group",
+      cancelled: "Cancelled lessons",
+    },
+    markBusy: "Mark busy time",
+    busy: "Busy",
+    cancelled: "cancelled",
+    empty: {
+      title: "Not a single lesson in sight",
+      description: "Planned lessons will swim in here.",
+    },
+  },
+  busySlot: {
+    createTitle: "Busy time",
+    editTitle: "Change busy time",
+    fields: {
+      title: "What’s happening",
+      titleHint: "Optional. Students don’t see your busy time.",
+      startDate: "Starts on",
+      startTime: "At",
+      endDate: "Ends on",
+      endTime: "Until",
+    },
+    endBeforeStart: "The end must be later than the start",
+    save: "Save",
+    delete: "Delete",
   },
   card: {
     title: "Lesson",
@@ -64,5 +103,7 @@ export const lessonEn = {
     [LessonErrorCode.StudentArchived]: "This student is archived. Restore them to plan lessons.",
     [LessonErrorCode.GroupTooLarge]: "A call in Uroko fits up to 9 students. Choose Google Meet or in person.",
     [LessonErrorCode.GroupEmpty]: "There is no one in this group yet. Add students first.",
-  } satisfies Record<LessonErrorCodeType, string>,
+    [LessonErrorCode.NotScheduled]: "Only a scheduled lesson can be moved.",
+    [BusySlotErrorCode.NotFound]: "This busy time is already gone. Refresh the page.",
+  } satisfies Record<LessonErrorCodeType | BusySlotErrorCodeType, string>,
 } as const;

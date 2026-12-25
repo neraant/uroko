@@ -57,6 +57,13 @@ export const createLessonInputSchema = z
   .refine(({ studentId, groupId }) => (studentId === null) !== (groupId === null), { path: ["studentId"] });
 export type CreateLessonInputType = z.infer<typeof createLessonInputSchema>;
 
+export const moveLessonInputSchema = z.object({
+  id: z.uuid(),
+  startsAt: startsAtSchema,
+  durationMinutes: durationMinutesSchema,
+});
+export type MoveLessonInputType = z.infer<typeof moveLessonInputSchema>;
+
 export const lessonDefaultsDtoSchema = z.object({
   durationMinutes: z.int(),
   price: z.object({ amount: z.int(), currency: currencySchema }).nullable(),

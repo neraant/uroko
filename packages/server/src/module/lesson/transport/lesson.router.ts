@@ -1,11 +1,16 @@
 import { implement } from "@orpc/server";
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { lessonContract } from "@workspace/contract/lesson/lesson.contract";
+import type { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import type { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
+import type { DeleteBusySlotUseCase } from "#src/module/lesson/application/delete-busy-slot.use-case";
 import type { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import type { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import type { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
 import type { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
+import type { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
+import type { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
+import type { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
 import {
   authedMiddleware,
   type RequestContextType,
@@ -19,6 +24,11 @@ type LessonUseCasesType = {
   getLesson: GetLessonUseCase;
   getDefaults: GetLessonDefaultsUseCase;
   findOverlaps: FindOverlapsUseCase;
+  moveLesson: MoveLessonUseCase;
+  readCalendar: ReadCalendarUseCase;
+  createBusySlot: CreateBusySlotUseCase;
+  updateBusySlot: UpdateBusySlotUseCase;
+  deleteBusySlot: DeleteBusySlotUseCase;
 };
 
 const os = implement(lessonContract).$context<RequestContextType>().use(requestContextMiddleware).use(authedMiddleware);
@@ -36,8 +46,21 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
     get: os.get
       .use(requireParticipant)
       .handler(({ context, input }) => useCases.getLesson.execute(context.scope, input)),
+    move: os.move.use(requireTutor).handler(({ context, input }) => useCases.moveLesson.execute(context.scope, input)),
     defaults: os.defaults.use(requireTutor).handler(({ context }) => useCases.getDefaults.execute(context.scope)),
     findOverlaps: os.findOverlaps
       .use(requireTutor)
       .handler(({ context, input }) => useCases.findOverlaps.execute(context.scope, input)),
+    calendar: os.calendar
+      .use(requireParticipant)
+      .handler(({ context, input }) => useCases.readCalendar.execute(context.scope, input)),
+    createBusySlot: os.createBusySlot
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.createBusySlot.execute(context.scope, input)),
+    updateBusySlot: os.updateBusySlot
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.updateBusySlot.execute(context.scope, input)),
+    deleteBusySlot: os.deleteBusySlot
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.deleteBusySlot.execute(context.scope, input)),
   });

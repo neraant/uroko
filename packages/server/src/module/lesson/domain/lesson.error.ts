@@ -7,4 +7,5 @@ export const LessonErrors = {
   studentArchived: () => new ValidationError(LessonErrorCode.StudentArchived, "The student is archived"),
   groupTooLarge: () => new ValidationError(LessonErrorCode.GroupTooLarge, "The group is too large for a call in Uroko"),
   groupEmpty: () => new ValidationError(LessonErrorCode.GroupEmpty, "The group has no members"),
+  notScheduled: () => new ValidationError(LessonErrorCode.NotScheduled, "Only a scheduled lesson can be moved"),
 };

@@ -1,10 +1,47 @@
-import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import type { lessonEn } from "@/shared/i18n/messages/lesson.en";
 import type { TranslationType } from "@/shared/i18n/translation.type";
 
 export const lessonRu: TranslationType<typeof lessonEn> = {
   calendar: {
     title: "Календарь",
+    today: "Сегодня",
+    previous: "Назад",
+    next: "Вперёд",
+    view: "Вид календаря",
+    views: {
+      day: "День",
+      week: "Неделя",
+      month: "Месяц",
+      list: "Список",
+    },
+    filter: {
+      audience: "Ученик или группа",
+      everyone: "Все ученики и группы",
+      group: "Группа",
+      cancelled: "Отменённые уроки",
+    },
+    markBusy: "Отметить занятость",
+    busy: "Занято",
+    cancelled: "отменён",
+    empty: {
+      title: "Уроков пока не видно",
+      description: "Запланированные уроки приплывут сюда.",
+    },
+  },
+  busySlot: {
+    createTitle: "Личная занятость",
+    editTitle: "Изменить занятость",
+    fields: {
+      title: "Чем заняты",
+      titleHint: "Необязательно. Ученики не видят вашу занятость.",
+      startDate: "Начало",
+      startTime: "Во сколько",
+      endDate: "Конец",
+      endTime: "До скольки",
+    },
+    endBeforeStart: "Конец должен быть позже начала",
+    save: "Сохранить",
+    delete: "Удалить",
   },
   card: {
     title: "Урок",
@@ -61,11 +98,12 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     empty: "После урока здесь будет видно, кто на нём был.",
   },
   errors: {
-    [LessonErrorCode.NotFound]: "Мы не нашли этот урок",
-    [LessonErrorCode.AudienceNotFound]: "Этого ученика или группы больше нет",
-    [LessonErrorCode.StudentArchived]: "Этот ученик в архиве. Верните его, чтобы планировать уроки.",
-    [LessonErrorCode.GroupTooLarge]:
-      "В звонке Uroko помещается до 9 учеников. Выберите Google Meet или личную встречу.",
-    [LessonErrorCode.GroupEmpty]: "В этой группе пока никого нет. Сначала добавьте учеников.",
+    LESSON_NOT_FOUND: "Мы не нашли этот урок",
+    LESSON_AUDIENCE_NOT_FOUND: "Этого ученика или группы больше нет",
+    LESSON_STUDENT_ARCHIVED: "Этот ученик в архиве. Верните его, чтобы планировать уроки.",
+    LESSON_GROUP_TOO_LARGE: "В звонке Uroko помещается до 9 учеников. Выберите Google Meet или личную встречу.",
+    LESSON_GROUP_EMPTY: "В этой группе пока никого нет. Сначала добавьте учеников.",
+    LESSON_NOT_SCHEDULED: "Перенести можно только запланированный урок.",
+    BUSY_SLOT_NOT_FOUND: "Этой занятости уже нет. Обновите страницу.",
   },
 };

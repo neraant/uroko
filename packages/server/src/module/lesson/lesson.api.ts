@@ -2,16 +2,23 @@ import type { DatabaseType, DbClientType, TransactionType } from "@workspace/dat
 import { NotificationType } from "@workspace/contract/notification/notification.schema";
 import type { createAuthModule } from "#src/module/auth/auth.api";
 import type { GroupApiType } from "#src/module/group/group.api";
+import { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
+import { DeleteBusySlotUseCase } from "#src/module/lesson/application/delete-busy-slot.use-case";
 import { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
 import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
 import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
 import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
+import { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
+import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
+import { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
+import { BusySlotDrizzleRepository } from "#src/module/lesson/infrastructure/busy-slot.drizzle.repository";
+import { CalendarDrizzleRepository } from "#src/module/lesson/infrastructure/calendar.drizzle.repository";
 import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
 import { createLessonDiscountTransaction } from "#src/module/lesson/infrastructure/lesson-discount.drizzle.repository";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
@@ -82,6 +89,7 @@ export function createLessonModule({ db, outbox, publish, modules }: LessonModul
   const lessons = new LessonDrizzleRepository(db);
   const getPeople = () => createPeople(db);
   const titles = new LessonTitleQuery(getPeople);
+  const busySlots = new BusySlotDrizzleRepository(db);
 
   return {
     api,
@@ -91,6 +99,15 @@ export function createLessonModule({ db, outbox, publish, modules }: LessonModul
       getLesson: new GetLessonUseCase(reads, titles, getPeople),
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
       findOverlaps: new FindOverlapsUseCase(lessons, titles),
+      moveLesson: new MoveLessonUseCase(transaction),
+      readCalendar: new ReadCalendarUseCase(new CalendarDrizzleRepository(db), busySlots, () => ({
+        users: modules().auth.api,
+        students: modules().student.api,
+        groups: modules().group.api,
+      })),
+      createBusySlot: new CreateBusySlotUseCase(busySlots),
+      updateBusySlot: new UpdateBusySlotUseCase(busySlots),
+      deleteBusySlot: new DeleteBusySlotUseCase(busySlots),
     }),
     events: {
       "group.memberAdded": ({ groupId, studentId }, tx) =>

@@ -93,6 +93,19 @@ export class LessonDrizzleRepository implements LessonRepositoryType {
     ].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
+  async findForUpdate(id: string): Promise<Pick<LessonType, "id" | "tutorId" | "status"> | null> {
+    const [lesson] = await this.db
+      .select({ id: lessonTable.id, tutorId: lessonTable.tutorId, status: lessonTable.status })
+      .from(lessonTable)
+      .where(eq(lessonTable.id, id))
+      .for("update");
+    return lesson ?? null;
+  }
+
+  async updateTime(id: string, startsAt: Date, endsAt: Date): Promise<void> {
+    await this.db.update(lessonTable).set({ startsAt, endsAt }).where(eq(lessonTable.id, id));
+  }
+
   async listUpcomingOfGroupForUpdate({ groupId, after }: GroupLessonsQueryType): Promise<LessonType[]> {
     const lessons = await this.db
       .select({

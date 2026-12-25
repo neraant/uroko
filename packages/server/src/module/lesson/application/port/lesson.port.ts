@@ -44,6 +44,8 @@ export type LessonRepositoryType = {
   lockGroup(groupId: string): Promise<void>;
   list(query: ListLessonsQueryType): Promise<LessonSummaryType[]>;
   findOverlaps(tutorId: string, range: TimeRangeType): Promise<OverlapType[]>;
+  findForUpdate(id: string): Promise<Pick<LessonType, "id" | "tutorId" | "status"> | null>;
+  updateTime(id: string, startsAt: Date, endsAt: Date): Promise<void>;
   listUpcomingOfGroupForUpdate(query: GroupLessonsQueryType): Promise<LessonType[]>;
   addParticipant(lessonIds: string[], participant: LessonParticipantType): Promise<void>;
   removeParticipant(lessonIds: string[], studentId: string): Promise<void>;
