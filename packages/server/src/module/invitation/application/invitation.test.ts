@@ -20,6 +20,7 @@ import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevEmail, type DevEmailType } from "#src/shared/service/email/email.dev.adapter";
+import { createInvitationEmail } from "#src/shared/service/email/template/invitation.template";
 
 const BASE_URL = "http://localhost:3000";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -247,7 +248,7 @@ describe("invitations", () => {
     expect(await call(router.create, input, as(admin, tutor))).toMatchObject({ state: "invited" });
   });
 
-  it("creates a student account only by an open link, at most 10 an hour", async () => {
+  it("creates a student account only by an open link, at most 30 an hour for one tutor", async () => {
     const signUp = (token: string, address: string) =>
       call(router.signUp, { token, name: "Sam", email: address, password: "correct-horse-battery" }, as(tutor));
     const token = await inviteForToken();
@@ -258,7 +259,7 @@ describe("invitations", () => {
     const [mail] = await email.mailbox.list({ to: EMAIL });
     expect(decodeURIComponent(decodeURIComponent(mail?.text ?? ""))).toContain(`next=/invite/${token}`);
 
-    await Promise.all(Array.from({ length: 9 }, (_, index) => signUp(token, `sam-${index}@example.com`)));
+    await Promise.all(Array.from({ length: 29 }, (_, index) => signUp(token, `sam-${index}@example.com`)));
     await expect(signUp(token, "late@example.com")).rejects.toMatchObject(failure(InvitationErrorCode.TooManySignUps));
 
     await call(router.revoke, { id: cardId }, as(tutor));
@@ -273,5 +274,13 @@ describe("invitations", () => {
 
     await expect(invite(EMAIL)).rejects.toMatchObject(failure(InvitationErrorCode.TooManyEmails));
     expect(await invite()).toMatchObject({ state: "invited" });
+  });
+
+  it("does not let a tutor's name carry a message or a link into the email", () => {
+    const tutorName = "Pay now\nhttps://evil.example/card";
+    const { subject, text } = createInvitationEmail({ locale: Locale.En, tutorName, url: "https://uroko.test" });
+
+    expect(subject).toBe("Pay now https://evil. example/card invites you to Uroko");
+    expect(text).not.toContain("evil.example");
   });
 });

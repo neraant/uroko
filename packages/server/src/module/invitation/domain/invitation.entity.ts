@@ -4,7 +4,7 @@ import { InvitationErrors } from "#src/module/invitation/domain/invitation.error
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIFETIME_MS = 7 * DAY_MS;
 
-export const EMAIL_LIMIT = { count: 5, periodMs: DAY_MS };
+export const EMAIL_LIMIT = { perStudent: 5, perTutor: 100, periodMs: DAY_MS };
 
 export type InvitationType = {
   id: string;

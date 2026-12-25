@@ -58,8 +58,7 @@ export const invitationEn = {
     [InvitationErrorCode.StudentNotFound]: "We couldn’t find this student.",
     [InvitationErrorCode.Expired]: "This invitation has expired. Ask your tutor for a new one.",
     [InvitationErrorCode.Closed]: "This invitation was already used or cancelled. Ask your tutor for a new one.",
-    [InvitationErrorCode.TooManyEmails]:
-      "You have sent this student 5 emails in a day. Copy the link and send it yourself.",
+    [InvitationErrorCode.TooManyEmails]: "Too many invitation emails in a day. Copy the link and send it yourself.",
     [InvitationErrorCode.AlreadyConnected]: "This student is already connected.",
     [InvitationErrorCode.AnotherCard]: "Your account is already connected to this tutor.",
     [InvitationErrorCode.TooManySignUps]: "Too many attempts with this invitation. Try again in an hour.",

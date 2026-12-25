@@ -14,7 +14,7 @@ export type InvitationRepositoryType = {
   findById(id: string): Promise<InvitationType | null>;
   findByTokenHash(tokenHash: string): Promise<InvitationType | null>;
   findLatest(studentId: string): Promise<InvitationType | null>;
-  countEmailsSince(studentId: string, since: Date): Promise<number>;
+  countEmailsSince(since: Date, sender: { tutorId: string; studentId?: string }): Promise<number>;
   revokeOpen(studentId: string, now: Date): Promise<void>;
   markAccepted(id: string, now: Date): Promise<void>;
 };
@@ -41,7 +41,7 @@ export type UserPortType = {
 type StudentAccountType = { name: string; email: string; password: string; returnPath: string };
 
 export type StudentSignUpPortType = {
-  signUpStudent(account: StudentAccountType, invitationId: string, headers: Headers): Promise<{ isAllowed: boolean }>;
+  signUpStudent(account: StudentAccountType, tutorId: string, headers: Headers): Promise<{ isAllowed: boolean }>;
 };
 
 export type InvitationContextType = {

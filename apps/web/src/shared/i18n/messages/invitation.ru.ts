@@ -60,7 +60,7 @@ export const invitationRu: TranslationType<typeof invitationEn> = {
     [InvitationErrorCode.Expired]: "Срок приглашения истёк. Попросите у репетитора новое.",
     [InvitationErrorCode.Closed]: "Это приглашение уже использовано или отменено. Попросите у репетитора новое.",
     [InvitationErrorCode.TooManyEmails]:
-      "Вы отправили этому ученику 5 писем за день. Скопируйте ссылку и отправьте её сами.",
+      "Слишком много писем с приглашениями за день. Скопируйте ссылку и отправьте её сами.",
     [InvitationErrorCode.AlreadyConnected]: "Этот ученик уже подключён.",
     [InvitationErrorCode.AnotherCard]: "Ваш аккаунт уже подключён к этому репетитору.",
     [InvitationErrorCode.TooManySignUps]: "Слишком много попыток по этому приглашению. Попробуйте через час.",

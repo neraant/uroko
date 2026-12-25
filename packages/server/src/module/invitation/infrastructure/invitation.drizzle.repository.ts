@@ -1,6 +1,6 @@
 import type { DbClientType } from "@workspace/database/client";
-import { invitationTable } from "@workspace/database/schema/student.schema";
-import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { invitationTable, studentTable } from "@workspace/database/schema/student.schema";
+import { and, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import type { InvitationRepositoryType } from "#src/module/invitation/application/port/invitation.port";
 import type { InvitationType } from "#src/module/invitation/domain/invitation.entity";
 
@@ -33,15 +33,20 @@ export class InvitationDrizzleRepository implements InvitationRepositoryType {
     return invitation ?? null;
   }
 
-  async countEmailsSince(studentId: string, since: Date): Promise<number> {
-    return this.db.$count(
-      invitationTable,
-      and(
-        eq(invitationTable.studentId, studentId),
-        isNotNull(invitationTable.email),
-        gte(invitationTable.createdAt, since),
-      ),
-    );
+  async countEmailsSince(since: Date, sender: { tutorId: string; studentId?: string }): Promise<number> {
+    const [result] = await this.db
+      .select({ emails: count() })
+      .from(invitationTable)
+      .innerJoin(studentTable, eq(studentTable.id, invitationTable.studentId))
+      .where(
+        and(
+          eq(studentTable.tutorId, sender.tutorId),
+          sender.studentId ? eq(studentTable.id, sender.studentId) : undefined,
+          isNotNull(invitationTable.email),
+          gte(invitationTable.createdAt, since),
+        ),
+      );
+    return result?.emails ?? 0;
   }
 
   async revokeOpen(studentId: string, now: Date): Promise<void> {

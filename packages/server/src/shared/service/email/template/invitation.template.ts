@@ -28,6 +28,15 @@ const TEXTS = {
 };
 
 export function createInvitationEmail({ locale, tutorName, url }: InvitationEmailType): EmailContentType {
-  const { action, ...texts } = TEXTS[locale](tutorName);
+  const { action, ...texts } = TEXTS[locale](toPlainName(tutorName));
   return createEmailLayout({ locale, ...texts, action: { label: action, url } });
+}
+
+/** A tutor chooses the name and the recipient, so the name must not look like a message or a link. */
+function toPlainName(name: string): string {
+  return name
+    .replace(/\s+/g, " ")
+    .replace(/\.(?=\S)/g, ". ")
+    .trim()
+    .slice(0, 60);
 }

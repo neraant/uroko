@@ -2,7 +2,9 @@ import type { InviteStudentInputType, StudentAccessDtoType } from "@workspace/co
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   InvitationLinkType,
+  InvitationRepositoryType,
   InvitationTransactionType,
+  StudentCardType,
 } from "#src/module/invitation/application/port/invitation.port";
 import { assertOwnCard, type StudentAccessReader } from "#src/module/invitation/application/student-access.reader";
 import { createInvitation, EMAIL_LIMIT } from "#src/module/invitation/domain/invitation.entity";
@@ -27,9 +29,8 @@ export class InviteStudentUseCase {
       if (card.userId && !card.disconnectedAt) {
         throw InvitationErrors.alreadyConnected();
       }
-      const since = new Date(now.getTime() - EMAIL_LIMIT.periodMs);
-      if (email && (await invitations.countEmailsSince(id, since)) >= EMAIL_LIMIT.count) {
-        throw InvitationErrors.tooManyEmails();
+      if (email) {
+        await assertEmailAllowed(invitations, card, now);
       }
 
       const invitation = createInvitation({ studentId: id, email, hashToken: this.link.hashTokenOf, now });
@@ -41,5 +42,18 @@ export class InviteStudentUseCase {
       }
       return this.access.read(card, invitations, now);
     });
+  }
+}
+
+async function assertEmailAllowed(
+  invitations: InvitationRepositoryType,
+  { id, tutorId }: StudentCardType,
+  now: Date,
+): Promise<void> {
+  const since = new Date(now.getTime() - EMAIL_LIMIT.periodMs);
+  const toStudent = await invitations.countEmailsSince(since, { tutorId, studentId: id });
+  const fromTutor = await invitations.countEmailsSince(since, { tutorId });
+  if (toStudent >= EMAIL_LIMIT.perStudent || fromTutor >= EMAIL_LIMIT.perTutor) {
+    throw InvitationErrors.tooManyEmails();
   }
 }
