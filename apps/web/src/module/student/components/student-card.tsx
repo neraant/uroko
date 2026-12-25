@@ -9,7 +9,7 @@ import { type PropsWithChildren, type ReactNode, use } from "react";
 import { browser } from "react-dom";
 import { EditStudentDialog } from "@/module/student/components/edit-student-dialog";
 import { StudentNav } from "@/module/student/components/student-nav";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 type StudentCardProps = PropsWithChildren<{
