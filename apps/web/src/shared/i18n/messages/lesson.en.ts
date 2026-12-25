@@ -11,10 +11,37 @@ export const lessonEn = {
       month: "Month",
       list: "List",
     },
+    filter: {
+      audience: "Student or group",
+      everyone: "All students and groups",
+      group: "Group",
+      cancelled: "Cancelled lessons",
+    },
+    markBusy: "Mark busy time",
+    busy: "Busy",
+    cancelled: "cancelled",
     empty: {
       title: "Not a single lesson in sight",
       description: "Planned lessons will swim in here.",
     },
+  },
+  busySlot: {
+    createTitle: "Busy time",
+    editTitle: "Change busy time",
+    fields: {
+      title: "What’s happening",
+      titleHint: "Optional. Students don’t see your busy time.",
+      startDate: "Starts on",
+      startTime: "At",
+      endDate: "Ends on",
+      endTime: "Until",
+    },
+    endBeforeStart: "The end must be later than the start",
+    save: "Save",
+    delete: "Delete",
+  },
+  errors: {
+    BUSY_SLOT_NOT_FOUND: "This busy time is already gone. Refresh the page.",
   },
   card: {
     title: "Lesson",

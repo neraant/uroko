@@ -1,47 +1,111 @@
 "use client";
 
-import FullCalendar, { useCalendarController } from "@fullcalendar/react";
+import FullCalendar, { type EventClickInfo, useCalendarController } from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
+import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
 import ruLocale from "@fullcalendar/react/locales/ru";
 import classicThemePlugin from "@fullcalendar/react/themes/classic";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { UserRole } from "@workspace/contract/auth/auth.schema";
+import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import { ScheduleIllustration } from "@workspace/design-system/components/illustrations/illustrations";
+import { Row } from "@workspace/design-system/components/layout/row";
+import { Button } from "@workspace/design-system/components/ui/button";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Tabs, TabsContent } from "@workspace/design-system/components/ui/tabs";
 import { cn } from "@workspace/design-system/lib/utils";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { useState } from "react";
+import { BusySlotDialog } from "@/module/lesson/components/calendar/busy-slot-dialog";
+import type { BusySlotDraftType } from "@/module/lesson/components/calendar/busy-slot-form";
+import { CalendarFilters } from "@/module/lesson/components/calendar/calendar-filters";
 import { CalendarToolbar } from "@/module/lesson/components/calendar/calendar-toolbar";
+import { useMoveEvent } from "@/module/lesson/components/calendar/use-move-event";
+import { getBusySlot, toBusyEvent, toLessonEvent } from "@/module/lesson/utils/calendar-event";
 import { CALENDAR_HEIGHT } from "@/module/lesson/utils/calendar-height.const";
-import { LIBRARY_VIEW, readPlace, rememberPlace, toCalendarView } from "@/module/lesson/utils/calendar-place";
+import { LIBRARY_VIEW, readPlace, rememberDates, toCalendarView } from "@/module/lesson/utils/calendar-place";
+import { getMonthRange } from "@/module/lesson/utils/calendar-range";
+import { orpc } from "@/shared/orpc/orpc.client";
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/classic/theme.css";
 import "@/module/lesson/components/calendar/calendar.css";
 
-const PLUGINS = [timeGridPlugin, dayGridPlugin, listPlugin, classicThemePlugin];
+const PLUGINS = [timeGridPlugin, dayGridPlugin, listPlugin, interactionPlugin, classicThemePlugin];
 const TIME_FORMAT = { hour: "numeric", minute: "2-digit" } as const;
 const VIEW_OPTIONS = {
   [LIBRARY_VIEW.week]: { titleFormat: { day: "numeric", month: "short", year: "numeric" } },
 } as const;
 const PHONE_QUERY = "(max-width: 767px)";
+const HOUR_MS = 3_600_000;
+
+function getNextHour(): Date {
+  return new Date(Math.ceil(Date.now() / HOUR_MS) * HOUR_MS);
+}
 
 export function CalendarView() {
   const t = useTranslations("lesson.calendar");
   const locale = useLocale();
   const timeZone = useTimeZone();
-  const searchParams = useSearchParams();
+  const router = useRouter();
+  const place = readPlace(useSearchParams());
   const controller = useCalendarController();
-  const [initial] = useState(() => {
-    const { view, date } = readPlace(searchParams);
-    return { view: view ?? (window.matchMedia(PHONE_QUERY).matches ? "day" : "week"), date };
-  });
-  const view = toCalendarView(controller.view?.type) ?? initial.view;
+  const moveEvent = useMoveEvent();
+  const [initialView] = useState(
+    () => place.view ?? (window.matchMedia(PHONE_QUERY).matches ? ("day" as const) : ("week" as const)),
+  );
+  const [busyDraft, setBusyDraft] = useState<BusySlotDraftType | null>(null);
+  const view = toCalendarView(controller.view?.type) ?? initialView;
+
+  const { data: scope } = useSuspenseQuery(orpc.auth.me.queryOptions());
+  const isTutor = scope.workspace.role === UserRole.Tutor;
+  const { data: calendar } = useSuspenseQuery(
+    orpc.lesson.calendar.queryOptions({
+      input: {
+        ...getMonthRange(place.date ?? new Date().toISOString()),
+        studentId: place.student,
+        groupId: place.group,
+      },
+    }),
+  );
+
+  const texts = { cancelled: t("cancelled"), busy: t("busy") };
+  const lessons = calendar.lessons.filter(
+    ({ status }) => place.cancelled !== "hidden" || status !== LessonStatus.Cancelled,
+  );
+  const events = [
+    ...lessons.map((lesson) => toLessonEvent(lesson, texts)),
+    ...calendar.busySlots.map((slot) => toBusyEvent(slot, texts)),
+  ];
+
+  function openEvent({ event, jsEvent }: EventClickInfo) {
+    const busySlot = getBusySlot(event);
+    if (busySlot) {
+      setBusyDraft(busySlot);
+    } else if (!jsEvent.metaKey && !jsEvent.ctrlKey) {
+      jsEvent.preventDefault();
+      router.push(event.url);
+    }
+  }
+
+  function markBusy() {
+    const startsAt = getNextHour();
+    setBusyDraft({ title: null, startsAt, endsAt: new Date(startsAt.getTime() + HOUR_MS) });
+  }
 
   return (
     <Tabs value={view} onValueChange={(next: typeof view) => controller.changeView(LIBRARY_VIEW[next])}>
       <CalendarToolbar controller={controller} />
+      <Row>
+        <CalendarFilters place={place} isTutor={isTutor} />
+        {isTutor && (
+          <Button variant="outline" onClick={markBusy}>
+            {t("markBusy")}
+          </Button>
+        )}
+      </Row>
       <TabsContent
         value={view}
         className={cn(CALENDAR_HEIGHT, "overflow-hidden rounded-xl border-(length:--stroke) border-border bg-card")}
@@ -49,9 +113,13 @@ export function CalendarView() {
         <FullCalendar
           controller={controller}
           plugins={PLUGINS}
-          initialView={LIBRARY_VIEW[initial.view]}
-          initialDate={initial.date}
-          datesSet={({ view: { calendar } }) => rememberPlace(calendar)}
+          initialView={LIBRARY_VIEW[initialView]}
+          initialDate={place.date}
+          datesSet={({ view: { calendar: api } }) => rememberDates(api)}
+          events={events}
+          eventClick={openEvent}
+          eventDrop={moveEvent}
+          eventResize={moveEvent}
           locales={[ruLocale]}
           locale={locale}
           timeZone={timeZone}
@@ -76,6 +144,7 @@ export function CalendarView() {
           }
         />
       </TabsContent>
+      <BusySlotDialog draft={busyDraft} onClose={() => setBusyDraft(null)} />
     </Tabs>
   );
 }
