@@ -1,16 +1,55 @@
-import type { TransactionType } from "@workspace/database/client";
-import { boardRouter } from "#src/module/board/transport/board.router";
+import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import { BoardAccess } from "#src/module/board/application/board.access";
+import { BoardCompactor } from "#src/module/board/application/board.compactor";
+import { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
+import { GetBoardUseCase } from "#src/module/board/application/get-board.use-case";
+import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
+import { SaveBoardChangeUseCase } from "#src/module/board/application/save-board-change.use-case";
+import {
+  BoardDrizzleRepository,
+  createBoardTransaction,
+} from "#src/module/board/infrastructure/board.drizzle.repository";
+import { createBoardRouter } from "#src/module/board/transport/board.router";
+import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
+import type { ServicesType } from "#src/shared/service/service.factory";
 
-export function createBoardModule() {
+type BoardModuleDepsType = {
+  db: DatabaseType;
+  logger: LoggerType;
+  services: Pick<ServicesType, "realtime">;
+};
+
+export function createBoardModule({ db, logger, services }: BoardModuleDepsType) {
+  const boards = new BoardDrizzleRepository(db);
+  const access = new BoardAccess(boards, () => ({ findStudentLessons: () => Promise.resolve([]) }));
+  const compactor = new BoardCompactor(createBoardTransaction(db));
+  const forgetRights = () => {
+    access.forgetRights();
+    return Promise.resolve();
+  };
+
   return {
     api: {},
-    router: boardRouter,
-    events: {},
+    router: createBoardRouter({
+      createBoard: new CreateBoardUseCase(boards),
+      getBoard: new GetBoardUseCase(access),
+      readBoard: new ReadBoardUseCase(boards, access),
+      saveBoardChange: new SaveBoardChangeUseCase(boards, access, compactor, services.realtime, logger),
+    }),
+    events: {
+      "student.disconnected": forgetRights,
+      "student.archived": forgetRights,
+      "group.memberRemoved": forgetRights,
+      "lesson.changed": forgetRights,
+      "lesson.cancelled": forgetRights,
+      "lesson.completed": forgetRights,
+      "lesson.corrected": forgetRights,
+    },
     outbox: {},
     sweep: [],
     fileAccess: {},
-    channels: {},
+    channels: { board: (scope, id) => access.canView(scope, id) },
     deletion: [],
   } satisfies AppModuleType<TransactionType>;
 }
