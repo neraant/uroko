@@ -1,19 +1,102 @@
-import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import { NotificationType } from "@workspace/contract/notification/notification.schema";
+import type { createAuthModule } from "#src/module/auth/auth.api";
+import type { GroupApiType } from "#src/module/group/group.api";
+import { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
 import { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
+import { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
+import { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
+import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
+import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
+import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
+import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
+import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
 import { createLessonRouter } from "#src/module/lesson/transport/lesson.router";
+import type { NotificationApiType } from "#src/module/notification/notification.api";
+import type { ProfileApiType } from "#src/module/profile/profile.api";
+import type { StudentApiType } from "#src/module/student/student.api";
+import type { AppEventNameType, AppEventType } from "#src/shared/event/app.event";
 import type { AppModuleType } from "#src/shared/module/app.module";
+import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
-type LessonModuleDepsType = { db: DatabaseType };
+type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "listNext">;
 
-export function createLessonModule({ db }: LessonModuleDepsType) {
+export type LessonApiType = LessonReadsType & {
+  /** The same reads inside a transaction. */
+  bindTo: (client: DbClientType) => LessonReadsType;
+};
+
+export type LessonModuleDepsType = {
+  db: DatabaseType;
+  outbox: { bindTo: (client: DbClientType) => OutboxPortType };
+  publish: <TName extends AppEventNameType>(tx: TransactionType, event: AppEventType<TName>) => Promise<void>;
+  modules: () => {
+    auth: { api: Pick<ReturnType<typeof createAuthModule>["api"], "findWorkspace"> };
+    student: { api: StudentApiType };
+    group: { api: GroupApiType };
+    profile: { api: ProfileApiType };
+    notification: { api: NotificationApiType };
+  };
+};
+
+export function createLessonModule({ db, outbox, publish, modules }: LessonModuleDepsType) {
+  const createPeople = (client: DbClientType): LessonPeoplePortType => ({
+    students: modules().student.api.bindTo(client),
+    groups: modules().group.api.bindTo(client),
+    users: modules().auth.api,
+  });
+  const createReads = (client: DbClientType) =>
+    new LessonAccessQuery(new LessonAccessDrizzleRepository(client), () => ({
+      students: modules().student.api.bindTo(client),
+      groups: modules().group.api.bindTo(client),
+    }));
+  const reads = createReads(db);
+  const api: LessonApiType = Object.assign(reads, { bindTo: createReads });
+
+  const transaction: LessonTransactionType = (work) =>
+    db.transaction((tx) =>
+      work({
+        lessons: new LessonDrizzleRepository(tx),
+        people: createPeople(tx),
+        notifyCreated: ({ userId, studentId, lesson }) =>
+          modules().notification.api.notify(tx, {
+            type: NotificationType.LessonChanged,
+            data: { change: "created", lesson: { ...lesson, topic: null }, series: null },
+            userId,
+            studentId,
+            uniqueKey: `lesson-created:${lesson.id}`,
+          }),
+        publish: (event) => publish(tx, event),
+        outbox: outbox.bindTo(tx),
+      }),
+    );
+
+  const lessons = new LessonDrizzleRepository(db);
+  const getPeople = () => createPeople(db);
+  const titles = new LessonTitleQuery(getPeople);
+
   return {
-    api: {},
-    router: createLessonRouter({ findOverlaps: new FindOverlapsUseCase(new LessonDrizzleRepository(db)) }),
+    api,
+    router: createLessonRouter({
+      createLesson: new CreateLessonUseCase(transaction),
+      listLessons: new ListLessonsUseCase(lessons, titles, getPeople),
+      getLesson: new GetLessonUseCase(reads, titles, getPeople),
+      getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
+      findOverlaps: new FindOverlapsUseCase(lessons, titles),
+    }),
     events: {
+      "group.memberAdded": ({ groupId, studentId }, tx) =>
+        new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx), modules().group.api.bindTo(tx)).addMember(
+          groupId,
+          studentId,
+        ),
       "group.memberRemoved": ({ groupId, studentId }, tx) =>
-        new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx)).removeMember(groupId, studentId),
+        new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx), modules().group.api.bindTo(tx)).removeMember(
+          groupId,
+          studentId,
+        ),
     },
     outbox: {},
     sweep: [],

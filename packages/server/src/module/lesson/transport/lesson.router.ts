@@ -1,7 +1,11 @@
 import { implement } from "@orpc/server";
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { lessonContract } from "@workspace/contract/lesson/lesson.contract";
+import type { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
 import type { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
+import type { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
+import type { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
+import type { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
 import {
   authedMiddleware,
   type RequestContextType,
@@ -10,14 +14,30 @@ import {
 } from "#src/shared/orpc/orpc.middleware";
 
 type LessonUseCasesType = {
+  createLesson: CreateLessonUseCase;
+  listLessons: ListLessonsUseCase;
+  getLesson: GetLessonUseCase;
+  getDefaults: GetLessonDefaultsUseCase;
   findOverlaps: FindOverlapsUseCase;
 };
 
 const os = implement(lessonContract).$context<RequestContextType>().use(requestContextMiddleware).use(authedMiddleware);
+const requireTutor = requireWorkspaceRole(UserRole.Tutor);
+const requireParticipant = requireWorkspaceRole(UserRole.Tutor, UserRole.Student);
 
-export const createLessonRouter = ({ findOverlaps }: LessonUseCasesType) =>
+export const createLessonRouter = (useCases: LessonUseCasesType) =>
   os.router({
+    create: os.create
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.createLesson.execute(context.scope, input)),
+    list: os.list
+      .use(requireParticipant)
+      .handler(({ context, input }) => useCases.listLessons.execute(context.scope, input)),
+    get: os.get
+      .use(requireParticipant)
+      .handler(({ context, input }) => useCases.getLesson.execute(context.scope, input)),
+    defaults: os.defaults.use(requireTutor).handler(({ context }) => useCases.getDefaults.execute(context.scope)),
     findOverlaps: os.findOverlaps
-      .use(requireWorkspaceRole(UserRole.Tutor))
-      .handler(({ context, input }) => findOverlaps.execute(context.scope, input)),
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.findOverlaps.execute(context.scope, input)),
   });
