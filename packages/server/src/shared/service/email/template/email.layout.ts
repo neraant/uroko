@@ -26,7 +26,12 @@ const TEXT = `${FONT};margin:0 0 16px;font-size:16px;line-height:24px;color:#152
 const SMALL = `${FONT};margin:0 0 8px;font-size:14px;line-height:20px;color:#4e5d7d`;
 
 export function createEmailLayout(email: PlainTextEmailType): EmailContentType {
-  return { subject: email.subject.replace(/\s+/g, " ").trim(), html: createHtml(email), text: createText(email) };
+  const singleLine = { ...email, subject: toSingleLine(email.subject), title: toSingleLine(email.title) };
+  return { subject: singleLine.subject, html: createHtml(singleLine), text: createText(singleLine) };
+}
+
+function toSingleLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
 }
 
 function createText({ locale, title, paragraphs, action, note }: PlainTextEmailType): string {
@@ -52,7 +57,7 @@ function createHtml({ locale, subject, title, paragraphs, action, note }: PlainT
 <tr><td style="${FONT};padding:0 8px 16px;font-size:22px;font-weight:800;color:#1d4ce9">Uroko</td></tr>
 <tr><td style="padding:32px 24px;background:#ffffff;border:2px solid #c6def4;border-radius:16px">
 <h1 style="${FONT};margin:0 0 16px;font-size:24px;line-height:32px;color:#15224f">${escapeHtml(title)}</h1>
-${paragraphs.map((paragraph) => `<p style="${TEXT}">${escapeHtml(paragraph)}</p>`).join("\n")}
+${paragraphs.map((paragraph) => `<p style="${TEXT}">${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`).join("\n")}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0">
 <tr><td style="background:#1d4ce9;border-radius:12px">
 <a href="${url}" style="${FONT};display:inline-block;padding:14px 24px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none">${escapeHtml(action.label)}</a>
