@@ -25,6 +25,8 @@ export const studentEn = {
     search: "Search by name",
     subject: "Subject",
     anySubject: "All subjects",
+    group: "Group",
+    anyGroup: "All groups",
     status: "Status",
     active: "Active",
     archived: "Archived",

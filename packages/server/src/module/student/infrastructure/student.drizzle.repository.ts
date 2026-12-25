@@ -2,7 +2,7 @@ import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import { StudentStatus } from "@workspace/contract/student/student.schema";
 import type { DatabaseType, DbClientType } from "@workspace/database/client";
 import { studentTable } from "@workspace/database/schema/student.schema";
-import { and, asc, desc, eq, getTableColumns, ilike, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type {
   ListStudentsQueryType,
   StudentRepositoryType,
@@ -35,7 +35,7 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
   }
 
   async listByTutor(query: ListStudentsQueryType): Promise<StudentRowType[]> {
-    const { tutorId, status, search, subject, after, limit } = query;
+    const { tutorId, status, search, subject, ids, after, limit } = query;
     const { id, name, createdAt, archivedAt } = studentTable;
 
     return this.db
@@ -47,6 +47,7 @@ export class StudentDrizzleRepository implements StudentRepositoryType {
           status === StudentStatus.Archived ? isNotNull(archivedAt) : isNull(archivedAt),
           search ? ilike(name, `%${escapeLike(search)}%`) : undefined,
           subject ? eq(studentTable.subject, subject) : undefined,
+          ids && inArray(id, ids),
           after && sql`(${createdAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`,
         ),
       )

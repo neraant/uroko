@@ -57,6 +57,7 @@ export type StudentDtoType = z.infer<typeof studentDtoSchema>;
 export const listStudentsInputSchema = paginationInputSchema.extend({
   search: textSchema.max(SEARCH_MAX_LENGTH).optional(),
   subject: textSchema.max(120).optional(),
+  groupId: z.uuid().optional(),
   status: z.enum(StudentStatus).default(StudentStatus.Active),
 });
 export type ListStudentsInputType = z.infer<typeof listStudentsInputSchema>;

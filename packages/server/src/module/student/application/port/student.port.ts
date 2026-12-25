@@ -8,6 +8,7 @@ export type ListStudentsQueryType = {
   status: StudentStatusType;
   search?: string;
   subject?: string;
+  ids?: string[];
   after?: KeysetType;
   limit: number;
 };
@@ -26,6 +27,10 @@ export type StudentRepositoryType = {
 export type StudentTransactionType = <T>(
   work: (repos: { students: StudentRepositoryType }) => Promise<T>,
 ) => Promise<T>;
+
+export type GroupPortType = {
+  findOfTutor(tutorId: string, id: string): Promise<{ members: { studentId: string }[] } | null>;
+};
 
 export type LessonPortType = {
   listNext(studentIds: string[]): Promise<Map<string, { startsAt: Date }>>;

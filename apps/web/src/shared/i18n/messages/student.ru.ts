@@ -26,6 +26,8 @@ export const studentRu: TranslationType<typeof studentEn> = {
     search: "Поиск по имени",
     subject: "Предмет",
     anySubject: "Все предметы",
+    group: "Группа",
+    anyGroup: "Все группы",
     status: "Статус",
     active: "Активные",
     archived: "В архиве",
