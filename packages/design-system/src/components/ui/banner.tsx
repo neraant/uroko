@@ -51,7 +51,7 @@ export function Banner({ variant = "info", title, actions, onDismiss, className,
         </div>
       </div>
       {(actions || onDismiss) && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {actions}
           {onDismiss && (
             <Button variant="ghost" size="icon-sm" aria-label={labels.dismiss} onClick={onDismiss}>
