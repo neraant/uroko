@@ -11,6 +11,10 @@ test("a signed-out visitor reads an email in the local mailbox and follows its l
   await expect(page.frameLocator("iframe").getByRole("heading", { name: "Придумайте новый пароль" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("reset-ru.png"), fullPage: true });
 
+  await emails.getByRole("button", { name: "Урок перенесён: Анна Смирнова" }).first().click();
+  await expect(page.frameLocator("iframe").getByText("Стало: пятница, 22 января, 01:30–02:30 GMT+3")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("rescheduled-ru.png"), fullPage: true });
+
   await emails.getByRole("button", { name: "Confirm your email ada@example.com" }).first().click();
   const email = page.frameLocator("iframe");
   await expect(email.getByRole("heading", { name: "Confirm your email" })).toBeVisible();

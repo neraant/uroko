@@ -7,7 +7,7 @@ import { isMissingFile, readDevJson, toFileName, writeDevFile } from "#src/share
 import type { EmailMessageType, EmailPortType } from "#src/shared/service/email/email.port";
 import { createSampleEmails } from "#src/shared/service/email/email.sample";
 
-const LIST_LIMIT = 100;
+const LIST_LIMIT = 300;
 // Brevo accepts only a UUID.
 const keySchema = z.uuid();
 
