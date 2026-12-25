@@ -30,6 +30,12 @@ export const commonEn = {
     title: "Coming soon",
     description: "We’re still building this screen.",
   },
+  audience: {
+    label: "Student or group",
+    placeholder: "Start typing a name",
+    student: "Student",
+    group: "Group",
+  },
   signOut: "Sign out",
   language: {
     label: "Language",

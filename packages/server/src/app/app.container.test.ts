@@ -13,7 +13,7 @@ const BASE_URL = "http://localhost:3000";
 const SECRET = "test-secret-test-secret-test-secret";
 const UNREACHABLE_DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:1/postgres";
 
-const PUBLIC_PROCEDURES: string[] = [];
+const PUBLIC_PROCEDURES: string[] = ["invitation.preview", "invitation.signUp"];
 
 describe("app", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -91,6 +91,15 @@ describe("app", () => {
     await app.auth.getActor(new Headers({ cookie }), { refresh: false });
 
     expect(await database.db.select({ expiresAt: sessionTable.expiresAt }).from(sessionTable)).toEqual([{ expiresAt }]);
+  });
+
+  it("does not let Better Auth change the profile past its own rules", async () => {
+    const request = authRequest("/update-user", { name: "", image: "https://example.com/photo.png" });
+    request.headers.set("cookie", cookie);
+
+    const response = await app.auth.handleRequest(request);
+
+    expect(response.status).toBe(404);
   });
 
   it("updates the last visit at most once an hour", async () => {
