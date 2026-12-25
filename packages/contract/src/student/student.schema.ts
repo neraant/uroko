@@ -6,8 +6,7 @@ import { textSchema } from "#src/shared/text.schema";
 export const StudentStatus = { Active: "active", Archived: "archived" } as const;
 export type StudentStatusType = (typeof StudentStatus)[keyof typeof StudentStatus];
 
-export const DebtFilter = { With: "with", Without: "without" } as const;
-export type DebtFilterType = (typeof DebtFilter)[keyof typeof DebtFilter];
+const NOTES_MAX_LENGTH = 20_000;
 
 const nameSchema = textSchema.min(1).max(120);
 const shortTextSchema = textSchema.min(1).max(120).nullable();
@@ -26,7 +25,7 @@ const studentFieldsSchema = z.object({
   payerName: shortTextSchema,
   payerEmail: emailSchema,
   payerPhone: phoneSchema,
-  notes: textSchema.min(1).max(20_000).nullable(),
+  notes: textSchema.min(1).max(NOTES_MAX_LENGTH).nullable(),
 });
 
 export const createStudentInputSchema = studentFieldsSchema.partial().required({ name: true });
@@ -57,7 +56,6 @@ export type StudentDtoType = z.infer<typeof studentDtoSchema>;
 export const listStudentsInputSchema = paginationInputSchema.extend({
   search: textSchema.max(120).optional(),
   subject: textSchema.max(120).optional(),
-  debt: z.enum(DebtFilter).optional(),
   status: z.enum(StudentStatus).default(StudentStatus.Active),
 });
 export type ListStudentsInputType = z.infer<typeof listStudentsInputSchema>;

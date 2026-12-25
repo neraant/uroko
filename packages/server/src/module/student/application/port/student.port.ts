@@ -8,8 +8,6 @@ export type ListStudentsQueryType = {
   status: StudentStatusType;
   search?: string;
   subject?: string;
-  onlyIds?: string[];
-  exceptIds?: string[];
   after?: KeysetType;
   limit: number;
 };
@@ -23,19 +21,11 @@ export type StudentRepositoryType = {
   update(student: StudentType): Promise<void>;
   listByTutor(query: ListStudentsQueryType): Promise<StudentRowType[]>;
   listSubjects(tutorId: string): Promise<string[]>;
-  listByUser(userId: string): Promise<StudentType[]>;
 };
 
 export type StudentTransactionType = <T>(
   work: (repos: { students: StudentRepositoryType }) => Promise<T>,
 ) => Promise<T>;
-
-export type StudentDebtType = { studentId: string; amount: number; currency: CurrencyType };
-
-export type BillingPortType = {
-  listDebts(tutorId: string): Promise<StudentDebtType[]>;
-  hasRecords(studentId: string): Promise<boolean>;
-};
 
 export type LessonPortType = {
   findNextLessons(studentIds: string[]): Promise<Map<string, Date>>;
