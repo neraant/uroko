@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createGroupModule } from "#src/module/group/group.api";
 import { createLessonModule, type LessonApiType } from "#src/module/lesson/lesson.api";
+import { createProfileModule } from "#src/module/profile/profile.api";
 import { createStudentModule } from "#src/module/student/student.api";
 
 const HOUR_MS = 3_600_000;
@@ -31,9 +32,14 @@ describe("lesson for other modules", () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    const student = createStudentModule({ db });
-    const group = createGroupModule({ db, modules: () => ({ student }) });
-    lessons = createLessonModule({ db, modules: () => ({ student, group }) }).api;
+    const deps = { db, modules: () => modules };
+    const modules = {
+      student: createStudentModule(deps),
+      group: createGroupModule(deps),
+      lesson: createLessonModule(deps),
+      profile: createProfileModule(deps),
+    };
+    lessons = modules.lesson.api;
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
         id: userId,
