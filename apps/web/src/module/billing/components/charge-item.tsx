@@ -9,7 +9,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ChargeDialog } from "@/module/billing/components/charge-dialog";
 import { ChargeDiscountDialog } from "@/module/billing/components/charge-discount-dialog";
 import { DeleteChargeDialog } from "@/module/billing/components/delete-charge-dialog";
-import { formatMoney } from "@/shared/format/money.format";
+import { formatMoney } from "@workspace/contract/shared/money.format";
 
 type ChargeItemProps = {
   charge: ChargeDtoType;

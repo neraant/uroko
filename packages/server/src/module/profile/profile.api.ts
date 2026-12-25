@@ -5,7 +5,6 @@ import { profileRouter } from "#src/module/profile/transport/profile.router";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
 export type ProfileApiType = UserSettingsRepositoryType & {
-  /** The same reads inside a transaction. */
   bindTo: (client: DbClientType) => UserSettingsRepositoryType;
 };
 

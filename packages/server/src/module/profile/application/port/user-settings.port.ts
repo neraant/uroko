@@ -10,8 +10,6 @@ export type TutorDefaultsType = {
 };
 
 export type UserSettingsRepositoryType = {
-  /** `null` before the first sign-in, and the time zone can be empty after it too. */
   findPreferences(userId: string): Promise<UserPreferencesType | null>;
-  /** `null` until the tutor saves the teaching settings. */
   findTutorDefaults(tutorId: string): Promise<TutorDefaultsType | null>;
 };
