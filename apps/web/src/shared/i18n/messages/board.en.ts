@@ -10,6 +10,14 @@ export const boardEn = {
   },
   card: {
     title: "Whiteboard",
+    notSaved: "What you added after this is not saved.",
+    reload: "Open the saved version",
+  },
+  status: {
+    saved: "Saved",
+    saving: "Saving…",
+    offline: "No connection. Keep drawing, we will save it later",
+    rejected: "Not saved",
   },
   errors: {
     [BoardErrorCode.NotFound]: "This whiteboard does not exist or is closed to you",
