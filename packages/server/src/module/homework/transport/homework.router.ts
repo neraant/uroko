@@ -9,6 +9,11 @@ import type { ListMyHomeworkUseCase } from "#src/module/homework/application/lis
 import type { ListHomeworkUseCase } from "#src/module/homework/application/list-homework.use-case";
 import type { SaveToLibraryUseCase } from "#src/module/homework/application/save-to-library.use-case";
 import type { UpdateHomeworkUseCase } from "#src/module/homework/application/update-homework.use-case";
+import type { MarkSubmittedUseCase } from "#src/module/homework/application/mark-submitted.use-case";
+import type { SaveDraftUseCase } from "#src/module/homework/application/save-draft.use-case";
+import type { SubmitHomeworkUseCase } from "#src/module/homework/application/submit-homework.use-case";
+import type { UndoMarkUseCase } from "#src/module/homework/application/undo-mark.use-case";
+import type { WithdrawHomeworkUseCase } from "#src/module/homework/application/withdraw-homework.use-case";
 import {
   authedMiddleware,
   type RequestContextType,
@@ -32,6 +37,11 @@ type HomeworkRouterDepsType = {
   deleteHomework: DeleteHomeworkUseCase;
   listMyHomework: ListMyHomeworkUseCase;
   getMyHomework: GetMyHomeworkUseCase;
+  markSubmitted: MarkSubmittedUseCase;
+  saveDraft: SaveDraftUseCase;
+  submitHomework: SubmitHomeworkUseCase;
+  undoMark: UndoMarkUseCase;
+  withdrawHomework: WithdrawHomeworkUseCase;
 };
 
 export function createHomeworkRouter(useCases: HomeworkRouterDepsType) {
@@ -48,5 +58,14 @@ export function createHomeworkRouter(useCases: HomeworkRouterDepsType) {
       useCases.listMyHomework.execute(context.scope, input),
     ),
     getMine: studentOnly.getMine.handler(({ input, context }) => useCases.getMyHomework.execute(context.scope, input)),
+    saveDraft: studentOnly.saveDraft.handler(({ input, context }) => useCases.saveDraft.execute(context.scope, input)),
+    submit: studentOnly.submit.handler(({ input, context }) => useCases.submitHomework.execute(context.scope, input)),
+    withdraw: studentOnly.withdraw.handler(({ input, context }) =>
+      useCases.withdrawHomework.execute(context.scope, input),
+    ),
+    markSubmitted: tutorOnly.markSubmitted.handler(({ input, context }) =>
+      useCases.markSubmitted.execute(context.scope, input),
+    ),
+    undoMark: tutorOnly.undoMark.handler(({ input, context }) => useCases.undoMark.execute(context.scope, input)),
   });
 }

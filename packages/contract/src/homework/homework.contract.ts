@@ -5,9 +5,11 @@ import {
   homeworkDtoSchema,
   homeworkIdSchema,
   homeworkPageSchema,
+  homeworkWorkIdSchema,
   listHomeworkInputSchema,
   listMyHomeworkInputSchema,
   updateHomeworkInputSchema,
+  workContentInputSchema,
 } from "#src/homework/homework.schema";
 import { oc } from "#src/shared/base.contract";
 
@@ -57,4 +59,49 @@ export const homeworkContract = {
     .route({ method: "GET", path: "/my-homework/{id}", summary: "Get homework given to you", tags })
     .input(homeworkIdSchema)
     .output(givenHomeworkDtoSchema),
+  saveDraft: oc
+    .route({
+      method: "PUT",
+      path: "/my-homework/{id}/draft",
+      successStatus: 204,
+      summary: "Save an answer without submitting it",
+      tags,
+    })
+    .input(workContentInputSchema),
+  submit: oc
+    .route({
+      method: "POST",
+      path: "/my-homework/{id}/submission",
+      successStatus: 204,
+      summary: "Submit an answer for review",
+      tags,
+    })
+    .input(workContentInputSchema),
+  withdraw: oc
+    .route({
+      method: "DELETE",
+      path: "/my-homework/{id}/submission",
+      successStatus: 204,
+      summary: "Take submitted work back before the review starts",
+      tags,
+    })
+    .input(homeworkIdSchema),
+  markSubmitted: oc
+    .route({
+      method: "POST",
+      path: "/homework/{id}/works/{workId}/mark",
+      successStatus: 204,
+      summary: "Mark work as submitted for a student who can't submit it in Uroko",
+      tags,
+    })
+    .input(homeworkWorkIdSchema),
+  undoMark: oc
+    .route({
+      method: "DELETE",
+      path: "/homework/{id}/works/{workId}/mark",
+      successStatus: 204,
+      summary: "Undo a mark that work is submitted",
+      tags,
+    })
+    .input(homeworkWorkIdSchema),
 };

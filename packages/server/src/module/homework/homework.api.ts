@@ -8,6 +8,11 @@ import { ListMyHomeworkUseCase } from "#src/module/homework/application/list-my-
 import { ListHomeworkUseCase } from "#src/module/homework/application/list-homework.use-case";
 import { SaveToLibraryUseCase } from "#src/module/homework/application/save-to-library.use-case";
 import { UpdateHomeworkUseCase } from "#src/module/homework/application/update-homework.use-case";
+import { MarkSubmittedUseCase } from "#src/module/homework/application/mark-submitted.use-case";
+import { SaveDraftUseCase } from "#src/module/homework/application/save-draft.use-case";
+import { SubmitHomeworkUseCase } from "#src/module/homework/application/submit-homework.use-case";
+import { UndoMarkUseCase } from "#src/module/homework/application/undo-mark.use-case";
+import { WithdrawHomeworkUseCase } from "#src/module/homework/application/withdraw-homework.use-case";
 import type {
   HomeworkModulesPortType,
   HomeworkTransactionType,
@@ -74,6 +79,11 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
     deleteHomework: new DeleteHomeworkUseCase(transaction),
     listMyHomework: new ListMyHomeworkUseCase(homework, getModules),
     getMyHomework: new GetMyHomeworkUseCase(homework, getModules),
+    saveDraft: new SaveDraftUseCase(transaction),
+    submitHomework: new SubmitHomeworkUseCase(transaction, () => modules().auth.api),
+    withdrawHomework: new WithdrawHomeworkUseCase(transaction),
+    markSubmitted: new MarkSubmittedUseCase(transaction),
+    undoMark: new UndoMarkUseCase(transaction),
   };
 }
 
@@ -90,6 +100,8 @@ export function createHomeworkModule(deps: HomeworkModuleDepsType) {
     sweep: [],
     fileAccess: {
       homework: (scope, id, tx) => accessOn(tx).canOpen(scope, id),
+      work: (scope, id, tx) => accessOn(tx).canOpenDraft(scope, id),
+      version: (scope, id, tx) => accessOn(tx).canOpenVersion(scope, id),
     },
     channels: {},
     deletion: [],

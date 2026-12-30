@@ -1,6 +1,6 @@
 import type { HomeworkViewType } from "@workspace/contract/homework/homework.schema";
 import type { NotificationContentType } from "@workspace/contract/notification/notification.schema";
-import type { HomeworkType, HomeworkWorkType } from "#src/module/homework/domain/homework.entity";
+import type { HomeworkType, HomeworkWorkType, WorkVersionType } from "#src/module/homework/domain/homework.entity";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
@@ -32,6 +32,15 @@ export type HomeworkRepositoryType = {
   }): Promise<GivenHomeworkType[]>;
   findGiven(id: string, studentIds: string[]): Promise<GivenHomeworkType | null>;
   listWorks(homeworkIds: string[]): Promise<HomeworkWorkType[]>;
+  lock(id: string): Promise<void>;
+  findGivenByWork(workId: string): Promise<GivenHomeworkType | null>;
+  findGivenByVersion(versionId: string): Promise<GivenHomeworkType | null>;
+  updateWork(work: Pick<HomeworkWorkType, "id" | "status" | "submittedAt">): Promise<void>;
+  findDraftText(workId: string): Promise<string>;
+  saveDraftText(workId: string, text: string): Promise<void>;
+  findLatestVersion(workId: string): Promise<Omit<WorkVersionType, "submittedBy"> | null>;
+  insertVersion(version: WorkVersionType): Promise<void>;
+  deleteVersion(id: string): Promise<void>;
   insertWorks(works: Pick<HomeworkWorkType, "id" | "homeworkId" | "studentId">[]): Promise<void>;
   deleteWorks(ids: string[]): Promise<void>;
 };
@@ -66,7 +75,7 @@ export type HomeworkUnitType = {
   modules: Omit<HomeworkModulesPortType, "tutors" | "files">;
   files: FilePortType;
   notify: (
-    notification: NotificationContentType & { userId: string; studentId: string; uniqueKey: string },
+    notification: NotificationContentType & { userId: string; studentId: string | null; uniqueKey: string },
   ) => Promise<void>;
   outbox: Pick<OutboxPortType, "rescheduleSweep">;
 };

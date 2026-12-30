@@ -11,12 +11,12 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { fileTable } from "@workspace/database/schema/file.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
-import { homeworkTable, homeworkWorkTable } from "@workspace/database/schema/homework.schema";
+import { homeworkTable } from "@workspace/database/schema/homework.schema";
 import { lessonTable } from "@workspace/database/schema/lesson.schema";
 import { notificationTable } from "@workspace/database/schema/notification.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
 import { createHomeworkUseCases } from "#src/module/homework/homework.api";
@@ -129,18 +129,16 @@ describe("homework", () => {
   const listMine = async (user: ActorType) =>
     (await useCases.listMyHomework.execute(toScope(user), { limit: 20 })).items;
 
+  const submit = (homeworkId: string, user: ActorType, text = "My answer", fileIds: string[] = []) =>
+    useCases.submitHomework.execute(toScope(user), { id: homeworkId, text, fileIds });
+
+  const passDueDate = (id: string) => update(id, { ...assigned, dueAt: new Date("2020-01-01T00:00:00Z") });
+
   const readNotified = () =>
     database.db
       .select({ userId: notificationTable.userId, studentId: notificationTable.studentId })
       .from(notificationTable)
       .orderBy(asc(notificationTable.userId));
-
-  async function submit(homeworkId: string, studentId: string, submittedAt = new Date()): Promise<void> {
-    await database.db
-      .update(homeworkWorkTable)
-      .set({ status: "submitted", submittedAt })
-      .where(and(eq(homeworkWorkTable.homeworkId, homeworkId), eq(homeworkWorkTable.studentId, studentId)));
-  }
 
   it("hides a draft from its student until it is assigned, then notifies them once", async () => {
     const id = await create(draft);
@@ -198,7 +196,7 @@ describe("homework", () => {
     await update(id, { ...assigned, studentIds: [MIA] });
     expect(await readStudentIds(id)).toEqual([MIA]);
 
-    await submit(id, MIA);
+    await submit(id, miaUser);
     await expect(update(id, { ...assigned, studentIds: [LEO] })).rejects.toMatchObject({
       code: HomeworkErrorCode.HasSubmissions,
     });
@@ -230,7 +228,8 @@ describe("homework", () => {
 
   it("marks work as late by the current due date", async () => {
     const id = await create(assigned);
-    await submit(id, LEO, new Date("2099-01-11T00:00:00Z"));
+    await passDueDate(id);
+    await submit(id, leoUser);
     expect((await get(id)).works).toMatchObject([{ status: "submitted", isLate: true }]);
 
     await update(id, { ...assigned, dueAt: new Date("2099-01-12T00:00:00Z") });
@@ -269,7 +268,7 @@ describe("homework", () => {
   it("does not delete homework with submitted work", async () => {
     const untouched = await create(assigned);
     const submitted = await create(assigned);
-    await submit(submitted, LEO);
+    await submit(submitted, leoUser);
 
     await useCases.deleteHomework.execute(scope, { id: untouched });
     await expect(useCases.deleteHomework.execute(scope, { id: submitted })).rejects.toMatchObject({

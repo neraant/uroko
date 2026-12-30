@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
   HomeworkView,
+  HomeworkWorkStatus,
   type HomeworkViewType,
   type HomeworkWorkStatusType,
 } from "@workspace/contract/homework/homework.schema";
@@ -72,7 +73,33 @@ export type HomeworkWorkType = {
   status: HomeworkWorkStatusType;
   submittedAt: Date | null;
   createdAt: Date;
+  isMarkedByTutor: boolean;
+  isReviewStarted: boolean;
 };
+
+export type WorkVersionType = {
+  id: string;
+  workId: string;
+  number: number;
+  text: string | null;
+  submittedBy: string;
+  submittedAt: Date;
+};
+
+export const isMarkedByTutor = ({ text }: Pick<WorkVersionType, "text">): boolean => text === null;
+
+type WorkOwnerType = { userId: string | null; access: "active" | "archived" | "disconnected" };
+
+export const isEditable = ({ status }: Pick<HomeworkWorkType, "status">): boolean =>
+  status === HomeworkWorkStatus.Assigned || status === HomeworkWorkStatus.NeedsChanges;
+
+export const canWithdraw = ({ status, isReviewStarted }: HomeworkWorkType): boolean =>
+  status === HomeworkWorkStatus.Submitted && !isReviewStarted;
+
+export const canUndoMark = (work: HomeworkWorkType): boolean => canWithdraw(work) && work.isMarkedByTutor;
+
+export const canSubmitThemselves = ({ userId, access }: WorkOwnerType): boolean =>
+  userId !== null && access === "active";
 
 export const isLate = ({ submittedAt }: Pick<HomeworkWorkType, "submittedAt">, dueAt: Date | null): boolean =>
   submittedAt !== null && dueAt !== null && submittedAt > dueAt;

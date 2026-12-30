@@ -1,13 +1,18 @@
 import { HomeworkView, type HomeworkViewType } from "@workspace/contract/homework/homework.schema";
 import type { DbClientType } from "@workspace/database/client";
-import { homeworkTable, homeworkWorkTable } from "@workspace/database/schema/homework.schema";
+import {
+  homeworkReviewTable,
+  homeworkTable,
+  homeworkVersionTable,
+  homeworkWorkTable,
+} from "@workspace/database/schema/homework.schema";
 import { and, desc, eq, exists, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import type {
   GivenHomeworkType,
   HomeworkRepositoryType,
   ListHomeworkQueryType,
 } from "#src/module/homework/application/port/homework.port";
-import type { HomeworkType, HomeworkWorkType } from "#src/module/homework/domain/homework.entity";
+import type { HomeworkType, HomeworkWorkType, WorkVersionType } from "#src/module/homework/domain/homework.entity";
 import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
 
 const { id, tutorId, isTemplate, assignedAt, createdAt, lessonId } = homeworkTable;
@@ -40,6 +45,10 @@ const toRow = (homework: HomeworkType) => ({ ...homework, description: homework.
 const isAfter = (after?: KeysetType) =>
   after && sql`(${createdAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
 
+const currentVersion = sql`${homeworkVersionTable} WHERE ${homeworkVersionTable.workId} = ${homeworkWorkTable.id} AND ${homeworkVersionTable.submittedAt} = ${homeworkWorkTable.submittedAt}`;
+const isMarked = sql`${currentVersion} AND ${homeworkVersionTable.text} IS NULL`;
+const isReviewed = sql`${currentVersion} AND EXISTS (SELECT 1 FROM ${homeworkReviewTable} WHERE ${homeworkReviewTable.versionId} = ${homeworkVersionTable.id})`;
+
 const workColumns = {
   id: homeworkWorkTable.id,
   homeworkId: homeworkWorkTable.homeworkId,
@@ -47,6 +56,8 @@ const workColumns = {
   status: homeworkWorkTable.status,
   submittedAt: homeworkWorkTable.submittedAt,
   createdAt: homeworkWorkTable.createdAt,
+  isMarkedByTutor: sql<boolean>`EXISTS (SELECT 1 FROM ${isMarked})`,
+  isReviewStarted: sql<boolean>`EXISTS (SELECT 1 FROM ${isReviewed})`,
 };
 
 export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
@@ -149,6 +160,66 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
 
   async deleteWorks(ids: string[]): Promise<void> {
     await this.db.delete(homeworkWorkTable).where(inArray(homeworkWorkTable.id, ids));
+  }
+
+  async lock(homeworkId: string): Promise<void> {
+    await this.db.select({ id }).from(homeworkTable).where(eq(id, homeworkId)).for("update");
+  }
+
+  async findGivenByWork(workId: string): Promise<GivenHomeworkType | null> {
+    const [row] = await this.selectGiven().where(and(eq(homeworkWorkTable.id, workId), isNotNull(assignedAt)));
+    return row ? { homework: toHomework(row.homework), work: row.work } : null;
+  }
+
+  async findGivenByVersion(versionId: string): Promise<GivenHomeworkType | null> {
+    const [version] = await this.db
+      .select({ workId: homeworkVersionTable.workId })
+      .from(homeworkVersionTable)
+      .where(eq(homeworkVersionTable.id, versionId));
+    return version ? this.findGivenByWork(version.workId) : null;
+  }
+
+  async updateWork({ id: workId, status, submittedAt }: Parameters<HomeworkRepositoryType["updateWork"]>[0]) {
+    await this.db.update(homeworkWorkTable).set({ status, submittedAt }).where(eq(homeworkWorkTable.id, workId));
+  }
+
+  async findDraftText(workId: string): Promise<string> {
+    const [row] = await this.db
+      .select({ text: homeworkWorkTable.draftText })
+      .from(homeworkWorkTable)
+      .where(eq(homeworkWorkTable.id, workId));
+    return row?.text ?? "";
+  }
+
+  async saveDraftText(workId: string, text: string): Promise<void> {
+    await this.db
+      .update(homeworkWorkTable)
+      .set({ draftText: text || null })
+      .where(eq(homeworkWorkTable.id, workId));
+  }
+
+  async findLatestVersion(workId: string): Promise<Omit<WorkVersionType, "submittedBy"> | null> {
+    const [row] = await this.db
+      .select({
+        id: homeworkVersionTable.id,
+        workId: homeworkVersionTable.workId,
+        number: homeworkVersionTable.number,
+        text: homeworkVersionTable.text,
+        submittedAt: homeworkVersionTable.submittedAt,
+      })
+      .from(homeworkVersionTable)
+      .where(eq(homeworkVersionTable.workId, workId))
+      .orderBy(desc(homeworkVersionTable.number))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async insertVersion(version: WorkVersionType): Promise<void> {
+    await this.db.insert(homeworkVersionTable).values(version);
+  }
+
+  async deleteVersion(versionId: string): Promise<void> {
+    await this.db.delete(homeworkVersionTable).where(eq(homeworkVersionTable.id, versionId));
   }
 
   private selectGiven() {

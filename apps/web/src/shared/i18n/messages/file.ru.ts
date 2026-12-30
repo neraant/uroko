@@ -6,6 +6,7 @@ export const fileRu: TranslationType<typeof fileEn> = {
   upload: {
     title: "Выберите файлы или перетащите их сюда",
     hint: "Изображения, PDF, документы, аудио, видео и архивы, до 50 МБ каждый",
+    takePhoto: "Сделать фото",
     list: "Файлы",
     progress: "Загружается {name}",
     ready: "Загружен",

@@ -5,6 +5,7 @@ import { textSchema } from "#src/shared/text.schema";
 
 export const HOMEWORK_LINKS_MAX = 20;
 export const HOMEWORK_FILES_MAX = 20;
+export const WORK_TEXT_MAX = 50_000;
 
 export const HomeworkView = { Assigned: "assigned", Draft: "draft", Template: "template" } as const;
 export const homeworkViewSchema = z.enum(HomeworkView);
@@ -24,7 +25,7 @@ const homeworkContentSchema = z.object({
   description: textSchema.max(10_000),
   links: z.array(z.url({ protocol: /^https?$/ }).max(2000)).max(HOMEWORK_LINKS_MAX),
   fileIds: z.array(z.uuid()).max(HOMEWORK_FILES_MAX),
-  dueAt: z.date().nullable(),
+  dueAt: z.coerce.date<Date | string>().nullable(),
 });
 
 export const createHomeworkInputSchema = homeworkContentSchema.extend({
@@ -58,6 +59,8 @@ export const homeworkWorkDtoSchema = submissionStateSchema.extend({
   id: z.uuid(),
   studentId: z.uuid(),
   studentName: z.string(),
+  canMarkSubmitted: z.boolean(),
+  canUndoMark: z.boolean(),
 });
 export type HomeworkWorkDtoType = z.infer<typeof homeworkWorkDtoSchema>;
 
@@ -97,11 +100,17 @@ export type GivenHomeworkListItemType = z.infer<typeof givenHomeworkListItemSche
 export const givenHomeworkPageSchema = createPageSchema(givenHomeworkListItemSchema);
 export type GivenHomeworkPageType = z.infer<typeof givenHomeworkPageSchema>;
 
+const workContentDtoSchema = z.object({ text: z.string(), files: z.array(fileDtoSchema) });
+export type WorkContentDtoType = z.infer<typeof workContentDtoSchema>;
+
 export const givenHomeworkDtoSchema = givenHomeworkListItemSchema.extend({
   description: z.string(),
   links: z.array(z.string()),
   files: z.array(fileDtoSchema),
   changedAt: z.date().nullable(),
+  draft: workContentDtoSchema.nullable(),
+  submission: workContentDtoSchema.extend({ isMarkedByTutor: z.boolean() }).nullable(),
+  canWithdraw: z.boolean(),
 });
 
 export const listMyHomeworkInputSchema = paginationInputSchema.extend({
@@ -109,3 +118,13 @@ export const listMyHomeworkInputSchema = paginationInputSchema.extend({
 });
 export type ListMyHomeworkInputType = z.infer<typeof listMyHomeworkInputSchema>;
 export type GivenHomeworkDtoType = z.infer<typeof givenHomeworkDtoSchema>;
+
+export const workContentInputSchema = z.object({
+  id: z.uuid(),
+  text: textSchema.max(WORK_TEXT_MAX),
+  fileIds: z.array(z.uuid()).max(HOMEWORK_FILES_MAX),
+});
+export type WorkContentInputType = z.infer<typeof workContentInputSchema>;
+
+export const homeworkWorkIdSchema = z.object({ id: z.uuid(), workId: z.uuid() });
+export type HomeworkWorkIdType = z.infer<typeof homeworkWorkIdSchema>;

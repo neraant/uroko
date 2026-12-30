@@ -76,6 +76,30 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     from: "Репетитор: {name}",
     changed: "Репетитор изменил задание {date}",
   },
+  work: {
+    title: "Ваша работа",
+    text: "Ответ",
+    submit: "Сдать",
+    overdue: "Срок сдачи прошёл. Сдать работу ещё можно, на ней будет отметка об опоздании.",
+    filesNotUploaded: "Некоторые файлы не загрузились. Попробуйте ещё раз или уберите их.",
+    readOnly: "Это задание можно прочитать, но сдать его уже нельзя.",
+    draft: {
+      untouched: "Черновик сохраняется автоматически.",
+      saving: "Сохраняем черновик…",
+      saved: "Черновик сохранён",
+      offline: "Нет связи. Текст хранится в этом браузере, мы сохраним его, когда связь появится.",
+    },
+    otherText: {
+      title: "В этом браузере есть другая версия ответа, которая не сохранилась",
+      use: "Взять её",
+    },
+    submittedAt: "Сдано {date}",
+    markedAt: "Репетитор отметил работу сданной {date}",
+    withdraw: "Забрать и исправить",
+    withdrawHint: "Работу можно забрать и исправить, пока репетитор не начал проверку.",
+    withdrawLateHint:
+      "Работу можно забрать, пока репетитор не начал проверку. Срок сдачи прошёл, поэтому после повторной сдачи на ней будет отметка об опоздании.",
+  },
   card: {
     title: "Задание",
     view: {
@@ -86,6 +110,10 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     files: "Файлы",
     links: "Ссылки",
     students: "Ученики",
+    markSubmitted: "Отметить сданным",
+    markSubmittedFor: "Отметить сданным: {name}",
+    undoMark: "Отменить",
+    undoMarkFor: "Отменить отметку: {name}",
     lesson: "Урок {date}",
     edit: "Изменить",
     use: "Использовать",
@@ -107,6 +135,11 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     [HomeworkErrorCode.StudentUnavailable]:
       "Кто-то из учеников уже не в группе или в архиве. Уберите его и попробуйте снова.",
     [HomeworkErrorCode.LessonUnavailable]: "Этого урока больше нет.",
+    [HomeworkErrorCode.ReadOnly]: "Вы в архиве репетитора, поэтому задание можно только читать.",
+    [HomeworkErrorCode.EmptyWork]: "Напишите ответ или прикрепите файл.",
+    [HomeworkErrorCode.NotEditable]: "Эта работа уже сдана.",
+    [HomeworkErrorCode.NotWithdrawable]: "Забрать работу нельзя: она не сдана или её уже проверяют.",
+    [HomeworkErrorCode.SubmittedByStudent]: "У этого ученика есть аккаунт, он сдаёт работу сам.",
     [HomeworkErrorCode.DueInPast]: "Этот срок уже прошёл. Выберите более поздний.",
   },
   lesson: {

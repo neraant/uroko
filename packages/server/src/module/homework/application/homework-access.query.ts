@@ -1,5 +1,6 @@
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
+  GivenHomeworkType,
   HomeworkModulesPortType,
   HomeworkRepositoryType,
 } from "#src/module/homework/application/port/homework.port";
@@ -25,5 +26,19 @@ export class HomeworkAccessQuery {
     const cards = await this.getStudents().listOfUser(workspace.userId);
     const works = await this.homework.listWorks([homeworkId]);
     return cards.some((card) => works.some((work) => work.studentId === card.id));
+  }
+
+  async canOpenDraft(scope: ScopeType, workId: string): Promise<boolean> {
+    return this.isAuthor(scope, await this.homework.findGivenByWork(workId));
+  }
+
+  async canOpenVersion(scope: ScopeType, versionId: string): Promise<boolean> {
+    const given = await this.homework.findGivenByVersion(versionId);
+    return given?.homework.tutorId === scope.workspace.userId || this.isAuthor(scope, given);
+  }
+
+  private async isAuthor({ workspace }: ScopeType, given: GivenHomeworkType | null): Promise<boolean> {
+    const cards = given ? await this.getStudents().listOfUser(workspace.userId) : [];
+    return cards.some(({ id }) => id === given?.work.studentId);
   }
 }
