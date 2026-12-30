@@ -50,6 +50,27 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     leftGroup: "Вы больше не в этой группе, поэтому её материалы закрыты.",
     change: "Изменить",
     series: "Этот урок входит в серию.",
+    cancelReason: "Причина отмены: {reason}",
+  },
+  move: {
+    open: "Перенести",
+    title: "Перенести урок",
+    scope: "Что перенести",
+    seriesHint: "Дни останутся прежними, изменится только время. Уроки, которые вы перенесли отдельно, не сдвинутся.",
+    submit: "Перенести",
+  },
+  cancel: {
+    open: "Отменить урок",
+    title: "Отменить урок",
+    scope: "Что отменить",
+    charge: "Всё равно взять оплату за этот урок",
+    chargeHint: "Например, если ученик отменил слишком поздно.",
+    submit: "Отменить урок",
+  },
+  dialog: {
+    reason: "Причина",
+    reasonHint: "Необязательно. Ученики её увидят.",
+    back: "Назад",
   },
   create: {
     title: "Новый урок",
@@ -95,7 +116,7 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     overlap: {
       title: "На это время у вас уже есть планы",
       busy: "Занято",
-      hint: "Урок всё равно можно создать.",
+      hint: "Урок всё равно можно сохранить.",
     },
   },
   list: {
@@ -131,7 +152,7 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     LESSON_STUDENT_ARCHIVED: "Этот ученик в архиве. Верните его, чтобы планировать уроки.",
     LESSON_GROUP_TOO_LARGE: "В звонке Uroko помещается до 9 учеников. Выберите Google Meet или личную встречу.",
     LESSON_GROUP_EMPTY: "В этой группе пока никого нет. Сначала добавьте учеников.",
-    LESSON_NOT_SCHEDULED: "Перенести можно только запланированный урок.",
+    LESSON_NOT_SCHEDULED: "Перенести или отменить можно только запланированный урок.",
     BUSY_SLOT_NOT_FOUND: "Этой занятости уже нет. Обновите страницу.",
     LESSON_SERIES_NOT_FOUND: "Мы не нашли этот урок",
     LESSON_SERIES_AUDIENCE_NOT_FOUND: "Этого ученика или группы больше нет",

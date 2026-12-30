@@ -9,17 +9,20 @@ import { orpc } from "@/shared/orpc/orpc.client";
 type OverlapWarningProps = {
   startsAt: Date | null;
   durationMinutes: number | string;
+  movedLessonId?: string;
 };
 
-export function OverlapWarning({ startsAt, durationMinutes }: OverlapWarningProps) {
+export function OverlapWarning({ startsAt, durationMinutes, movedLessonId }: OverlapWarningProps) {
   const t = useTranslations("lesson.create.overlap");
   const format = useFormatter();
   const duration = durationMinutesSchema.safeParse(durationMinutes);
-  const { data: overlaps = [] } = useQuery(
+  const { data: found = [] } = useQuery(
     orpc.lesson.findOverlaps.queryOptions({
       input: startsAt && duration.success ? { startsAt, durationMinutes: duration.data } : skipToken,
     }),
   );
+
+  const overlaps = found.filter(({ id }) => id !== movedLessonId);
 
   if (overlaps.length === 0) {
     return null;

@@ -22,6 +22,7 @@ export type LessonDetailsType = {
   topic: string | null;
   meetUrl: string | null;
   seriesId: string | null;
+  cancelReason: string | null;
   participants: LessonParticipantDetailsType[];
 };
 

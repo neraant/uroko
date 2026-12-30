@@ -41,6 +41,7 @@ export class GetLessonUseCase {
       access,
       isTutor,
       seriesId: lesson.seriesId,
+      cancelReason: lesson.cancelReason,
       price: priced.price,
       currency: priced.currency,
       participants: visible.map((participant) => ({

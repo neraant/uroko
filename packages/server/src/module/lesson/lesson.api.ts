@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { NotificationType } from "@workspace/contract/notification/notification.schema";
 import type { createAuthModule } from "#src/module/auth/auth.api";
 import type { GroupApiType } from "#src/module/group/group.api";
+import { CancelLessonUseCase } from "#src/module/lesson/application/cancel-lesson.use-case";
 import { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
 import { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
@@ -106,6 +108,14 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
         studentId,
         uniqueKey: `lesson-series-created:${series.firstLessons[0].startsAt.toISOString()}:${studentId}`,
       }),
+    notifyChanged: ({ userId, studentId, ...data }) =>
+      modules().notification.api.notify(tx, {
+        type: NotificationType.LessonChanged,
+        data,
+        userId,
+        studentId,
+        uniqueKey: `lesson-${data.change}:${randomUUID()}`,
+      }),
     publish: (event) => publish(tx, event),
     outbox: outbox.bindTo(tx),
   }));
@@ -130,7 +140,8 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       getLesson: new GetLessonUseCase(reads, titles, getPeople),
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
       findOverlaps: new FindOverlapsUseCase(lessons, titles),
-      moveLesson: new MoveLessonUseCase(transaction),
+      moveLesson: new MoveLessonUseCase(seriesTransaction),
+      cancelLesson: new CancelLessonUseCase(seriesTransaction),
       readCalendar: new ReadCalendarUseCase(new CalendarDrizzleRepository(db), busySlots, () => ({
         users: modules().auth.api,
         students: modules().student.api,

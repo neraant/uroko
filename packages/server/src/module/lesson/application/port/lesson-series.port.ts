@@ -1,4 +1,8 @@
-import type { LessonPeoplePortType } from "#src/module/lesson/application/port/lesson.port";
+import type {
+  LessonCreatedNoticeType,
+  LessonPeoplePortType,
+  TimeRangeType,
+} from "#src/module/lesson/application/port/lesson.port";
 import type {
   EditableLessonType,
   LessonSeriesType,
@@ -6,7 +10,6 @@ import type {
 } from "#src/module/lesson/domain/lesson-series.entity";
 import type { AppEventType } from "#src/shared/event/app.event";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
-import type { LessonCreatedNoticeType } from "#src/module/lesson/application/port/lesson.port";
 
 export type LessonSeriesRepositoryType = {
   save(series: LessonSeriesType): Promise<void>;
@@ -17,6 +20,7 @@ export type LessonSeriesRepositoryType = {
   findLesson(tutorId: string, lessonId: string): Promise<{ seriesId: string | null; seriesDate: string | null } | null>;
   findLessonForUpdate(lessonId: string): Promise<EditableLessonType | null>;
   listLessonsForUpdate(seriesId: string): Promise<SeriesLessonType[]>;
+  cancelLessons(ids: string[], cancellation: { reason: string | null; isCharged: boolean }): Promise<void>;
   lockGroup(groupId: string): Promise<void>;
 };
 
@@ -28,12 +32,19 @@ export type SeriesCreatedNoticeType = LessonCreatedNoticeType & {
   };
 };
 
+export type LessonChangeNoticeType = Pick<LessonCreatedNoticeType, "userId" | "studentId"> & {
+  lesson: LessonCreatedNoticeType["lesson"] & { topic: string | null };
+  isSeries: boolean;
+  reason: string | null;
+} & ({ change: "rescheduled"; previous: TimeRangeType } | { change: "cancelled" });
+
 export type SeriesContextType = {
   series: LessonSeriesRepositoryType;
   people: Pick<LessonPeoplePortType, "students" | "groups">;
   outbox: Pick<OutboxPortType, "rescheduleSweep">;
   notifyCreated: (notice: SeriesCreatedNoticeType) => Promise<void>;
-  publish: (event: AppEventType<"lesson.changed">) => Promise<void>;
+  notifyChanged: (notice: LessonChangeNoticeType) => Promise<void>;
+  publish: (event: AppEventType<"lesson.changed" | "lesson.cancelled">) => Promise<void>;
 };
 
 export type SeriesTransactionType = <TResult>(
