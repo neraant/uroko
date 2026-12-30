@@ -3,11 +3,14 @@ import { ChatMembershipService } from "#src/module/chat/application/chat-members
 import { ChatNotifier } from "#src/module/chat/application/chat.notifier";
 import { GetChatUseCase } from "#src/module/chat/application/get-chat.use-case";
 import { ListChatsUseCase } from "#src/module/chat/application/list-chats.use-case";
+import { ListMaterialsUseCase } from "#src/module/chat/application/list-materials.use-case";
 import { ListMessagesUseCase } from "#src/module/chat/application/list-messages.use-case";
 import { MarkChatReadUseCase } from "#src/module/chat/application/mark-chat-read.use-case";
+import { canOpenMessageFile } from "#src/module/chat/application/message-file.access";
 import type {
   ChatAccessType,
   ChatDirectoryType,
+  ChatFilesType,
   ChatPeopleType,
   ChatStudentRelationType,
 } from "#src/module/chat/application/port/chat.port";
@@ -19,6 +22,7 @@ import { createChatRouter } from "#src/module/chat/transport/chat.router";
 import type { GroupApiType } from "#src/module/group/group.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
+import type { FilePortType } from "#src/shared/file/file.port";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { ServicesType } from "#src/shared/service/service.factory";
@@ -31,6 +35,7 @@ type ChatModuleDepsType = {
     auth: { api: Pick<ChatDirectoryType, "findUsers"> };
     student: { api: StudentApiType };
     group: { api: GroupApiType };
+    file: { api: { bindTo: (client: TransactionType) => FilePortType } };
   };
 };
 
@@ -50,7 +55,12 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
     isGroupMember: (groupId, studentId) => modules().group.api.isMember(groupId, studentId),
   };
 
+  const files: ChatFilesType = {
+    listFiles: (type, ids) => db.transaction((tx) => modules().file.api.bindTo(tx).listFiles(type, ids)),
+  };
+
   const transaction = createChatTransaction(db, (tx) => ({
+    files: modules().file.api.bindTo(tx),
     outbox: outbox.bindTo(tx),
     students: chatAccess(tx),
   }));
@@ -110,9 +120,10 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
   return {
     api: {},
     router: createChatRouter({
-      listChats: new ListChatsUseCase(chats, directory),
+      listChats: new ListChatsUseCase(chats, directory, files),
       getChat: new GetChatUseCase(chats, directory),
-      listMessages: new ListMessagesUseCase({ chats, messages, directory }),
+      listMessages: new ListMessagesUseCase({ chats, messages, directory, files }),
+      listMaterials: new ListMaterialsUseCase({ chats, messages, directory, files }),
       sendMessage: new SendMessageUseCase(transaction, notifier),
       markChatRead: new MarkChatReadUseCase(chats, directory, notifier),
     }),
@@ -126,7 +137,18 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
     },
     outbox: {},
     sweep: [],
-    fileAccess: {},
+    fileAccess: {
+      message: (scope, id, tx) =>
+        canOpenMessageFile(
+          {
+            chats: new ChatDrizzleRepository(tx),
+            messages: new MessageDrizzleRepository(tx),
+            students: chatAccess(tx),
+          },
+          scope,
+          id,
+        ),
+    },
     channels: {},
     deletion: [],
   } satisfies AppModuleType<TransactionType>;

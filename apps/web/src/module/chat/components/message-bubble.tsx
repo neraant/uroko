@@ -1,11 +1,15 @@
+import type { FileDtoType } from "@workspace/contract/file/file.schema";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Row } from "@workspace/design-system/components/layout/row";
 import { cn } from "@workspace/design-system/lib/utils";
 import { useFormatter } from "next-intl";
 import type { ReactNode } from "react";
+import { MessageFiles } from "@/module/chat/components/message-files";
+import { MessageText } from "@/module/chat/components/message-text";
 
 type MessageBubbleProps = {
   text: string;
+  files: FileDtoType[];
   createdAt: Date;
   isOwn: boolean;
   author?: string;
@@ -13,7 +17,7 @@ type MessageBubbleProps = {
   children?: ReactNode;
 };
 
-export function MessageBubble({ text, createdAt, isOwn, author, status, children }: MessageBubbleProps) {
+export function MessageBubble({ text, files, createdAt, isOwn, author, status, children }: MessageBubbleProps) {
   const format = useFormatter();
 
   return (
@@ -26,7 +30,8 @@ export function MessageBubble({ text, createdAt, isOwn, author, status, children
         )}
       >
         {author && <span className="text-xs font-semibold">{author}</span>}
-        <p className="text-sm wrap-anywhere whitespace-pre-wrap">{text}</p>
+        {files.length > 0 && <MessageFiles files={files} />}
+        {text !== "" && <MessageText text={text} />}
         <Row gap="xs" justify="end" wrap={false} className="text-xs">
           <time dateTime={createdAt.toISOString()}>{format.dateTime(createdAt, "time")}</time>
           {status}

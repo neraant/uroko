@@ -1,9 +1,10 @@
 import type { WorkspaceType } from "@workspace/contract/shared/scope.schema";
-import type { ChatType, MessageType } from "#src/module/chat/domain/chat.entity";
+import type { ChatType, MessageType, MessageWindowType } from "#src/module/chat/domain/chat.entity";
+import type { FilePortType } from "#src/shared/file/file.port";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
 export type ChatSummaryType = ChatType & {
-  lastMessage: Pick<MessageType, "authorId" | "text" | "createdAt"> | null;
+  lastMessage: Pick<MessageType, "id" | "authorId" | "text" | "createdAt"> | null;
   unreadCount: number;
 };
 
@@ -27,11 +28,6 @@ export type ChatMemberType = {
   lastReadPosition: number;
 };
 
-export type MessageWindowType = {
-  since?: Date;
-  until?: Date;
-};
-
 export type ChatRepositoryType = {
   lockForMember(chatId: string, userId: string): Promise<ChatType | null>;
   findForMember(chatId: string, userId: string): Promise<ChatType | null>;
@@ -45,10 +41,19 @@ export type ChatRepositoryType = {
 
 export type NewMessageType = { id: string; chatId: string; authorId: string; text: string };
 
+export type ListMessagesQueryType = {
+  chatId: string;
+  before?: number;
+  limit: number;
+  hasMaterials?: boolean;
+} & MessageWindowType;
+
 export type MessageRepositoryType = {
-  insertOnce(message: NewMessageType): Promise<void>;
+  insertIfNew(message: NewMessageType): Promise<boolean>;
+  addLinks(messageId: string, links: string[]): Promise<void>;
+  listLinks(messageIds: string[]): Promise<Map<string, string[]>>;
   findById(id: string): Promise<MessageType | null>;
-  listByChat(query: { chatId: string; before?: number; limit: number } & MessageWindowType): Promise<MessageType[]>;
+  listByChat(query: ListMessagesQueryType): Promise<MessageType[]>;
 };
 
 export type ChatStudentRelationType = {
@@ -59,7 +64,10 @@ export type ChatStudentRelationType = {
 
 export type ChatAccessType = Pick<ChatDirectoryType, "findStudentRelation" | "isGroupMember">;
 
+export type ChatFilesType = Pick<FilePortType, "listFiles">;
+
 export type ChatTransactionPortsType = {
+  files: Pick<FilePortType, "listFiles" | "replaceFiles">;
   outbox: Pick<OutboxPortType, "rescheduleSweep">;
   students: ChatAccessType;
 };

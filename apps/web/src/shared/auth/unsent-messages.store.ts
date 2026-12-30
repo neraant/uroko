@@ -1,8 +1,10 @@
+import { fileDtoSchema } from "@workspace/contract/file/file.schema";
 import { z } from "zod";
 
 const unsentMessageSchema = z.object({
   messageId: z.uuid(),
   text: z.string(),
+  files: z.array(fileDtoSchema).default([]),
   createdAt: z.coerce.date(),
   errorText: z.string().nullable(),
 });

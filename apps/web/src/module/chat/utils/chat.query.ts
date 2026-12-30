@@ -7,4 +7,11 @@ export const messagesQuery = (chatId: string) =>
     getNextPageParam: ({ nextBefore }) => nextBefore,
   });
 
+export const materialsQuery = (chatId: string) =>
+  orpc.chat.materials.infiniteOptions({
+    input: (before: number | undefined) => ({ id: chatId, before }),
+    initialPageParam: undefined,
+    getNextPageParam: ({ nextBefore }) => nextBefore,
+  });
+
 export const chatQuery = (chatId: string) => orpc.chat.get.queryOptions({ input: { id: chatId } });

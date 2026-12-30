@@ -4,6 +4,7 @@ import {
   getChatInputSchema,
   listMessagesInputSchema,
   markChatReadInputSchema,
+  materialsPageSchema,
   messageDtoSchema,
   messagePageSchema,
   sendMessageInputSchema,
@@ -27,6 +28,15 @@ export const chatContract = {
     })
     .input(listMessagesInputSchema)
     .output(messagePageSchema),
+  materials: oc
+    .route({
+      method: "GET",
+      path: "/chats/{id}/materials",
+      summary: "List messages of a chat that have files or links, newest first",
+      tags: ["Chat"],
+    })
+    .input(listMessagesInputSchema)
+    .output(materialsPageSchema),
   send: oc
     .route({
       method: "POST",
