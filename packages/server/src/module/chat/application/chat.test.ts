@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createRouterClient, type ORPCError } from "@orpc/server";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { ChatErrorCode } from "@workspace/contract/chat/chat.error-code";
 import { ChatKind } from "@workspace/contract/chat/chat.schema";
+import { FileErrorCode } from "@workspace/contract/file/file.error-code";
 import { parseEnv } from "@workspace/contract/shared/env.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
@@ -40,7 +44,13 @@ async function createTestApp() {
   await db.insert(userTable).values(people.map(({ userId, ...user }) => ({ id: userId, ...user })));
 
   const logger = createLogger("silent");
-  const env = parseEnv({ DATABASE_URL: "unused", BETTER_AUTH_SECRET: SECRET, BETTER_AUTH_URL: BASE_URL });
+  const dataDir = await mkdtemp(join(tmpdir(), "chat-"));
+  const env = parseEnv({
+    DATABASE_URL: "unused",
+    BETTER_AUTH_SECRET: SECRET,
+    BETTER_AUTH_URL: BASE_URL,
+    DEV_DATA_DIR: dataDir,
+  });
   const services = createServices(env, logger);
   const auth = { secret: SECRET, baseUrl: BASE_URL, trustedOrigins: [BASE_URL], rateLimit: false };
   const { modules } = createApp({ db, logger, services, auth, apiDocs: false });
@@ -51,7 +61,28 @@ async function createTestApp() {
       context: { headers: new Headers(), logger, openScope: () => Promise.resolve(scope) },
     });
   };
-  return { database, services, events: modules.chat.events, as };
+
+  async function upload(actor: ActorType, { name = "notes.txt", workspace = actor } = {}): Promise<string> {
+    const files = createRouterClient(modules.file.router, {
+      context: { headers: new Headers(), logger, openScope: () => Promise.resolve({ actor, workspace }) },
+    });
+    const { id, request } = await files.createUpload({ name, size: 5 });
+    await services.storage.handleDevRequest?.(new Request(request.url, { ...request, body: "hello" }));
+    await files.completeUpload({ id });
+    return id;
+  }
+
+  async function openFile(actor: ActorType, id: string): Promise<number> {
+    const request = new Request(`${BASE_URL}/api/files/${id}`);
+    const openScope = () => Promise.resolve({ actor, workspace: actor });
+    return (await modules.file.api.handleOpen({ request, id, openScope })).status;
+  }
+
+  const drop = async () => {
+    await database.drop();
+    await rm(dataDir, { recursive: true });
+  };
+  return { database, services, events: modules.chat.events, as, upload, openFile, drop };
 }
 
 function createSignal() {
@@ -76,7 +107,7 @@ describe("chat", () => {
   });
 
   afterAll(async () => {
-    await app.database.drop();
+    await app.drop();
   });
 
   beforeEach(async () => {
@@ -213,6 +244,7 @@ describe("chat", () => {
       const locked = createSignal();
       const released = createSignal();
       const transaction = createChatTransaction(app.database.db, () => ({
+        files: { listFiles: () => Promise.resolve(new Map()), replaceFiles: () => Promise.resolve() },
         outbox: { rescheduleSweep: () => Promise.resolve() },
         students: {
           findStudentRelation: () => Promise.resolve({ id: miaCard, archivedAt: null, access: "active" }),
@@ -222,7 +254,7 @@ describe("chat", () => {
 
       const slow = transaction(async ({ chats, messages }) => {
         await chats.lockForMember(chatId, tutor.userId);
-        await messages.insertOnce({ id: randomUUID(), chatId, authorId: tutor.userId, text: "First" });
+        await messages.insertIfNew({ id: randomUUID(), chatId, authorId: tutor.userId, text: "First" });
         locked.send();
         await released.received;
       });
@@ -289,6 +321,135 @@ describe("chat", () => {
     });
   });
 
+  describe("files", () => {
+    const OPENED = 302;
+    const NOT_FOUND = 404;
+
+    const sendFiles = (
+      client: ReturnType<typeof app.as>,
+      chatId: string,
+      fileIds: string[],
+      messageId: string = randomUUID(),
+    ) => client.send({ id: chatId, messageId, text: "", fileIds });
+
+    it("are sent without a text, in the chosen order, and open for both sides but not for an outsider", async () => {
+      const chatId = await openDirectChat();
+      const fileIds = [await app.upload(mia, { name: "b.pdf" }), await app.upload(mia, { name: "a.png" })];
+
+      const sent = await sendFiles(app.as(mia), chatId, fileIds);
+
+      expect(sent.files.map(({ name }) => name)).toEqual(["b.pdf", "a.png"]);
+      const { items } = await app.as(tutor).messages({ id: chatId });
+      expect(items).toMatchObject([{ text: "", files: [{ name: "b.pdf" }, { name: "a.png" }] }]);
+      expect((await app.as(tutor).list()).items[0]?.lastMessage?.fileNames).toEqual(["b.pdf", "a.png"]);
+      for (const id of fileIds) {
+        const answers = await Promise.all([tutor, mia, leo, otherTutor].map((user) => app.openFile(user, id)));
+        expect(answers).toEqual([OPENED, OPENED, NOT_FOUND, NOT_FOUND]);
+      }
+    });
+
+    it("are attached once when the message is sent again, also in parallel", async () => {
+      const chatId = await openDirectChat();
+      const [fileId, messageId] = [await app.upload(mia), randomUUID()];
+      const sendOnce = () => sendFiles(app.as(mia), chatId, [fileId], messageId);
+
+      const answers = await Promise.all(Array.from({ length: 4 }, sendOnce));
+      answers.push(await sendOnce());
+
+      expect(answers.map(({ files }) => files.map(({ id }) => id))).toEqual(answers.map(() => [fileId]));
+      expect((await app.as(tutor).messages({ id: chatId })).items).toHaveLength(1);
+    });
+
+    it("of someone else are refused, and nothing is sent", async () => {
+      const chatId = await openDirectChat();
+      const fileId = await app.upload(tutor);
+
+      expect(await refusal(sendFiles(app.as(mia), chatId, [fileId]))).toBe(FileErrorCode.NotFound);
+
+      expect(await readTexts(tutor, chatId)).toEqual([]);
+      expect(await app.openFile(mia, fileId)).toBe(NOT_FOUND);
+    });
+
+    it("sent by an admin in the tutor's workspace open for the student", async () => {
+      const chatId = await openDirectChat();
+      const fileId = await app.upload(admin, { workspace: tutor });
+
+      await sendFiles(app.as(admin, tutor), chatId, [fileId]);
+
+      expect(await app.openFile(mia, fileId)).toBe(OPENED);
+    });
+
+    it("close for a disconnected student, also those they sent", async () => {
+      const chatId = await openDirectChat();
+      const fileIds = [await app.upload(mia), await app.upload(tutor)];
+      await sendFiles(app.as(mia), chatId, fileIds.slice(0, 1));
+      await sendFiles(app.as(tutor), chatId, fileIds.slice(1));
+
+      await app.database.db
+        .update(studentTable)
+        .set({ disconnectedAt: new Date() })
+        .where(eq(studentTable.id, miaCard));
+
+      expect(await Promise.all(fileIds.map((id) => app.openFile(mia, id)))).toEqual([NOT_FOUND, NOT_FOUND]);
+      expect(await Promise.all(fileIds.map((id) => app.openFile(tutor, id)))).toEqual([OPENED, OPENED]);
+    });
+
+    it("of messages an archived student cannot read in a group stay closed", async () => {
+      await connect(miaCard, mia);
+      await createGroup(miaCard);
+      const chatId = await findChat(mia, ChatKind.Group);
+      const [before, after] = [await app.upload(tutor), await app.upload(tutor)];
+      await sendFiles(app.as(tutor), chatId, [before]);
+      await app.database.db.update(studentTable).set({ archivedAt: new Date() }).where(eq(studentTable.id, miaCard));
+      await sendFiles(app.as(tutor), chatId, [after]);
+
+      expect([await app.openFile(mia, before), await app.openFile(mia, after)]).toEqual([OPENED, NOT_FOUND]);
+      const { items } = await app.as(mia).materials({ id: chatId });
+      expect(items.flatMap(({ files }) => files.map(({ id }) => id))).toEqual([before]);
+    });
+
+    it("from before another account joined the card stay closed to it", async () => {
+      const chatId = await openDirectChat();
+      const fileId = await app.upload(tutor);
+      await sendFiles(app.as(tutor), chatId, [fileId]);
+
+      await connect(miaCard, nina);
+
+      expect(await app.openFile(nina, fileId)).toBe(NOT_FOUND);
+      expect((await app.as(nina).materials({ id: chatId })).items).toEqual([]);
+    });
+  });
+
+  describe("materials", () => {
+    it("collect files and links page by page, newest first, and skip plain messages", async () => {
+      const chatId = await openDirectChat();
+      await send(app.as(tutor), chatId, "Read https://example.com/one, then (https://example.com/two_(b)).");
+      await send(app.as(tutor), chatId, "No links here: example, http:// and javascript:alert(1)");
+      const fileIds = [await app.upload(mia, { name: "essay.docx" })];
+      await app.as(mia).send({ id: chatId, messageId: randomUUID(), text: "HTTPS://example.com/three!", fileIds });
+      await send(app.as(mia), chatId, "Thanks");
+
+      const newest = await app.as(tutor).materials({ id: chatId, limit: 1 });
+      const older = await app.as(tutor).materials({ id: chatId, limit: 1, before: newest.nextBefore ?? undefined });
+
+      expect(newest.items).toMatchObject([
+        { isOwn: false, links: ["HTTPS://example.com/three"], files: [{ name: "essay.docx" }] },
+      ]);
+      expect(older).toMatchObject({
+        items: [{ isOwn: true, links: ["https://example.com/one", "https://example.com/two_(b)"], files: [] }],
+        nextBefore: null,
+      });
+    });
+
+    it("name a link once when a message repeats it", async () => {
+      const chatId = await openDirectChat();
+
+      await send(app.as(tutor), chatId, "https://example.com https://example.com");
+
+      expect((await app.as(mia).materials({ id: chatId })).items).toMatchObject([{ links: ["https://example.com"] }]);
+    });
+  });
+
   describe("the read mark", () => {
     const readReceipt = async (chatId: string) => (await app.as(tutor).get({ id: chatId })).readPosition;
 
@@ -336,7 +497,12 @@ describe("chat", () => {
 
       for (const client of [app.as(leo), app.as(otherTutor), app.as(admin), app.as(admin, leo)]) {
         for (const id of [chatId, randomUUID()]) {
-          const calls = [client.get({ id }), client.messages({ id }), client.markRead({ id, position: 1 })];
+          const calls = [
+            client.get({ id }),
+            client.messages({ id }),
+            client.materials({ id }),
+            client.markRead({ id, position: 1 }),
+          ];
           calls.push(send(client, id, "Let me in"));
           expect(await Promise.all(calls.map(refusal))).toEqual(calls.map(() => ChatErrorCode.NotFound));
         }

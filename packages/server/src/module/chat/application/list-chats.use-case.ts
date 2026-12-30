@@ -2,12 +2,14 @@ import { ChatKind, type ChatListDtoType } from "@workspace/contract/chat/chat.sc
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { canOpenChat, readMessageWindow } from "#src/module/chat/application/chat.access";
 import { readChatTitles } from "#src/module/chat/application/chat.titles";
-import type { ChatDirectoryType, ChatRepositoryType } from "#src/module/chat/application/port/chat.port";
+import type { ChatDirectoryType, ChatFilesType, ChatRepositoryType } from "#src/module/chat/application/port/chat.port";
+import { FileTarget } from "#src/shared/file/file.port";
 
 export class ListChatsUseCase {
   constructor(
     private readonly chats: ChatRepositoryType,
     private readonly directory: ChatDirectoryType,
+    private readonly files: ChatFilesType,
   ) {}
 
   async execute({ workspace }: ScopeType): Promise<ChatListDtoType> {
@@ -24,6 +26,10 @@ export class ListChatsUseCase {
       visible.push(summary);
     }
     const titles = await readChatTitles(this.directory, { chats: visible, viewerId: workspace.userId });
+    const files = await this.files.listFiles(
+      FileTarget.Message,
+      visible.flatMap(({ lastMessage }) => lastMessage?.id ?? []),
+    );
 
     return {
       items: visible.map(({ id, groupId, lastMessage, unreadCount }) => ({
@@ -33,6 +39,7 @@ export class ListChatsUseCase {
         lastMessage: lastMessage && {
           isOwn: lastMessage.authorId === workspace.userId,
           text: lastMessage.text,
+          fileNames: files.get(lastMessage.id)?.map(({ name }) => name) ?? [],
           createdAt: lastMessage.createdAt,
         },
         unreadCount,

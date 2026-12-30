@@ -6,9 +6,8 @@ import type {
   ChatSummaryType,
   ChatTransactionPortsType,
   ChatTransactionType,
-  MessageWindowType,
 } from "#src/module/chat/application/port/chat.port";
-import type { ChatType } from "#src/module/chat/domain/chat.entity";
+import type { ChatType, MessageWindowType } from "#src/module/chat/domain/chat.entity";
 import { MessageDrizzleRepository } from "#src/module/chat/infrastructure/message.drizzle.repository";
 
 const { createdAt: openedAt, ...chatColumns } = getTableColumns(chatTable);
@@ -51,9 +50,9 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
   }
 
   private selectSummaries(filter: ReturnType<typeof eq> | ReturnType<typeof and>, window: MessageWindowType) {
-    const { authorId, text, createdAt, position } = messageTable;
+    const { id, authorId, text, createdAt, position } = messageTable;
     const last = this.db
-      .select({ authorId, text, createdAt })
+      .select({ id, authorId, text, createdAt })
       .from(messageTable)
       .where(and(eq(messageTable.chatId, chatTable.id), inWindow(window)))
       .orderBy(desc(position))
@@ -76,7 +75,7 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
     return this.db
       .select({
         ...chatColumns,
-        lastMessage: { authorId: last.authorId, text: last.text, createdAt: last.createdAt },
+        lastMessage: { id: last.id, authorId: last.authorId, text: last.text, createdAt: last.createdAt },
         unreadCount: unread.total,
       })
       .from(chatMemberTable)
