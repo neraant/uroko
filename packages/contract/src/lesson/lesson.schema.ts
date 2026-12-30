@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { currencySchema } from "#src/shared/currency.schema";
 import { createPageSchema, paginationInputSchema } from "#src/shared/pagination.schema";
+import { textSchema } from "#src/shared/text.schema";
 
 export const MAX_CALL_STUDENTS = 9;
 
@@ -24,7 +25,9 @@ export type LessonAccessType = (typeof LessonAccess)[keyof typeof LessonAccess];
 export const durationMinutesSchema = z.coerce.number<number | string>().int().min(5).max(720);
 export const lessonPriceSchema = z.int().min(0).max(1_000_000_000);
 
-const startsAtSchema = z.coerce
+export const lessonReasonSchema = textSchema.max(500);
+
+export const startsAtSchema = z.coerce
   .date<Date | string>()
   .min(new Date("2000-01-01T00:00:00Z"))
   .max(new Date("2100-01-01T00:00:00Z"));
@@ -56,13 +59,6 @@ export const createLessonInputSchema = z
   })
   .refine(({ studentId, groupId }) => (studentId === null) !== (groupId === null), { path: ["studentId"] });
 export type CreateLessonInputType = z.infer<typeof createLessonInputSchema>;
-
-export const moveLessonInputSchema = z.object({
-  id: z.uuid(),
-  startsAt: startsAtSchema,
-  durationMinutes: durationMinutesSchema,
-});
-export type MoveLessonInputType = z.infer<typeof moveLessonInputSchema>;
 
 export const lessonDefaultsDtoSchema = z.object({
   durationMinutes: z.int(),
@@ -98,6 +94,7 @@ export const lessonDtoSchema = lessonListItemDtoSchema.extend({
   access: z.enum(LessonAccess),
   isTutor: z.boolean(),
   seriesId: z.uuid().nullable(),
+  cancelReason: z.string().nullable(),
   price: lessonPriceSchema,
   currency: currencySchema,
   summary: z.string().nullable(),

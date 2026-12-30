@@ -7,6 +7,7 @@ export function useRefreshOutcome(): () => Promise<unknown> {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: orpc.lesson.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.call.key() }),
       queryClient.invalidateQueries({ queryKey: orpc.billing.key() }),
       queryClient.invalidateQueries({ queryKey: orpc.student.list.key() }),
     ]);

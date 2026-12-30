@@ -134,6 +134,11 @@ export function changeSeries({ series, lessons, audience, fromDate, changes, now
   };
 }
 
+export const endSeries = (series: LessonSeriesType, fromDate: string): LessonSeriesType => ({
+  ...series,
+  recurrence: splitRecurrence(series.recurrence, fromDate).before,
+});
+
 export function changeLesson<TLesson extends EditableLessonType>(
   lesson: TLesson,
   { price, durationMinutes, ...changes }: Partial<Omit<SeriesTemplateType, "startTime">>,

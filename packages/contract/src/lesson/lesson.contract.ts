@@ -6,8 +6,13 @@ import {
   updateBusySlotInputSchema,
 } from "#src/lesson/busy-slot.schema";
 import { calendarDtoSchema, calendarInputSchema } from "#src/lesson/calendar.schema";
+import {
+  cancelLessonInputSchema,
+  changeLessonInputSchema,
+  createSeriesInputSchema,
+  moveLessonInputSchema,
+} from "#src/lesson/lesson-series.schema";
 import { lessonMaterialsDtoSchema, saveLessonMaterialsInputSchema } from "#src/lesson/lesson-materials.schema";
-import { changeLessonInputSchema, createSeriesInputSchema } from "#src/lesson/lesson-series.schema";
 import {
   correctLessonStatusInputSchema,
   markAttendanceInputSchema,
@@ -20,7 +25,6 @@ import {
   lessonDtoSchema,
   lessonPageSchema,
   listLessonsInputSchema,
-  moveLessonInputSchema,
   overlapDtoSchema,
 } from "#src/lesson/lesson.schema";
 import { oc } from "#src/shared/base.contract";
@@ -79,8 +83,12 @@ export const lessonContract = {
     .input(saveLessonMaterialsInputSchema)
     .output(z.void()),
   move: oc
-    .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson", tags })
+    .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson or its series", tags })
     .input(moveLessonInputSchema)
+    .output(z.void()),
+  cancel: oc
+    .route({ method: "POST", path: "/lessons/{id}/cancel", summary: "Cancel a lesson or its series", tags })
+    .input(cancelLessonInputSchema)
     .output(z.void()),
   correctStatus: oc
     .route({ method: "PUT", path: "/lessons/{id}/status", summary: "Say whether a past lesson took place", tags })
