@@ -9,7 +9,8 @@ import type {
 } from "#src/module/billing/application/port/payment.port";
 import type { PaymentRevisionType, PaymentType } from "#src/module/billing/domain/payment.entity";
 
-const { updatedAt: _updatedAt, ...paymentColumns } = getTableColumns(paymentTable);
+const { updatedAt: _updatedAt, ...columns } = getTableColumns(paymentTable);
+export const paymentColumns = columns;
 
 export class PaymentDrizzleRepository implements PaymentRepositoryType {
   constructor(private readonly db: DbClientType) {}
@@ -75,6 +76,6 @@ export const createPaymentTransaction =
 
 type PaymentRecordType = Omit<PaymentType, "currency"> & { currency: string };
 
-function toPayment(row: PaymentRecordType): PaymentType {
+export function toPayment(row: PaymentRecordType): PaymentType {
   return { ...row, currency: currencySchema.parse(row.currency) };
 }

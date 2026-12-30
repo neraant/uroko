@@ -5,7 +5,7 @@ import { textSchema } from "#src/shared/text.schema";
 export const PaymentMethod = { Cash: "cash", Card: "card", Transfer: "transfer", Other: "other" } as const;
 export type PaymentMethodType = (typeof PaymentMethod)[keyof typeof PaymentMethod];
 
-const EARLIEST_DATE = "2000-01-01";
+export const EARLIEST_PAYMENT_DATE = "2000-01-01";
 const EARLIEST_TIME_ZONE_OFFSET_MS = 14 * 60 * 60_000;
 
 const getLatestDateOnEarth = (): string =>
@@ -13,7 +13,7 @@ const getLatestDateOnEarth = (): string =>
 
 const paymentFieldsSchema = z.object({
   amount: z.int().min(1).max(1_000_000_000),
-  paidOn: z.iso.date().refine((date) => date >= EARLIEST_DATE && date <= getLatestDateOnEarth()),
+  paidOn: z.iso.date().refine((date) => date >= EARLIEST_PAYMENT_DATE && date <= getLatestDateOnEarth()),
   method: z.enum(PaymentMethod),
   comment: textSchema
     .max(500)
