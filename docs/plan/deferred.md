@@ -36,12 +36,12 @@ Also incomplete until these tasks are done:
 
 ## Independent review
 
-Suspended on 2026-12-25. PRs merged since then had tests and green CI, but no `correctness-review` or `security-review` by a separate agent. To catch up, review every PR that has "No independent review" under Risks. Start with access rights: files, invitations, chats, calls and payments.
+There is none since 2026-12-25, Anton confirmed it on 2026-12-30: e2e and unit tests replace it. Merged without `correctness-review` and `security-review`, or with no record of them: #38, #41 to #50 and everything after. In #28, #29 and #31 only the last changes were not reviewed. If a review is wanted later, start with access rights: files, invitations, chats, calls and payments.
 
 ## Taking a task back
 
 1. Set its status to `todo` and remove its row here.
 2. Add its criteria to a check: a new `V` task or V01 and V02 if they are not done.
-3. Restore what waited for it: D01 shows move requests (L05), A04 also deletes photos, homework boards, recordings, packages and the Google connection (A05, B07, C07, M03, G01).
+3. Restore what waited for it: D01 shows move requests (L05), A04 also deletes photos, homework boards, recordings and packages (A05, B07, C07, M03).
 
 A note in another task that mentions a deferred task can be skipped until then.
