@@ -12,7 +12,7 @@ export class CreateLessonUseCase {
     { actor, workspace }: ScopeType,
     { studentId, groupId, price, ...input }: CreateLessonInputType,
   ): Promise<{ id: string }> {
-    return this.transaction(async ({ lessons, people, notifyCreated, publish, outbox }) => {
+    return this.transaction(async ({ lessons, people, notifyCreated, publish, completeIfEnded, outbox }) => {
       if (groupId !== null) {
         await lessons.lockGroup(groupId);
       }
@@ -29,6 +29,7 @@ export class CreateLessonUseCase {
       });
       await lessons.insert(lesson);
       await publish({ type: "lesson.changed", actorId: actor.userId, lessonId: lesson.id });
+      await completeIfEnded([lesson.id], actor.userId);
       await outbox.rescheduleSweep();
 
       if (lesson.startsAt > new Date()) {

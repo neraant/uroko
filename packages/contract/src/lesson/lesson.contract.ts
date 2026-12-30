@@ -9,6 +9,11 @@ import { calendarDtoSchema, calendarInputSchema } from "#src/lesson/calendar.sch
 import { lessonMaterialsDtoSchema, saveLessonMaterialsInputSchema } from "#src/lesson/lesson-materials.schema";
 import { changeLessonInputSchema, createSeriesInputSchema } from "#src/lesson/lesson-series.schema";
 import {
+  correctLessonStatusInputSchema,
+  markAttendanceInputSchema,
+  saveLessonSummaryInputSchema,
+} from "#src/lesson/lesson-outcome.schema";
+import {
   createLessonInputSchema,
   findOverlapsInputSchema,
   lessonDefaultsDtoSchema,
@@ -76,6 +81,23 @@ export const lessonContract = {
   move: oc
     .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson", tags })
     .input(moveLessonInputSchema)
+    .output(z.void()),
+  correctStatus: oc
+    .route({ method: "PUT", path: "/lessons/{id}/status", summary: "Say whether a past lesson took place", tags })
+    .input(correctLessonStatusInputSchema)
+    .output(z.void()),
+  markAttendance: oc
+    .route({
+      method: "PUT",
+      path: "/lessons/{id}/attendance/{studentId}",
+      summary: "Mark whether a student attended a completed lesson",
+      tags,
+    })
+    .input(markAttendanceInputSchema)
+    .output(z.void()),
+  saveSummary: oc
+    .route({ method: "PUT", path: "/lessons/{id}/summary", summary: "Write the summary of a completed lesson", tags })
+    .input(saveLessonSummaryInputSchema)
     .output(z.void()),
   calendar: oc
     .route({ method: "GET", path: "/calendar", summary: "List lessons and busy time in a period", tags })

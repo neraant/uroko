@@ -3,6 +3,8 @@ import { NotificationType } from "@workspace/contract/notification/notification.
 import type { createAuthModule } from "#src/module/auth/auth.api";
 import type { GroupApiType } from "#src/module/group/group.api";
 import { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
+import { completeEndedLessons, CompleteLessonsUseCase } from "#src/module/lesson/application/complete-lessons.use-case";
+import { CorrectStatusUseCase } from "#src/module/lesson/application/correct-status.use-case";
 import { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
 import { CreateSeriesUseCase } from "#src/module/lesson/application/create-series.use-case";
@@ -15,11 +17,14 @@ import { GetMaterialsUseCase } from "#src/module/lesson/application/get-material
 import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
 import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
 import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
+import { MarkAttendanceUseCase } from "#src/module/lesson/application/mark-attendance.use-case";
 import { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
+import type { CompleteIfEndedType } from "#src/module/lesson/application/port/lesson-outcome.port";
 import type { SeriesTransactionType } from "#src/module/lesson/application/port/lesson-series.port";
 import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
 import { SaveMaterialsUseCase } from "#src/module/lesson/application/save-materials.use-case";
+import { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
 import { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
@@ -31,6 +36,11 @@ import {
   createLessonMaterialsTransaction,
   LessonMaterialsDrizzleRepository,
 } from "#src/module/lesson/infrastructure/lesson-materials.drizzle.repository";
+import {
+  createLessonOutcomeContext,
+  createLessonOutcomeTransaction,
+  LessonOutcomeDrizzleRepository,
+} from "#src/module/lesson/infrastructure/lesson-outcome.drizzle.repository";
 import {
   createSeriesTransaction,
   LessonSeriesDrizzleRepository,
@@ -87,6 +97,11 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
     setDiscount: setDiscount.execute.bind(setDiscount),
   });
 
+  const completeIfEndedIn =
+    (tx: TransactionType): CompleteIfEndedType =>
+    (ids, actorId) =>
+      completeEndedLessons(createLessonOutcomeContext(tx, publish), { ids, now: new Date(), actorId });
+
   const transaction: LessonTransactionType = (work) =>
     db.transaction((tx) =>
       work({
@@ -101,6 +116,7 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
             uniqueKey: `lesson-created:${lesson.id}`,
           }),
         publish: (event) => publish(tx, event),
+        completeIfEnded: completeIfEndedIn(tx),
         outbox: outbox.bindTo(tx),
       }),
     );
@@ -116,6 +132,7 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
         uniqueKey: `lesson-series-created:${series.firstLessons[0].startsAt.toISOString()}:${studentId}`,
       }),
     publish: (event) => publish(tx, event),
+    completeIfEnded: completeIfEndedIn(tx),
     outbox: outbox.bindTo(tx),
   }));
 
@@ -129,6 +146,9 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
   const getPeople = () => createPeople(db);
   const titles = new LessonTitleQuery(getPeople);
   const busySlots = new BusySlotDrizzleRepository(db);
+  const outcomes = new LessonOutcomeDrizzleRepository(db);
+  const outcomeTransaction = createLessonOutcomeTransaction(db, publish);
+  const completeLessons = new CompleteLessonsUseCase(outcomeTransaction, outcomes, logger);
   const extendSeries = new ExtendSeriesUseCase(seriesTransaction, series, logger);
 
   return {
@@ -149,6 +169,9 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
       findOverlaps: new FindOverlapsUseCase(lessons, titles),
       moveLesson: new MoveLessonUseCase(transaction),
+      correctStatus: new CorrectStatusUseCase(outcomeTransaction),
+      markAttendance: new MarkAttendanceUseCase(outcomeTransaction),
+      saveSummary: new SaveSummaryUseCase(outcomeTransaction),
       readCalendar: new ReadCalendarUseCase(new CalendarDrizzleRepository(db), busySlots, () => ({
         users: modules().auth.api,
         students: modules().student.api,
@@ -171,7 +194,14 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
         ),
     },
     outbox: {},
-    sweep: [{ name: "extend-series", run: (now) => extendSeries.execute(now) }],
+    sweep: [
+      { name: "extend-series", run: (now) => extendSeries.execute(now) },
+      {
+        name: "complete-lessons",
+        run: (now) => completeLessons.execute(now),
+        nextDue: (after, until) => outcomes.findNextEnd(after, until),
+      },
+    ],
     fileAccess: {
       [FileTarget.Lesson]: async (scope, id, tx) => canOpenMaterials(await createReads(tx).open(scope, id)),
     },
