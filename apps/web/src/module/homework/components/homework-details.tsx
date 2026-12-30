@@ -7,12 +7,11 @@ import { PageContainer } from "@workspace/design-system/components/layout/page";
 import { Row } from "@workspace/design-system/components/layout/row";
 import { Badge } from "@workspace/design-system/components/ui/badge";
 import { Card } from "@workspace/design-system/components/ui/card";
-import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useFormatter, useTranslations } from "next-intl";
 import type { ComponentProps } from "react";
 import { HomeworkActions } from "@/module/homework/components/homework-actions";
 import { HomeworkContent } from "@/module/homework/components/homework-content";
-import { SubmissionBadge } from "@/module/homework/components/submission-badge";
+import { WorkRow } from "@/module/homework/components/work-row";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 const viewVariants: Record<HomeworkViewType, ComponentProps<typeof Badge>["variant"]> = {
@@ -47,10 +46,7 @@ export function HomeworkDetails({ id }: HomeworkDetailsProps) {
           <Card.Title as="h2">{t("card.students")}</Card.Title>
           <Column as="ul" gap="sm">
             {works.map((work) => (
-              <Row key={work.id} as="li" justify="between">
-                <Typography className="min-w-0 break-words">{work.studentName}</Typography>
-                {view === HomeworkView.Assigned && <SubmissionBadge status={work.status} isLate={work.isLate} />}
-              </Row>
+              <WorkRow key={work.id} homeworkId={id} work={work} isAssigned={view === HomeworkView.Assigned} />
             ))}
           </Column>
         </Card>

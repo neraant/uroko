@@ -5,5 +5,10 @@ export const HomeworkErrorCode = {
   StudentUnavailable: "HOMEWORK_STUDENT_UNAVAILABLE",
   LessonUnavailable: "HOMEWORK_LESSON_UNAVAILABLE",
   DueInPast: "HOMEWORK_DUE_IN_PAST",
+  ReadOnly: "HOMEWORK_READ_ONLY",
+  EmptyWork: "HOMEWORK_EMPTY_WORK",
+  NotEditable: "HOMEWORK_NOT_EDITABLE",
+  NotWithdrawable: "HOMEWORK_NOT_WITHDRAWABLE",
+  SubmittedByStudent: "HOMEWORK_SUBMITTED_BY_STUDENT",
 } as const;
 export type HomeworkErrorCodeType = (typeof HomeworkErrorCode)[keyof typeof HomeworkErrorCode];

@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { FileDtoType } from "@workspace/contract/file/file.schema";
 import {
   type CreateHomeworkInputType,
   HOMEWORK_FILES_MAX,
@@ -56,10 +55,10 @@ export function HomeworkForm({ defaultValues, homework, cancelHref, onSubmit }: 
     resolver: zodResolver(homeworkFormSchema, { error: toIssueText }),
     defaultValues,
   });
-  const { control, formState, handleSubmit, setError } = form;
-  const dueDate = useWatch({ control, name: "dueDate" });
+  const { control, formState, handleSubmit, setError, clearErrors, setValue } = form;
+  const [dueDate, fileIds] = useWatch({ control, name: ["dueDate", "fileIds"] });
   const view = homework?.view ?? HomeworkView.Draft;
-  const attached: FileDtoType[] = homework?.files ?? [];
+  const attached = (homework?.files ?? []).filter(({ id }) => fileIds.includes(id));
   const isBusy = formState.isSubmitting || uploads.isUploading;
 
   const save = (isAssigned: boolean) =>
@@ -82,7 +81,19 @@ export function HomeworkForm({ defaultValues, homework, cancelHref, onSubmit }: 
           <FormError>{formState.errors.root?.message}</FormError>
           <TextField control={control} name="title" label={t("title")} autoComplete="off" />
           <TextareaField control={control} name="description" label={t("description")} rows={6} />
-          <FilesField form={form} attached={attached} uploads={uploads} />
+          <FilesField
+            attached={attached}
+            uploads={uploads}
+            error={formState.errors.fileIds?.message}
+            onDetach={(fileId) =>
+              setValue(
+                "fileIds",
+                fileIds.filter((id) => id !== fileId),
+                { shouldDirty: true },
+              )
+            }
+            onErrorChange={(message) => (message ? setError("fileIds", { message }) : clearErrors("fileIds"))}
+          />
           <LinksField form={form} />
           {view !== HomeworkView.Template && (
             <>

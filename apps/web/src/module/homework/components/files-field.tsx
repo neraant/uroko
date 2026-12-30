@@ -6,40 +6,35 @@ import { Column } from "@workspace/design-system/components/layout/column";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { FieldError, FieldLegend, FieldSet } from "@workspace/design-system/components/ui/field";
 import { useTranslations } from "next-intl";
-import { type UseFormReturn, useWatch } from "react-hook-form";
-import type { HomeworkFormType } from "@/module/homework/schema/homework-form.schema";
 import { FileUploader } from "@/shared/file/file-uploader";
 import type { useFileUploads } from "@/shared/file/use-file-uploads";
 import { FileLink } from "@/shared/file/viewer/file-link";
 
 type FilesFieldProps = {
-  form: UseFormReturn<HomeworkFormType>;
   attached: FileDtoType[];
   uploads: ReturnType<typeof useFileUploads>;
+  error?: string;
+  onDetach: (fileId: string) => void;
+  onErrorChange: (message: string | undefined) => void;
 };
 
-export function FilesField({ form, attached, uploads }: FilesFieldProps) {
+export function FilesField({ attached, uploads, error, onDetach, onErrorChange }: FilesFieldProps) {
   const t = useTranslations("homework.form");
-  const fileIds = useWatch({ control: form.control, name: "fileIds" });
-  const kept = attached.filter((file) => fileIds.includes(file.id));
-  const remaining = HOMEWORK_FILES_MAX - fileIds.length - uploads.uploads.length;
+  const remaining = HOMEWORK_FILES_MAX - attached.length - uploads.uploads.length;
 
   function add(files: File[]) {
-    form.clearErrors("fileIds");
-    if (files.length > remaining) {
-      form.setError("fileIds", { message: t("filesMax", { max: HOMEWORK_FILES_MAX }) });
-    }
+    onErrorChange(files.length > remaining ? t("filesMax", { max: HOMEWORK_FILES_MAX }) : undefined);
     uploads.add(files.slice(0, Math.max(0, remaining)));
   }
 
   return (
     <FieldSet>
       <FieldLegend variant="label">{t("files")}</FieldLegend>
-      {kept.length > 0 && (
+      {attached.length > 0 && (
         <Column as="ul" gap="sm">
-          {kept.map((file) => (
+          {attached.map((file) => (
             <li key={file.id} className="flex items-center gap-2">
-              <FileLink file={file} className="min-w-0 flex-1 truncate underline">
+              <FileLink file={file} className="min-w-0 flex-1 truncate text-left underline">
                 {file.name}
               </FileLink>
               <Button
@@ -47,13 +42,7 @@ export function FilesField({ form, attached, uploads }: FilesFieldProps) {
                 variant="ghost"
                 size="sm"
                 aria-label={t("removeFile", { name: file.name })}
-                onClick={() =>
-                  form.setValue(
-                    "fileIds",
-                    fileIds.filter((id) => id !== file.id),
-                    { shouldDirty: true },
-                  )
-                }
+                onClick={() => onDetach(file.id)}
               >
                 {t("removeFile", { name: file.name })}
               </Button>
@@ -62,7 +51,7 @@ export function FilesField({ form, attached, uploads }: FilesFieldProps) {
         </Column>
       )}
       <FileUploader uploads={uploads.uploads} add={add} retry={uploads.retry} remove={uploads.remove} />
-      <FieldError>{form.formState.errors.fileIds?.message}</FieldError>
+      <FieldError>{error}</FieldError>
     </FieldSet>
   );
 }

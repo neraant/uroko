@@ -5,6 +5,7 @@ export const fileEn = {
     title: "Choose files or drop them here",
     hint: "Images, PDFs, documents, audio, video and archives, up to 50 MB each",
     list: "Files",
+    takePhoto: "Take a photo",
     progress: "Uploading {name}",
     ready: "Uploaded",
     retry: "Try again",

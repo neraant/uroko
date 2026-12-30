@@ -1,5 +1,5 @@
 import { toast } from "@workspace/design-system/components/ui/toast";
-import { unsentMessages } from "@/shared/auth/unsent-messages.store";
+import { clearUnsent } from "@/shared/auth/clear-unsent";
 import { authClient } from "@/shared/auth/auth.client";
 import { beginSessionChange, endSessionChange } from "@/shared/auth/session-change";
 import { useSessionChange } from "@/shared/auth/use-session-change";
@@ -20,7 +20,7 @@ export function useSignOut() {
       return;
     }
 
-    unsentMessages.clear();
+    clearUnsent();
     changeSession(routes.signIn);
   };
 }

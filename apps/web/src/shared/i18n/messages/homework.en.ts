@@ -77,6 +77,30 @@ export const homeworkEn = {
     from: "From {name}",
     changed: "The tutor changed this homework on {date}",
   },
+  work: {
+    title: "Your work",
+    text: "Answer",
+    submit: "Submit",
+    overdue: "The due date has passed. You can still submit the work, it will be marked as late.",
+    filesNotUploaded: "Some files didn’t upload. Try them again or remove them.",
+    readOnly: "You can read this homework, but you can no longer submit it.",
+    draft: {
+      untouched: "Your draft is saved automatically.",
+      saving: "Saving the draft…",
+      saved: "Draft saved",
+      offline: "No connection. Your text is kept in this browser, and we’ll save it when you’re back online.",
+    },
+    otherText: {
+      title: "This browser has another version of your answer that wasn’t saved",
+      use: "Use it",
+    },
+    submittedAt: "Submitted on {date}",
+    markedAt: "The tutor marked it as submitted on {date}",
+    withdraw: "Withdraw and edit",
+    withdrawHint: "You can withdraw the work and correct it until the tutor starts the review.",
+    withdrawLateHint:
+      "You can withdraw the work until the tutor starts the review. The due date has passed, so it will be marked as late when you submit it again.",
+  },
   card: {
     title: "Assignment",
     view: {
@@ -87,6 +111,10 @@ export const homeworkEn = {
     files: "Files",
     links: "Links",
     students: "Students",
+    markSubmitted: "Mark as submitted",
+    markSubmittedFor: "Mark as submitted: {name}",
+    undoMark: "Undo",
+    undoMarkFor: "Undo the mark: {name}",
     lesson: "Lesson on {date}",
     edit: "Edit",
     use: "Use",
@@ -108,6 +136,11 @@ export const homeworkEn = {
     [HomeworkErrorCode.StudentUnavailable]:
       "One of the students is no longer in the group or is in the archive. Remove them and try again.",
     [HomeworkErrorCode.LessonUnavailable]: "This lesson no longer exists.",
+    [HomeworkErrorCode.ReadOnly]: "You are in the tutor’s archive, so you can only read this homework.",
+    [HomeworkErrorCode.EmptyWork]: "Write an answer or attach a file.",
+    [HomeworkErrorCode.NotEditable]: "This work is already submitted.",
+    [HomeworkErrorCode.NotWithdrawable]: "This work can’t be withdrawn: it isn’t submitted, or its review has started.",
+    [HomeworkErrorCode.SubmittedByStudent]: "This student has an account and submits the work themselves.",
     [HomeworkErrorCode.DueInPast]: "This date has already passed. Choose a later one.",
   } satisfies Record<HomeworkErrorCodeType, string>,
   lesson: {
