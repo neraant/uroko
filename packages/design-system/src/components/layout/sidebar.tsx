@@ -1,6 +1,7 @@
 "use client";
 
 import { useLabels } from "@workspace/design-system/components/layout/labels-provider";
+import { Row } from "@workspace/design-system/components/layout/row";
 import { UserAvatar } from "@workspace/design-system/components/ui/user-avatar";
 import { getInitials } from "@workspace/design-system/lib/initials";
 import { Avatar, AvatarFallback } from "@workspace/design-system/components/ui/avatar";
@@ -54,6 +55,8 @@ type SidebarLayoutProps = PropsWithChildren<{
   pathname: string;
   user: SidebarUserType;
   accountMenu?: ReactNode;
+  footerItem?: ReactNode;
+  phoneAction?: ReactNode;
   signOutLabel: string;
   onSignOut: VoidFunction;
   homeHref: string;
@@ -221,6 +224,8 @@ export function SidebarLayout({
   pathname,
   user,
   accountMenu,
+  footerItem,
+  phoneAction,
   homeHref,
   linkAs,
   signOutLabel,
@@ -245,6 +250,7 @@ export function SidebarLayout({
         </SidebarContent>
         <SidebarFooter>
           <SidebarMenu>
+            {footerItem && <SidebarMenuItem className="hidden md:block">{footerItem}</SidebarMenuItem>}
             <SidebarMenuItem>
               <SidebarAccountMenu user={user} signOutLabel={signOutLabel} onSignOut={onSignOut}>
                 {accountMenu}
@@ -255,7 +261,10 @@ export function SidebarLayout({
         <SidebarRail />
       </Sidebar>
       <SidebarInset>
-        <SidebarTrigger className="mb-4 self-start md:hidden" />
+        <Row justify="between" wrap={false} className="mb-4 md:hidden">
+          <SidebarTrigger />
+          {phoneAction}
+        </Row>
         {children}
       </SidebarInset>
     </SidebarProvider>

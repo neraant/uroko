@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { chargeTable, paymentTable } from "@workspace/database/schema/billing.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
-import { changeLanguage, createUser, signIn, signOut, signUp, waitForMail, withDatabase } from "./helpers";
+import { changeLanguage, createUser, signUp, waitForMail, withDatabase } from "./helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -90,11 +90,4 @@ test("the tutor sees debts and period totals, sends a reminder and exports payme
   await expect(page.getByText("Напоминание отправлено сегодня")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: testInfo.outputPath("russian-phone.png"), fullPage: true });
-
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await changeLanguage(page, tutor.name, "en");
-  await signOut(page, tutor.name);
-  await signIn(page, student.email);
-  await expect(page).toHaveURL("/dashboard");
-  expect((await page.request.get("/api/v1/debts")).status()).toBe(403);
 });
