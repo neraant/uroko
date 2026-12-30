@@ -1,5 +1,10 @@
 import { ChangeScope } from "@workspace/contract/lesson/lesson-series.schema";
-import { durationMinutesSchema, lessonFormatSchema, lessonPriceSchema } from "@workspace/contract/lesson/lesson.schema";
+import {
+  durationMinutesSchema,
+  lessonFormatSchema,
+  lessonPriceSchema,
+  lessonReasonSchema,
+} from "@workspace/contract/lesson/lesson.schema";
 import { z } from "zod";
 
 export const editLessonFormSchema = z.object({
@@ -8,5 +13,6 @@ export const editLessonFormSchema = z.object({
   format: lessonFormatSchema,
   topic: z.string(),
   scope: z.enum(ChangeScope),
+  reason: lessonReasonSchema,
 });
 export type EditLessonFormType = z.input<typeof editLessonFormSchema>;

@@ -1,3 +1,4 @@
+import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { lessonParticipantTable, lessonSeriesTable, lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -59,6 +60,17 @@ export class LessonSeriesDrizzleRepository implements LessonSeriesRepositoryType
           discount: sql`least(${lessonParticipantTable.discount}, excluded.price)`,
         },
       });
+  }
+
+  async cancelLessons(ids: string[], { reason, isCharged }: { reason: string | null; isCharged: boolean }) {
+    await this.db
+      .update(lessonTable)
+      .set({ status: LessonStatus.Cancelled, cancelReason: reason, updatedAt: new Date() })
+      .where(inArray(lessonTable.id, ids));
+    await this.db
+      .update(lessonParticipantTable)
+      .set({ isCharged })
+      .where(inArray(lessonParticipantTable.lessonId, ids));
   }
 
   async lockGroup(groupId: string): Promise<void> {
