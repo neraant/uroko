@@ -87,13 +87,31 @@ test("a tutor creates a weekly series and changes this and the following lessons
     .click();
   await expect(page.getByText("Speaking")).toBeHidden();
 
+  await page.getByRole("button", { name: "Edit materials" }).click();
+  await page.getByLabel("Topic", { exact: true }).fill("Listening");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Listening")).toBeVisible();
+  await page.getByRole("link", { name: "Change" }).click();
+  await waitForForm(page);
+  await page.getByRole("radio", { name: "The whole series" }).click();
+  await page.getByLabel("Duration, minutes").fill("45");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/6:00.*6:45/)).toBeVisible();
+  await page.goto(`/students/${miaId}/lessons`);
+  await page
+    .getByRole("link", { name: /Mia Novak/ })
+    .last()
+    .click();
+  await expect(page.getByText("Speaking")).toBeVisible();
+  await expect(page.getByText(/6:00.*6:45/)).toBeVisible();
+
   const studentContext = await browser.newContext();
   const studentPage = await studentContext.newPage();
   await signIn(studentPage, student.email);
   await expect(studentPage).toHaveURL("/dashboard");
   await studentPage.goto("/calendar?view=list");
   await expect(studentPage.getByText("Anna Petrova").first()).toBeVisible();
-  await expect(studentPage.getByText(/6:00.*7:00/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(studentPage.getByText(/6:00.*6:45/).first()).toBeVisible({ timeout: 15_000 });
   await studentPage.screenshot({ path: testInfo.outputPath("student-series.png"), fullPage: true });
   await studentContext.close();
 });

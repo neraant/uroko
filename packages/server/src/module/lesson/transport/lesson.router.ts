@@ -10,10 +10,12 @@ import type { DeleteBusySlotUseCase } from "#src/module/lesson/application/delet
 import type { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import type { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import type { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
+import type { GetMaterialsUseCase } from "#src/module/lesson/application/get-materials.use-case";
 import type { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
 import type { MarkAttendanceUseCase } from "#src/module/lesson/application/mark-attendance.use-case";
 import type { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
+import type { SaveMaterialsUseCase } from "#src/module/lesson/application/save-materials.use-case";
 import type { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
 import type { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
 import {
@@ -29,6 +31,8 @@ type LessonUseCasesType = {
   changeLesson: ChangeLessonUseCase;
   listLessons: ListLessonsUseCase;
   getLesson: GetLessonUseCase;
+  getMaterials: GetMaterialsUseCase;
+  saveMaterials: SaveMaterialsUseCase;
   getDefaults: GetLessonDefaultsUseCase;
   findOverlaps: FindOverlapsUseCase;
   moveLesson: MoveLessonUseCase;
@@ -62,6 +66,12 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
     get: os.get
       .use(requireParticipant)
       .handler(({ context, input }) => useCases.getLesson.execute(context.scope, input)),
+    materials: os.materials
+      .use(requireParticipant)
+      .handler(({ context, input }) => useCases.getMaterials.execute(context.scope, input)),
+    saveMaterials: os.saveMaterials
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.saveMaterials.execute(context.scope, input)),
     move: os.move.use(requireTutor).handler(({ context, input }) => useCases.moveLesson.execute(context.scope, input)),
     correctStatus: os.correctStatus
       .use(requireTutor)

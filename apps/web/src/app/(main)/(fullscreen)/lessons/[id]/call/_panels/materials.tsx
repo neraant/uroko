@@ -1,21 +1,25 @@
 "use client";
 
-import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useTranslations } from "next-intl";
+import { Suspense } from "react";
+import { LessonFiles } from "@/module/lesson/components/lesson-files";
+import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { SectionCard } from "@/shared/layout/section-card";
 
 type MaterialsPanelProps = {
   lessonId: string;
 };
 
-export function MaterialsPanel(_props: MaterialsPanelProps) {
+export function MaterialsPanel({ lessonId }: MaterialsPanelProps) {
   const t = useTranslations("lesson.materials");
 
   return (
     <SectionCard title={t("title")}>
-      <Typography variant="text-sm" color="muted">
-        {t("empty")}
-      </Typography>
+      <SectionErrorBoundary>
+        <Suspense fallback={<LessonFiles.Skeleton />}>
+          <LessonFiles lessonId={lessonId} />
+        </Suspense>
+      </SectionErrorBoundary>
     </SectionCard>
   );
 }
