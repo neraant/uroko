@@ -1,3 +1,4 @@
+import type { CompleteIfEndedType } from "#src/module/lesson/application/port/lesson-outcome.port";
 import type { LessonPeoplePortType } from "#src/module/lesson/application/port/lesson.port";
 import type {
   EditableLessonType,
@@ -34,6 +35,7 @@ export type SeriesContextType = {
   outbox: Pick<OutboxPortType, "rescheduleSweep">;
   notifyCreated: (notice: SeriesCreatedNoticeType) => Promise<void>;
   publish: (event: AppEventType<"lesson.changed">) => Promise<void>;
+  completeIfEnded: CompleteIfEndedType;
 };
 
 export type SeriesTransactionType = <TResult>(
