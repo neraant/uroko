@@ -13,11 +13,12 @@ type OutgoingMessageProps = {
 
 export function OutgoingMessage({ message, onSendAgain, onDiscard }: OutgoingMessageProps) {
   const t = useTranslations("chat.message");
-  const { text, createdAt, errorText, isSending } = message;
+  const { text, files, createdAt, errorText, isSending } = message;
 
   return (
     <MessageBubble
       text={text}
+      files={files}
       createdAt={createdAt}
       isOwn
       status={

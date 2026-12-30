@@ -100,7 +100,17 @@ export const lessonDtoSchema = lessonListItemDtoSchema.extend({
   seriesId: z.uuid().nullable(),
   price: lessonPriceSchema,
   currency: currencySchema,
+  summary: z.string().nullable(),
   /** A student sees only themselves here. */
-  participants: z.array(z.object({ studentId: z.uuid(), name: z.string(), price: z.int(), currency: currencySchema })),
+  participants: z.array(
+    z.object({
+      studentId: z.uuid(),
+      name: z.string(),
+      price: z.int(),
+      currency: currencySchema,
+      isPresent: z.boolean(),
+      isCharged: z.boolean(),
+    }),
+  ),
 });
 export type LessonDtoType = z.infer<typeof lessonDtoSchema>;

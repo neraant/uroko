@@ -21,6 +21,7 @@ export const chatRu: TranslationType<typeof chatEn> = {
   },
   room: {
     messages: "Сообщения",
+    materials: "Материалы",
     showEarlier: "Показать предыдущие сообщения",
     empty: "Сообщений пока нет. Напишите первое.",
     readOnly: "Этот чат можно только читать: репетитор перенёс вас в архив.",
@@ -29,10 +30,24 @@ export const chatRu: TranslationType<typeof chatEn> = {
     label: "Сообщение",
     placeholder: "Напишите сообщение",
     send: "Отправить",
+    attach: "Прикрепить файлы",
+    empty: "Напишите сообщение или прикрепите файл.",
+    filesMax: "К одному сообщению можно прикрепить не больше {max, number} файлов.",
+    filesNotReady: "Дождитесь загрузки файлов и уберите те, что не загрузились.",
+  },
+  materials: {
+    list: "Файлы и ссылки",
+    you: "Вы",
+    showEarlier: "Показать предыдущие материалы",
+    empty: {
+      title: "Материалов пока нет",
+      description: "Здесь появятся файлы и ссылки из этого чата.",
+    },
   },
   message: {
     administrator: "Администратор",
     deletedUser: "Удалённый пользователь",
+    files: "Прикреплённые файлы",
     sent: "Отправлено",
     read: "Прочитано",
     sending: "Отправляется",
