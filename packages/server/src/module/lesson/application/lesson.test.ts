@@ -5,6 +5,7 @@ import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import { type CreateLessonInputType, LessonFormat, LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import type { TransactionType } from "@workspace/database/client";
 import { userTable } from "@workspace/database/schema/auth.schema";
+import { chargeTable } from "@workspace/database/schema/billing.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { busySlotTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { tutorSettingsTable } from "@workspace/database/schema/profile.schema";
@@ -55,6 +56,7 @@ describe("lessons", () => {
   beforeEach(async () => {
     const { db } = database;
     await db.delete(busySlotTable);
+    await db.delete(chargeTable);
     await db.delete(lessonTable);
     await db.delete(groupTable);
     await db.delete(studentTable);
