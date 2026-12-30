@@ -8,6 +8,7 @@ import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useTranslations } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
+import { PaymentOverview } from "@/module/billing/components/payment-overview";
 import { Account } from "@/module/billing/components/account";
 import { orpc } from "@/shared/orpc/orpc.client";
 
@@ -16,6 +17,9 @@ export function MyAccounts() {
   const t = useTranslations("billing");
   const { data: me } = useSuspenseQuery(orpc.auth.me.queryOptions());
 
+  if (me.workspace.role === "tutor") {
+    return <PaymentOverview />;
+  }
   if (me.workspace.role !== "student") {
     return <NoAccounts />;
   }

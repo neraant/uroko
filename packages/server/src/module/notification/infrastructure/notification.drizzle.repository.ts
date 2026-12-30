@@ -1,4 +1,4 @@
-import { notificationSchema } from "@workspace/contract/notification/notification.schema";
+import { type NotificationContentType, notificationSchema } from "@workspace/contract/notification/notification.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { notificationTable } from "@workspace/database/schema/notification.schema";
 import { and, count, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
@@ -49,6 +49,15 @@ export class NotificationDrizzleRepository implements NotificationRepositoryType
       .orderBy(desc(createdAt), desc(idColumn))
       .limit(limit);
     return rows.map(toNotification);
+  }
+
+  async listLastCreated(type: NotificationContentType["type"], studentIds: string[]): Promise<Map<string, Date>> {
+    const rows = await this.db
+      .selectDistinctOn([studentId], { studentId, createdAt })
+      .from(notificationTable)
+      .where(and(eq(notificationTable.type, type), inArray(studentId, studentIds)))
+      .orderBy(studentId, desc(createdAt));
+    return new Map(rows.flatMap((row) => (row.studentId === null ? [] : [[row.studentId, row.createdAt]])));
   }
 
   async countUnread(recipient: RecipientType): Promise<number> {
