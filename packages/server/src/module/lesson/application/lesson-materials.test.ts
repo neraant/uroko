@@ -5,6 +5,7 @@ import type { SaveLessonMaterialsInputType } from "@workspace/contract/lesson/le
 import { LessonErrorCode } from "@workspace/contract/lesson/lesson.error-code";
 import { LessonFormat } from "@workspace/contract/lesson/lesson.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
+import { chargeTable } from "@workspace/database/schema/billing.schema";
 import { fileTable } from "@workspace/database/schema/file.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -48,6 +49,7 @@ describe("lesson materials", () => {
   beforeEach(async () => {
     const { db } = database;
     await db.delete(fileTable);
+    await db.delete(chargeTable);
     await db.delete(lessonTable);
     await db.delete(groupTable);
     await db.delete(studentTable);
