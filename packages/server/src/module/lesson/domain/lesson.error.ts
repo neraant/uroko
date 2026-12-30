@@ -8,4 +8,6 @@ export const LessonErrors = {
   groupTooLarge: () => new ValidationError(LessonErrorCode.GroupTooLarge, "The group is too large for a call in Uroko"),
   groupEmpty: () => new ValidationError(LessonErrorCode.GroupEmpty, "The group has no members"),
   notScheduled: () => new ValidationError(LessonErrorCode.NotScheduled, "Only a scheduled lesson can be moved"),
+  notEnded: () => new ValidationError(LessonErrorCode.NotEnded, "The lesson has not ended yet"),
+  notCompleted: () => new ValidationError(LessonErrorCode.NotCompleted, "The lesson is not completed"),
 };

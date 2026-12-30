@@ -1,41 +1,22 @@
-import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { createDatabase } from "@workspace/database/client";
-import { chargeTable } from "@workspace/database/schema/billing.schema";
-import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
-import { getTestDatabaseUrl } from "@workspace/database/testing";
 import { signUp } from "./helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
-const startsAt = new Date("2026-03-02T10:00:00Z");
-const endsAt = new Date("2026-03-02T11:00:00Z");
-
 async function addStudentWithLesson(page: Page): Promise<string> {
-  const me = await page.request.get("/api/v1/auth/me");
-  const { workspace } = (await me.json()) as { workspace: { userId: string } };
-  const tutorId = workspace.userId;
   const created = await page.request.post("/api/v1/students", { data: { name: "Mia Novak", currency: "EUR" } });
   const { id: studentId } = (await created.json()) as { id: string };
-  const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
-  const lessonId = randomUUID();
-  try {
-    await db
-      .insert(lessonTable)
-      .values({ id: lessonId, tutorId, studentId, startsAt, endsAt, format: "in_person", status: "completed" });
-    await db.insert(lessonParticipantTable).values({ lessonId, studentId, price: 25_00, currency: "EUR" });
-    await db.insert(chargeTable).values({
-      id: randomUUID(),
-      kind: "lesson",
+  const lesson = await page.request.post("/api/v1/lessons", {
+    data: {
       studentId,
-      lessonId,
-      amount: 25_00,
-      currency: "EUR",
-      chargedAt: endsAt,
-    });
-  } finally {
-    await close();
-  }
+      groupId: null,
+      startsAt: "2026-03-02T10:00:00Z",
+      durationMinutes: 60,
+      price: 25_00,
+      format: "in_person",
+    },
+  });
+  expect(lesson.status()).toBe(201);
   return studentId;
 }
 

@@ -13,3 +13,8 @@ export type MessageType = {
   text: string;
   createdAt: Date;
 };
+
+export type MessageWindowType = { since?: Date; until?: Date };
+
+export const isInWindow = ({ createdAt }: MessageType, { since, until }: MessageWindowType): boolean =>
+  (since === undefined || createdAt >= since) && (until === undefined || createdAt <= until);

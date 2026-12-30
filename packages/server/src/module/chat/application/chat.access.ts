@@ -1,9 +1,5 @@
-import type {
-  ChatAccessType,
-  ChatRepositoryType,
-  MessageWindowType,
-} from "#src/module/chat/application/port/chat.port";
-import type { ChatType } from "#src/module/chat/domain/chat.entity";
+import type { ChatAccessType, ChatRepositoryType } from "#src/module/chat/application/port/chat.port";
+import type { ChatType, MessageWindowType } from "#src/module/chat/domain/chat.entity";
 
 export async function canOpenChat(
   students: ChatAccessType,
