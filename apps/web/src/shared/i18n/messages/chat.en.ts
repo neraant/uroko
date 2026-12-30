@@ -22,6 +22,7 @@ export const chatEn = {
   },
   room: {
     messages: "Messages",
+    materials: "Materials",
     showEarlier: "Show earlier messages",
     empty: "No messages yet. Write the first one.",
     readOnly: "You can read this chat but not write in it: your tutor moved you to the archive.",
@@ -30,10 +31,24 @@ export const chatEn = {
     label: "Message",
     placeholder: "Write a message",
     send: "Send",
+    attach: "Attach files",
+    empty: "Write a message or attach a file.",
+    filesMax: "You can attach up to {max, number} files to one message.",
+    filesNotReady: "Wait until the files are uploaded, and remove those that failed.",
+  },
+  materials: {
+    list: "Files and links",
+    you: "You",
+    showEarlier: "Show earlier materials",
+    empty: {
+      title: "No materials yet",
+      description: "Files and links sent in this chat will appear here.",
+    },
   },
   message: {
     administrator: "Administrator",
     deletedUser: "Deleted user",
+    files: "Attached files",
     sent: "Sent",
     read: "Read",
     sending: "Sending",

@@ -31,10 +31,6 @@ export const fileRu: TranslationType<typeof fileEn> = {
     recordings: "Записи",
     recordingsHint: "Записи звонков. Каждая хранится 90 дней.",
   },
-  devUpload: {
-    title: "Локальная загрузка",
-    description: "Проверка загрузки. Файл, который ни к чему не прикреплён, удаляется через день.",
-  },
   errors: {
     [FileErrorCode.NotFound]: "Этого файла больше нет, или у вас нет к нему доступа.",
     [FileErrorCode.Empty]: "Этот файл пустой. Выберите другой.",

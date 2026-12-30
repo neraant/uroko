@@ -5,6 +5,7 @@ import { CheckCheckIcon, CheckIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Fragment } from "react";
 import { MessageBubble } from "@/module/chat/components/message-bubble";
+import { useAuthorName } from "@/module/chat/hooks/use-author-name";
 
 type MessageFeedProps = {
   messages: MessageDtoType[];
@@ -15,19 +16,12 @@ type MessageFeedProps = {
 export function MessageFeed({ messages, kind, readPosition }: MessageFeedProps) {
   const t = useTranslations("chat.message");
   const format = useFormatter();
+  const toAuthorName = useAuthorName();
   const toDay = (message: MessageDtoType | undefined) => message && format.dateTime(message.createdAt, "date");
 
   function getAuthor({ isOwn, author }: MessageDtoType): string | undefined {
-    if (isOwn) {
-      return undefined;
-    }
-    if (!author) {
-      return t("deletedUser");
-    }
-    if (author.role === UserRole.Admin) {
-      return t("administrator");
-    }
-    return kind === ChatKind.Group ? author.name : undefined;
+    const isObvious = isOwn || (kind === ChatKind.Direct && author !== null && author.role !== UserRole.Admin);
+    return isObvious ? undefined : toAuthorName(author);
   }
 
   function getStatus({ isOwn, position }: MessageDtoType) {
@@ -50,6 +44,7 @@ export function MessageFeed({ messages, kind, readPosition }: MessageFeedProps) 
       )}
       <MessageBubble
         text={message.text}
+        files={message.files}
         createdAt={message.createdAt}
         isOwn={message.isOwn}
         author={getAuthor(message)}

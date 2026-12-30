@@ -12,7 +12,7 @@ export class MoveLessonUseCase {
     { actor, workspace }: ScopeType,
     { id, startsAt, durationMinutes }: MoveLessonInputType,
   ): Promise<void> {
-    await this.transaction(async ({ lessons, publish, outbox }) => {
+    await this.transaction(async ({ lessons, publish, completeIfEnded, outbox }) => {
       const lesson = await lessons.findForUpdate(id);
       if (!lesson || lesson.tutorId !== workspace.userId) {
         throw LessonErrors.notFound();
@@ -22,6 +22,7 @@ export class MoveLessonUseCase {
       }
       await lessons.updateTime(id, startsAt, getEndsAt(startsAt, durationMinutes));
       await publish({ type: "lesson.changed", actorId: actor.userId, lessonId: id });
+      await completeIfEnded([id], actor.userId);
       await outbox.rescheduleSweep();
     });
   }
