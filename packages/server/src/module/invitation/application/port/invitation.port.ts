@@ -4,6 +4,7 @@ import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
 export type InvitationLinkType = {
   getPath: (token: string) => string;
+  readToken: (path: string) => string | null;
   getUrl: (invitationId: string) => string;
   hashToken: (token: string) => string;
   hashTokenOf: (invitationId: string) => string;

@@ -1,3 +1,5 @@
+import { AuthErrorCode } from "@workspace/contract/auth/auth.error-code";
+
 export const authEn = {
   signIn: {
     title: "Sign in",
@@ -19,6 +21,10 @@ export const authEn = {
     submit: "Sign up",
     hasAccount: "Already have an account?",
     signInLink: "Sign in",
+  },
+  google: {
+    or: "or",
+    submit: "Continue with Google",
   },
   checkEmail: {
     title: "Check your email",
@@ -53,7 +59,7 @@ export const authEn = {
     signOut: "Sign out on all devices",
     confirm: {
       title: "Sign out on all devices?",
-      description: "You’ll need your email and password to sign in again.",
+      description: "You’ll need to sign in again on each of them.",
       cancel: "Cancel",
       submit: "Sign out everywhere",
     },
@@ -67,5 +73,12 @@ export const authEn = {
   errors: {
     INVALID_EMAIL_OR_PASSWORD: "Wrong email or password.",
     INVALID_TOKEN: "This link no longer works. Ask for a new one.",
+    [AuthErrorCode.GoogleEmailNotVerified]:
+      "Google hasn’t confirmed this email. Confirm it in your Google account, or use a password.",
+    [AuthErrorCode.GoogleNotForAdmin]: "An administrator signs in with an email and password.",
+    account_not_linked: "Google hasn’t confirmed this email. Sign in with your password.",
+    access_denied: "You cancelled signing in with Google. Try again or use your email.",
+    state_mismatch: "Signing in with Google took too long. Try again.",
+    invalid_code: "Google didn’t answer. Try again or use your email.",
   },
 } as const;

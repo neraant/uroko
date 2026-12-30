@@ -14,6 +14,8 @@ import { useForm } from "react-hook-form";
 import { AuthLink } from "@/module/auth/components/auth-link";
 import { CheckEmail } from "@/module/auth/components/check-email";
 import { FormHeader } from "@/module/auth/components/form-header";
+import { GoogleFailure } from "@/module/auth/components/google-failure";
+import { GoogleSignIn } from "@/module/auth/components/google-sign-in";
 import { SignInNotice } from "@/module/auth/components/sign-in-notice";
 import { type SignInFormType, signInSchema } from "@/module/auth/schema/sign-in.schema";
 import { authClient } from "@/shared/auth/auth.client";
@@ -81,6 +83,7 @@ export function SignInForm() {
       <form method="post" noValidate onSubmit={handleSubmit(signIn)}>
         <Column gap="md">
           <SignInNotice />
+          <GoogleFailure />
           <FormError>{formState.errors.root?.message}</FormError>
           <TextField control={control} name="email" label={t("fields.email")} type="email" autoComplete="email" />
           <PasswordField
@@ -93,6 +96,7 @@ export function SignInForm() {
           <SubmitButton loading={formState.isSubmitting} className="w-full">
             {t("signIn.submit")}
           </SubmitButton>
+          <GoogleSignIn returnPath={returnPath} />
           <Typography variant="text-sm" color="muted">
             {t("signIn.noAccount")}{" "}
             <AuthLink href={withReturnPath(routes.signUp, returnPath)}>{t("signIn.signUpLink")}</AuthLink>
