@@ -23,6 +23,7 @@ export type LessonDetailsType = {
   meetUrl: string | null;
   seriesId: string | null;
   cancelReason: string | null;
+  summary: string | null;
   participants: LessonParticipantDetailsType[];
 };
 

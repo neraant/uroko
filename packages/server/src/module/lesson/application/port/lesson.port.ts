@@ -6,6 +6,7 @@ import type {
 } from "@workspace/contract/lesson/lesson.schema";
 import type { CurrencyType } from "@workspace/contract/shared/currency.schema";
 import type { WorkspaceType } from "@workspace/contract/shared/scope.schema";
+import type { CompleteIfEndedType } from "#src/module/lesson/application/port/lesson-outcome.port";
 import type { LessonMemberType, LessonParticipantType, LessonType } from "#src/module/lesson/domain/lesson.entity";
 import type { AppEventType } from "#src/shared/event/app.event";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
@@ -88,6 +89,7 @@ export type LessonTransactionType = <T>(
     people: LessonPeoplePortType;
     notifyCreated: (notice: LessonCreatedNoticeType) => Promise<void>;
     publish: (event: AppEventType<"lesson.changed">) => Promise<void>;
+    completeIfEnded: CompleteIfEndedType;
     outbox: Pick<OutboxPortType, "rescheduleSweep">;
   }) => Promise<T>,
 ) => Promise<T>;

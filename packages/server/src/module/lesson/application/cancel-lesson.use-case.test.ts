@@ -166,7 +166,8 @@ describe("cancelling and moving lessons", () => {
     });
 
     it("does not notify about a lesson that is already over", async () => {
-      const id = await createGroupLesson(inDays(-1));
+      const id = await createGroupLesson();
+      await database.db.update(lessonTable).set({ startsAt: inDays(-2), endsAt: inDays(-1) });
 
       await app.lessonsAs(tutor).cancel({ id, scope: ChangeScope.Lesson });
 
@@ -246,7 +247,7 @@ describe("cancelling and moving lessons", () => {
 
       const statuses = await readStatuses();
       expect(statuses).toHaveLength(before.length);
-      expect(statuses.filter((status) => status === LessonStatus.Scheduled)).toHaveLength(kept);
+      expect(statuses.filter((status) => status !== LessonStatus.Cancelled)).toHaveLength(kept);
     });
 
     it("cannot be charged as a whole", async () => {

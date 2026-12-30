@@ -3,6 +3,7 @@ import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { lessonContract } from "@workspace/contract/lesson/lesson.contract";
 import type { CancelLessonUseCase } from "#src/module/lesson/application/cancel-lesson.use-case";
 import type { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
+import type { CorrectStatusUseCase } from "#src/module/lesson/application/correct-status.use-case";
 import type { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
 import type { CreateLessonUseCase } from "#src/module/lesson/application/create-lesson.use-case";
 import type { CreateSeriesUseCase } from "#src/module/lesson/application/create-series.use-case";
@@ -11,8 +12,10 @@ import type { FindOverlapsUseCase } from "#src/module/lesson/application/find-ov
 import type { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import type { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
 import type { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
+import type { MarkAttendanceUseCase } from "#src/module/lesson/application/mark-attendance.use-case";
 import type { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
+import type { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
 import type { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
 import {
   authedMiddleware,
@@ -31,6 +34,9 @@ type LessonUseCasesType = {
   findOverlaps: FindOverlapsUseCase;
   moveLesson: MoveLessonUseCase;
   cancelLesson: CancelLessonUseCase;
+  correctStatus: CorrectStatusUseCase;
+  markAttendance: MarkAttendanceUseCase;
+  saveSummary: SaveSummaryUseCase;
   readCalendar: ReadCalendarUseCase;
   createBusySlot: CreateBusySlotUseCase;
   updateBusySlot: UpdateBusySlotUseCase;
@@ -62,6 +68,15 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
     cancel: os.cancel
       .use(requireTutor)
       .handler(({ context, input }) => useCases.cancelLesson.execute(context.scope, input)),
+    correctStatus: os.correctStatus
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.correctStatus.execute(context.scope, input)),
+    markAttendance: os.markAttendance
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.markAttendance.execute(context.scope, input)),
+    saveSummary: os.saveSummary
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.saveSummary.execute(context.scope, input)),
     defaults: os.defaults.use(requireTutor).handler(({ context }) => useCases.getDefaults.execute(context.scope)),
     findOverlaps: os.findOverlaps
       .use(requireTutor)

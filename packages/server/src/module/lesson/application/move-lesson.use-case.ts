@@ -31,6 +31,10 @@ export class MoveLessonUseCase {
       for (const { lesson } of changes) {
         await context.publish({ type: "lesson.changed", actorId: actor.userId, lessonId: lesson.id });
       }
+      await context.completeIfEnded(
+        changes.map(({ lesson }) => lesson.id),
+        actor.userId,
+      );
       await context.outbox.rescheduleSweep();
       await notifyRescheduled(context, { tutor: workspace, changes, reason, now });
     });

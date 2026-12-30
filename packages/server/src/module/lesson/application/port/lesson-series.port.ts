@@ -1,3 +1,4 @@
+import type { CompleteIfEndedType } from "#src/module/lesson/application/port/lesson-outcome.port";
 import type {
   LessonCreatedNoticeType,
   LessonPeoplePortType,
@@ -45,6 +46,7 @@ export type SeriesContextType = {
   notifyCreated: (notice: SeriesCreatedNoticeType) => Promise<void>;
   notifyChanged: (notice: LessonChangeNoticeType) => Promise<void>;
   publish: (event: AppEventType<"lesson.changed" | "lesson.cancelled">) => Promise<void>;
+  completeIfEnded: CompleteIfEndedType;
 };
 
 export type SeriesTransactionType = <TResult>(

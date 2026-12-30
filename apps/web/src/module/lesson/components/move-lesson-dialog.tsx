@@ -29,7 +29,7 @@ import type { z } from "zod";
 import { OverlapWarning } from "@/module/lesson/components/overlap-warning";
 import { ScopeField } from "@/module/lesson/components/scope-field";
 import { type MoveLessonFormType, moveLessonFormSchema } from "@/module/lesson/schema/lesson-dialog-form.schema";
-import { useRefreshLesson } from "@/module/lesson/utils/use-refresh-lesson";
+import { useRefreshOutcome } from "@/module/lesson/utils/use-refresh-outcome";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { toLocalTime, toMoment } from "@/shared/format/zoned-time.format";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
@@ -62,7 +62,7 @@ function MoveLessonForm({ lesson, onSaved }: MoveLessonDialogProps & { onSaved: 
   const t = useTranslations("lesson");
   const timeZone = useTimeZone() ?? "UTC";
   const toErrorMessage = useErrorMessage();
-  const refreshLesson = useRefreshLesson();
+  const refresh = useRefreshOutcome();
   const start = toLocalTime(lesson.startsAt, timeZone);
   const { control, handleSubmit, setError, formState } = useForm<
     MoveLessonFormType,
@@ -85,7 +85,7 @@ function MoveLessonForm({ lesson, onSaved }: MoveLessonDialogProps & { onSaved: 
   const { mutate, isPending } = useMutation(
     orpc.lesson.move.mutationOptions({
       onSuccess: async () => {
-        await refreshLesson();
+        await refresh();
         onSaved();
       },
       onError: (error) => setError("root", { message: toErrorMessage(error) }),

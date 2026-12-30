@@ -1,4 +1,4 @@
-import type { LessonDtoType } from "@workspace/contract/lesson/lesson.schema";
+import { LessonAccess, type LessonDtoType } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
 import type { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
@@ -44,11 +44,14 @@ export class GetLessonUseCase {
       cancelReason: lesson.cancelReason,
       price: priced.price,
       currency: priced.currency,
+      summary: access === LessonAccess.History ? null : lesson.summary,
       participants: visible.map((participant) => ({
         studentId: participant.studentId,
         name: names.get(participant.studentId) ?? "",
         price: participant.price,
         currency: participant.currency,
+        isPresent: participant.isPresent,
+        isCharged: participant.isCharged,
       })),
     };
   }

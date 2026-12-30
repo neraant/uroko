@@ -24,7 +24,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { ScopeField } from "@/module/lesson/components/scope-field";
 import { type CancelLessonFormType, cancelLessonFormSchema } from "@/module/lesson/schema/lesson-dialog-form.schema";
-import { useRefreshLesson } from "@/module/lesson/utils/use-refresh-lesson";
+import { useRefreshOutcome } from "@/module/lesson/utils/use-refresh-outcome";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -53,7 +53,7 @@ export function CancelLessonDialog({ lesson }: CancelLessonDialogProps) {
 function CancelLessonForm({ lesson, onSaved }: CancelLessonDialogProps & { onSaved: () => void }) {
   const t = useTranslations("lesson");
   const toErrorMessage = useErrorMessage();
-  const refreshLesson = useRefreshLesson();
+  const refresh = useRefreshOutcome();
   const { control, handleSubmit, setError, formState } = useForm<CancelLessonFormType>({
     resolver: zodResolver(cancelLessonFormSchema, { error: useIssueText() }),
     defaultValues: { scope: ChangeScope.Lesson, reason: "", isCharged: false },
@@ -62,7 +62,7 @@ function CancelLessonForm({ lesson, onSaved }: CancelLessonDialogProps & { onSav
   const { mutate, isPending } = useMutation(
     orpc.lesson.cancel.mutationOptions({
       onSuccess: async () => {
-        await refreshLesson();
+        await refresh();
         onSaved();
       },
       onError: (error) => setError("root", { message: toErrorMessage(error) }),

@@ -14,8 +14,8 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
 
   async list(ids: string[]): Promise<LessonDetailsType[]> {
     const { id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic, meetUrl } = lessonTable;
-    const { seriesId, cancelReason } = lessonTable;
-    const place = { format, meetUrl, seriesId };
+    const { seriesId, summary, cancelReason } = lessonTable;
+    const place = { format, meetUrl, seriesId, summary };
     const lessons = await this.db
       .select({ id, tutorId, studentId, groupId, startsAt, endsAt, status, cancelReason, topic, ...place })
       .from(lessonTable)
