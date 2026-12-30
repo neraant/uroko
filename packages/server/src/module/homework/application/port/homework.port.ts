@@ -1,6 +1,12 @@
 import type { HomeworkViewType } from "@workspace/contract/homework/homework.schema";
 import type { NotificationContentType } from "@workspace/contract/notification/notification.schema";
-import type { HomeworkType, HomeworkWorkType, WorkVersionType } from "#src/module/homework/domain/homework.entity";
+import type {
+  HomeworkType,
+  HomeworkWorkType,
+  ReviewedVersionType,
+  WorkReviewType,
+  WorkVersionType,
+} from "#src/module/homework/domain/homework.entity";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
@@ -39,6 +45,11 @@ export type HomeworkRepositoryType = {
   findDraftText(workId: string): Promise<string>;
   saveDraftText(workId: string, text: string): Promise<void>;
   findLatestVersion(workId: string): Promise<Omit<WorkVersionType, "submittedBy"> | null>;
+  listToReview(query: { tutorId: string; after?: KeysetType; limit: number }): Promise<GivenHomeworkType[]>;
+  listVersions(workId: string): Promise<ReviewedVersionType[]>;
+  insertReview(review: { id: string; versionId: string; reviewedBy: string }): Promise<void>;
+  updateReview(review: WorkReviewType & { reviewedBy: string }): Promise<void>;
+  findGivenByReview(reviewId: string): Promise<(GivenHomeworkType & { isCompleted: boolean }) | null>;
   insertVersion(version: WorkVersionType): Promise<void>;
   deleteVersion(id: string): Promise<void>;
   insertWorks(works: Pick<HomeworkWorkType, "id" | "homeworkId" | "studentId">[]): Promise<void>;

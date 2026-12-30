@@ -1,4 +1,4 @@
-import { HomeworkView, type HomeworkViewType } from "@workspace/contract/homework/homework.schema";
+import { HomeworkView, type HomeworkViewType, HomeworkWorkStatus } from "@workspace/contract/homework/homework.schema";
 import type { DbClientType } from "@workspace/database/client";
 import {
   homeworkReviewTable,
@@ -6,13 +6,19 @@ import {
   homeworkVersionTable,
   homeworkWorkTable,
 } from "@workspace/database/schema/homework.schema";
-import { and, desc, eq, exists, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
 import type {
   GivenHomeworkType,
   HomeworkRepositoryType,
   ListHomeworkQueryType,
 } from "#src/module/homework/application/port/homework.port";
-import type { HomeworkType, HomeworkWorkType, WorkVersionType } from "#src/module/homework/domain/homework.entity";
+import type {
+  HomeworkType,
+  HomeworkWorkType,
+  ReviewedVersionType,
+  WorkReviewType,
+  WorkVersionType,
+} from "#src/module/homework/domain/homework.entity";
 import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
 
 const { id, tutorId, isTemplate, assignedAt, createdAt, lessonId } = homeworkTable;
@@ -44,6 +50,26 @@ const toRow = (homework: HomeworkType) => ({ ...homework, description: homework.
 
 const isAfter = (after?: KeysetType) =>
   after && sql`(${createdAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
+
+const { submittedAt: queuedAt, id: queuedId } = homeworkWorkTable;
+const isQueuedAfter = (after?: KeysetType) =>
+  after && sql`(${queuedAt}, ${queuedId}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
+
+const toReview = (row: typeof homeworkReviewTable.$inferSelect): WorkReviewType => ({
+  id: row.id,
+  comment: row.comment ?? "",
+  grade: row.grade ?? "",
+  verdict: row.verdict,
+  completedAt: row.completedAt,
+});
+
+const versionColumns = {
+  id: homeworkVersionTable.id,
+  workId: homeworkVersionTable.workId,
+  number: homeworkVersionTable.number,
+  text: homeworkVersionTable.text,
+  submittedAt: homeworkVersionTable.submittedAt,
+};
 
 const currentVersion = sql`${homeworkVersionTable} WHERE ${homeworkVersionTable.workId} = ${homeworkWorkTable.id} AND ${homeworkVersionTable.submittedAt} = ${homeworkWorkTable.submittedAt}`;
 const isMarked = sql`${currentVersion} AND ${homeworkVersionTable.text} IS NULL`;
@@ -200,18 +226,56 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
 
   async findLatestVersion(workId: string): Promise<Omit<WorkVersionType, "submittedBy"> | null> {
     const [row] = await this.db
-      .select({
-        id: homeworkVersionTable.id,
-        workId: homeworkVersionTable.workId,
-        number: homeworkVersionTable.number,
-        text: homeworkVersionTable.text,
-        submittedAt: homeworkVersionTable.submittedAt,
-      })
+      .select(versionColumns)
       .from(homeworkVersionTable)
       .where(eq(homeworkVersionTable.workId, workId))
       .orderBy(desc(homeworkVersionTable.number))
       .limit(1);
     return row ?? null;
+  }
+
+  async listToReview(query: { tutorId: string; after?: KeysetType; limit: number }): Promise<GivenHomeworkType[]> {
+    const rows = await this.selectGiven()
+      .where(
+        and(
+          eq(tutorId, query.tutorId),
+          eq(homeworkWorkTable.status, HomeworkWorkStatus.Submitted),
+          isQueuedAfter(query.after),
+        ),
+      )
+      .orderBy(asc(queuedAt), asc(queuedId))
+      .limit(query.limit);
+    return rows.map(({ homework, work }) => ({ homework: toHomework(homework), work }));
+  }
+
+  async listVersions(workId: string): Promise<ReviewedVersionType[]> {
+    const rows = await this.db
+      .select({ version: versionColumns, review: homeworkReviewTable })
+      .from(homeworkVersionTable)
+      .leftJoin(homeworkReviewTable, eq(homeworkReviewTable.versionId, homeworkVersionTable.id))
+      .where(eq(homeworkVersionTable.workId, workId))
+      .orderBy(desc(homeworkVersionTable.number));
+    return rows.map(({ version, review }) => ({ ...version, review: review && toReview(review) }));
+  }
+
+  async insertReview(review: Parameters<HomeworkRepositoryType["insertReview"]>[0]): Promise<void> {
+    await this.db.insert(homeworkReviewTable).values(review);
+  }
+
+  async updateReview({ id: reviewId, comment, grade, ...review }: WorkReviewType & { reviewedBy: string }) {
+    await this.db
+      .update(homeworkReviewTable)
+      .set({ ...review, comment: comment || null, grade: grade || null })
+      .where(eq(homeworkReviewTable.id, reviewId));
+  }
+
+  async findGivenByReview(reviewId: string): ReturnType<HomeworkRepositoryType["findGivenByReview"]> {
+    const [review] = await this.db
+      .select({ versionId: homeworkReviewTable.versionId, completedAt: homeworkReviewTable.completedAt })
+      .from(homeworkReviewTable)
+      .where(eq(homeworkReviewTable.id, reviewId));
+    const given = review ? await this.findGivenByVersion(review.versionId) : null;
+    return review && given ? { ...given, isCompleted: review.completedAt !== null } : null;
   }
 
   async insertVersion(version: WorkVersionType): Promise<void> {

@@ -37,6 +37,14 @@ export class HomeworkAccessQuery {
     return given?.homework.tutorId === scope.workspace.userId || this.isAuthor(scope, given);
   }
 
+  async canOpenReview(scope: ScopeType, reviewId: string): Promise<boolean> {
+    const reviewed = await this.homework.findGivenByReview(reviewId);
+    if (reviewed?.homework.tutorId === scope.workspace.userId) {
+      return true;
+    }
+    return reviewed?.isCompleted === true && this.isAuthor(scope, reviewed);
+  }
+
   private async isAuthor({ workspace }: ScopeType, given: GivenHomeworkType | null): Promise<boolean> {
     const cards = given ? await this.getStudents().listOfUser(workspace.userId) : [];
     return cards.some(({ id }) => id === given?.work.studentId);

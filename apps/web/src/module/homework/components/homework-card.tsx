@@ -8,17 +8,22 @@ import { use } from "react";
 import { browser } from "react-dom";
 import { HomeworkDetails } from "@/module/homework/components/homework-details";
 import { MyHomeworkDetails } from "@/module/homework/components/my-homework-details";
+import { WorkReview } from "@/module/homework/components/work-review";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 type HomeworkCardProps = {
   id: string;
+  workId: string | null;
 };
 
-export function HomeworkCard({ id }: HomeworkCardProps) {
+export function HomeworkCard({ id, workId }: HomeworkCardProps) {
   use(browser());
   const { data } = useSuspenseQuery(orpc.auth.me.queryOptions());
 
-  return data.workspace.role === UserRole.Student ? <MyHomeworkDetails id={id} /> : <HomeworkDetails id={id} />;
+  if (data.workspace.role === UserRole.Student) {
+    return <MyHomeworkDetails id={id} />;
+  }
+  return workId ? <WorkReview homeworkId={id} workId={workId} /> : <HomeworkDetails id={id} />;
 }
 
 function HomeworkCardSkeleton() {

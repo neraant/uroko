@@ -5,6 +5,7 @@ import {
   HomeworkWorkStatus,
   type HomeworkViewType,
   type HomeworkWorkStatusType,
+  type ReviewVerdictType,
 } from "@workspace/contract/homework/homework.schema";
 
 type HomeworkContentType = {
@@ -86,6 +87,16 @@ export type WorkVersionType = {
   submittedAt: Date;
 };
 
+export type WorkReviewType = {
+  id: string;
+  comment: string;
+  grade: string;
+  verdict: ReviewVerdictType | null;
+  completedAt: Date | null;
+};
+
+export type ReviewedVersionType = Omit<WorkVersionType, "submittedBy"> & { review: WorkReviewType | null };
+
 export const isMarkedByTutor = ({ text }: Pick<WorkVersionType, "text">): boolean => text === null;
 
 type WorkOwnerType = { userId: string | null; access: "active" | "archived" | "disconnected" };
@@ -95,6 +106,9 @@ export const isEditable = ({ status }: Pick<HomeworkWorkType, "status">): boolea
 
 export const canWithdraw = ({ status, isReviewStarted }: HomeworkWorkType): boolean =>
   status === HomeworkWorkStatus.Submitted && !isReviewStarted;
+
+export const isUnderReview = ({ status, isReviewStarted }: HomeworkWorkType): boolean =>
+  status === HomeworkWorkStatus.Submitted && isReviewStarted;
 
 export const canUndoMark = (work: HomeworkWorkType): boolean => canWithdraw(work) && work.isMarkedByTutor;
 

@@ -3,6 +3,10 @@ import { CreateHomeworkUseCase } from "#src/module/homework/application/create-h
 import { DeleteHomeworkUseCase } from "#src/module/homework/application/delete-homework.use-case";
 import { GetHomeworkUseCase } from "#src/module/homework/application/get-homework.use-case";
 import { GetMyHomeworkUseCase } from "#src/module/homework/application/get-my-homework.use-case";
+import { GetWorkUseCase } from "#src/module/homework/application/get-work.use-case";
+import { ListToReviewUseCase } from "#src/module/homework/application/list-to-review.use-case";
+import { SaveReviewUseCase } from "#src/module/homework/application/save-review.use-case";
+import { StartReviewUseCase } from "#src/module/homework/application/start-review.use-case";
 import { HomeworkAccessQuery } from "#src/module/homework/application/homework-access.query";
 import { ListMyHomeworkUseCase } from "#src/module/homework/application/list-my-homework.use-case";
 import { ListHomeworkUseCase } from "#src/module/homework/application/list-homework.use-case";
@@ -84,6 +88,10 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
     withdrawHomework: new WithdrawHomeworkUseCase(transaction),
     markSubmitted: new MarkSubmittedUseCase(transaction),
     undoMark: new UndoMarkUseCase(transaction),
+    listToReview: new ListToReviewUseCase(homework, getModules),
+    getWork: new GetWorkUseCase(homework, getModules),
+    startReview: new StartReviewUseCase(transaction),
+    saveReview: new SaveReviewUseCase(transaction),
   };
 }
 
@@ -102,6 +110,7 @@ export function createHomeworkModule(deps: HomeworkModuleDepsType) {
       homework: (scope, id, tx) => accessOn(tx).canOpen(scope, id),
       work: (scope, id, tx) => accessOn(tx).canOpenDraft(scope, id),
       version: (scope, id, tx) => accessOn(tx).canOpenVersion(scope, id),
+      review: (scope, id, tx) => accessOn(tx).canOpenReview(scope, id),
     },
     channels: {},
     deletion: [],

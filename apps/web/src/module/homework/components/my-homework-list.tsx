@@ -9,6 +9,7 @@ import { LinkCard } from "@/module/homework/components/link-card";
 import { ListPages } from "@/module/homework/components/list-pages";
 import { SubmissionBadge } from "@/module/homework/components/submission-badge";
 import { orpc } from "@/shared/orpc/orpc.client";
+import { routes } from "@/shared/routes.const";
 
 type MyHomeworkListProps = {
   lessonId?: string;
@@ -44,7 +45,7 @@ export function MyHomeworkList({ lessonId, empty }: MyHomeworkListProps) {
       {items.map(({ id, title, tutorName, dueAt, status, isLate }) => (
         <LinkCard
           key={id}
-          id={id}
+          href={`${routes.homework}/${id}`}
           title={title}
           details={[
             t("mine.from", { name: tutorName }),

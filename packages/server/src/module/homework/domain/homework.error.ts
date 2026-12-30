@@ -14,5 +14,8 @@ export const HomeworkErrors = {
   notWithdrawable: () => new ConflictError(HomeworkErrorCode.NotWithdrawable, "The work can't be withdrawn"),
   submittedByStudent: () =>
     new ConflictError(HomeworkErrorCode.SubmittedByStudent, "This student submits work themselves"),
+  notReviewable: () => new ConflictError(HomeworkErrorCode.NotReviewable, "The work is not waiting for this review"),
+  commentRequired: () =>
+    new ValidationError(HomeworkErrorCode.CommentRequired, "Say what to change before returning the work"),
   dueInPast: () => new ValidationError(HomeworkErrorCode.DueInPast, "The due date has already passed"),
 };

@@ -14,6 +14,10 @@ import type { SaveDraftUseCase } from "#src/module/homework/application/save-dra
 import type { SubmitHomeworkUseCase } from "#src/module/homework/application/submit-homework.use-case";
 import type { UndoMarkUseCase } from "#src/module/homework/application/undo-mark.use-case";
 import type { WithdrawHomeworkUseCase } from "#src/module/homework/application/withdraw-homework.use-case";
+import type { GetWorkUseCase } from "#src/module/homework/application/get-work.use-case";
+import type { ListToReviewUseCase } from "#src/module/homework/application/list-to-review.use-case";
+import type { SaveReviewUseCase } from "#src/module/homework/application/save-review.use-case";
+import type { StartReviewUseCase } from "#src/module/homework/application/start-review.use-case";
 import {
   authedMiddleware,
   type RequestContextType,
@@ -42,6 +46,10 @@ type HomeworkRouterDepsType = {
   submitHomework: SubmitHomeworkUseCase;
   undoMark: UndoMarkUseCase;
   withdrawHomework: WithdrawHomeworkUseCase;
+  listToReview: ListToReviewUseCase;
+  getWork: GetWorkUseCase;
+  startReview: StartReviewUseCase;
+  saveReview: SaveReviewUseCase;
 };
 
 export function createHomeworkRouter(useCases: HomeworkRouterDepsType) {
@@ -67,5 +75,13 @@ export function createHomeworkRouter(useCases: HomeworkRouterDepsType) {
       useCases.markSubmitted.execute(context.scope, input),
     ),
     undoMark: tutorOnly.undoMark.handler(({ input, context }) => useCases.undoMark.execute(context.scope, input)),
+    listToReview: tutorOnly.listToReview.handler(({ input, context }) =>
+      useCases.listToReview.execute(context.scope, input),
+    ),
+    getWork: tutorOnly.getWork.handler(({ input, context }) => useCases.getWork.execute(context.scope, input)),
+    startReview: tutorOnly.startReview.handler(({ input, context }) =>
+      useCases.startReview.execute(context.scope, input),
+    ),
+    saveReview: tutorOnly.saveReview.handler(({ input, context }) => useCases.saveReview.execute(context.scope, input)),
   });
 }

@@ -8,10 +8,14 @@ import {
   homeworkWorkIdSchema,
   listHomeworkInputSchema,
   listMyHomeworkInputSchema,
+  reviewedWorkDtoSchema,
+  reviewQueuePageSchema,
+  saveReviewInputSchema,
   updateHomeworkInputSchema,
   workContentInputSchema,
 } from "#src/homework/homework.schema";
 import { oc } from "#src/shared/base.contract";
+import { paginationInputSchema } from "#src/shared/pagination.schema";
 
 const tags = ["Homework"];
 
@@ -104,4 +108,35 @@ export const homeworkContract = {
       tags,
     })
     .input(homeworkWorkIdSchema),
+  listToReview: oc
+    .route({ method: "GET", path: "/homework-review", summary: "List submitted work to review, oldest first", tags })
+    .input(paginationInputSchema)
+    .output(reviewQueuePageSchema),
+  getWork: oc
+    .route({
+      method: "GET",
+      path: "/homework/{id}/works/{workId}",
+      summary: "Get a student's submitted versions and their reviews",
+      tags,
+    })
+    .input(homeworkWorkIdSchema)
+    .output(reviewedWorkDtoSchema),
+  startReview: oc
+    .route({
+      method: "POST",
+      path: "/homework/{id}/works/{workId}/review",
+      successStatus: 204,
+      summary: "Start the review, the student can no longer withdraw the work",
+      tags,
+    })
+    .input(homeworkWorkIdSchema),
+  saveReview: oc
+    .route({
+      method: "PUT",
+      path: "/homework/{id}/works/{workId}/review",
+      successStatus: 204,
+      summary: "Save an unfinished review, or finish it with a verdict",
+      tags,
+    })
+    .input(saveReviewInputSchema),
 };

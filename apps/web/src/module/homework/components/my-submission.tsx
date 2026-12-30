@@ -8,8 +8,8 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { toast } from "@workspace/design-system/components/ui/toast";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useFormatter, useNow, useTranslations } from "next-intl";
+import { WorkContent } from "@/module/homework/components/work-content";
 import { useErrorMessage } from "@/shared/error/use-error-message";
-import { FileList } from "@/shared/file/file-list";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 type MySubmissionProps = {
@@ -24,7 +24,7 @@ export function MySubmission({ homework, submission }: MySubmissionProps) {
   const toErrorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const { id, dueAt, isLate, submittedAt, canWithdraw } = homework;
-  const { text, files, isMarkedByTutor } = submission;
+  const { isMarkedByTutor } = submission;
   const willBeLate = !isLate && dueAt !== null && dueAt < now;
 
   const withdraw = useMutation(
@@ -44,8 +44,7 @@ export function MySubmission({ homework, submission }: MySubmissionProps) {
           </Typography>
         )}
       </Column>
-      {text && <Typography className="break-words whitespace-pre-wrap">{text}</Typography>}
-      {files.length > 0 && <FileList files={files} />}
+      <WorkContent content={submission} />
       {canWithdraw && (
         <Column gap="sm" align="start">
           <Typography variant="text-sm" color="muted">

@@ -6,6 +6,8 @@ import { textSchema } from "#src/shared/text.schema";
 export const HOMEWORK_LINKS_MAX = 20;
 export const HOMEWORK_FILES_MAX = 20;
 export const WORK_TEXT_MAX = 50_000;
+export const REVIEW_COMMENT_MAX = 10_000;
+export const REVIEW_GRADE_MAX = 100;
 
 export const HomeworkView = { Assigned: "assigned", Draft: "draft", Template: "template" } as const;
 export const homeworkViewSchema = z.enum(HomeworkView);
@@ -19,6 +21,13 @@ export const HomeworkWorkStatus = {
 } as const;
 export const homeworkWorkStatusSchema = z.enum(HomeworkWorkStatus);
 export type HomeworkWorkStatusType = z.infer<typeof homeworkWorkStatusSchema>;
+
+export const ReviewVerdict = {
+  NeedsChanges: HomeworkWorkStatus.NeedsChanges,
+  Accepted: HomeworkWorkStatus.Accepted,
+} as const;
+export const reviewVerdictSchema = z.enum(ReviewVerdict);
+export type ReviewVerdictType = z.infer<typeof reviewVerdictSchema>;
 
 const homeworkContentSchema = z.object({
   title: textSchema.min(1).max(200),
@@ -103,13 +112,53 @@ export type GivenHomeworkPageType = z.infer<typeof givenHomeworkPageSchema>;
 const workContentDtoSchema = z.object({ text: z.string(), files: z.array(fileDtoSchema) });
 export type WorkContentDtoType = z.infer<typeof workContentDtoSchema>;
 
+const workReviewDtoSchema = z.object({
+  comment: z.string(),
+  grade: z.string(),
+  files: z.array(fileDtoSchema),
+  verdict: reviewVerdictSchema.nullable(),
+  completedAt: z.date().nullable(),
+});
+export type WorkReviewDtoType = z.infer<typeof workReviewDtoSchema>;
+
+const submissionDtoSchema = workContentDtoSchema.extend({ isMarkedByTutor: z.boolean() });
+
+const workVersionDtoSchema = submissionDtoSchema.extend({
+  id: z.uuid(),
+  number: z.int().positive(),
+  submittedAt: z.date(),
+  isLate: z.boolean(),
+  review: workReviewDtoSchema.nullable(),
+});
+export type WorkVersionDtoType = z.infer<typeof workVersionDtoSchema>;
+
+export const reviewedWorkDtoSchema = submissionStateSchema.extend({
+  id: z.uuid(),
+  homework: z.object({ id: z.uuid(), title: z.string(), dueAt: z.date().nullable() }),
+  studentName: z.string(),
+  versions: z.array(workVersionDtoSchema),
+});
+export type ReviewedWorkDtoType = z.infer<typeof reviewedWorkDtoSchema>;
+
+const reviewQueueItemSchema = z.object({
+  id: z.uuid(),
+  homework: z.object({ id: z.uuid(), title: z.string() }),
+  studentName: z.string(),
+  submittedAt: z.date(),
+  isLate: z.boolean(),
+  isReviewStarted: z.boolean(),
+});
+export const reviewQueuePageSchema = createPageSchema(reviewQueueItemSchema);
+export type ReviewQueuePageType = z.infer<typeof reviewQueuePageSchema>;
+
 export const givenHomeworkDtoSchema = givenHomeworkListItemSchema.extend({
   description: z.string(),
   links: z.array(z.string()),
   files: z.array(fileDtoSchema),
   changedAt: z.date().nullable(),
   draft: workContentDtoSchema.nullable(),
-  submission: workContentDtoSchema.extend({ isMarkedByTutor: z.boolean() }).nullable(),
+  submission: submissionDtoSchema.nullable(),
+  reviewedVersions: z.array(workVersionDtoSchema),
   canWithdraw: z.boolean(),
 });
 
@@ -128,3 +177,12 @@ export type WorkContentInputType = z.infer<typeof workContentInputSchema>;
 
 export const homeworkWorkIdSchema = z.object({ id: z.uuid(), workId: z.uuid() });
 export type HomeworkWorkIdType = z.infer<typeof homeworkWorkIdSchema>;
+
+export const saveReviewInputSchema = homeworkWorkIdSchema.extend({
+  versionId: z.uuid(),
+  comment: textSchema.max(REVIEW_COMMENT_MAX),
+  grade: textSchema.max(REVIEW_GRADE_MAX),
+  fileIds: z.array(z.uuid()).max(HOMEWORK_FILES_MAX),
+  verdict: reviewVerdictSchema.nullable(),
+});
+export type SaveReviewInputType = z.infer<typeof saveReviewInputSchema>;

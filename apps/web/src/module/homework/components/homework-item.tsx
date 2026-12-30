@@ -6,6 +6,7 @@ import {
 import { Badge } from "@workspace/design-system/components/ui/badge";
 import { useFormatter, useTranslations } from "next-intl";
 import { LinkCard } from "@/module/homework/components/link-card";
+import { routes } from "@/shared/routes.const";
 
 type HomeworkItemProps = {
   homework: HomeworkListItemType;
@@ -20,7 +21,7 @@ export function HomeworkItem({ homework }: HomeworkItemProps) {
 
   return (
     <LinkCard
-      id={id}
+      href={`${routes.homework}/${id}`}
       title={title}
       details={[
         audience,
