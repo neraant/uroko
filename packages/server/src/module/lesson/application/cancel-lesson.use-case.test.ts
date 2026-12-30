@@ -91,10 +91,13 @@ describe("cancelling and moving lessons", () => {
     return id;
   }
 
-  async function createDailySeries(end: { kind: "never" } | { kind: "count"; count: number }) {
+  async function createSeries(
+    end: { kind: "never" } | { kind: "count"; count: number },
+    isoWeekdays = [1, 2, 3, 4, 5, 6, 7],
+  ) {
     await app.lessonsAs(tutor).createSeries({
       audience: { studentId: MIA_ID },
-      isoWeekdays: [1, 2, 3, 4, 5, 6, 7],
+      isoWeekdays,
       intervalWeeks: 1,
       startDate: toDate(1),
       startTime: "18:00",
@@ -211,7 +214,7 @@ describe("cancelling and moving lessons", () => {
       [ChangeScope.Following, ["scheduled", "scheduled", "cancelled", "cancelled"]],
       [ChangeScope.Series, ["cancelled", "cancelled", "cancelled", "cancelled"]],
     ])("cancels the lessons of the scope %s with one notification", async (scope, statuses) => {
-      const lessons = await createDailySeries({ kind: RepeatEnd.Count, count: 4 });
+      const lessons = await createSeries({ kind: RepeatEnd.Count, count: 4 });
 
       await app.lessonsAs(tutor).cancel({ id: pick(lessons, 2).id, scope });
 
@@ -224,7 +227,7 @@ describe("cancelling and moving lessons", () => {
     });
 
     it("does not touch completed lessons", async () => {
-      const lessons = await createDailySeries({ kind: RepeatEnd.Count, count: 3 });
+      const lessons = await createSeries({ kind: RepeatEnd.Count, count: 3 });
       const completed = pick(lessons, 0).id;
       await database.db.update(lessonTable).set({ status: "completed" }).where(eq(lessonTable.id, completed));
 
@@ -237,7 +240,7 @@ describe("cancelling and moving lessons", () => {
     });
 
     it("stops an endless series, so the sweep adds nothing to it", async () => {
-      const before = await createDailySeries({ kind: RepeatEnd.Never });
+      const before = await createSeries({ kind: RepeatEnd.Never }, [1]);
       const kept = 3;
 
       await app.lessonsAs(tutor).cancel({ id: pick(before, kept).id, scope: ChangeScope.Following });
@@ -251,7 +254,7 @@ describe("cancelling and moving lessons", () => {
     });
 
     it("cannot be charged as a whole", async () => {
-      const lessons = await createDailySeries({ kind: RepeatEnd.Count, count: 2 });
+      const lessons = await createSeries({ kind: RepeatEnd.Count, count: 2 });
 
       await expect(
         app.lessonsAs(tutor).cancel({ id: pick(lessons, 0).id, scope: ChangeScope.Series, isCharged: true }),
@@ -260,7 +263,7 @@ describe("cancelling and moving lessons", () => {
     });
 
     it("is closed for another tutor", async () => {
-      const lessons = await createDailySeries({ kind: RepeatEnd.Count, count: 2 });
+      const lessons = await createSeries({ kind: RepeatEnd.Count, count: 2 });
 
       for (const scope of [ChangeScope.Following, ChangeScope.Series]) {
         const id = pick(lessons, 0).id;
@@ -277,7 +280,7 @@ describe("cancelling and moving lessons", () => {
       [ChangeScope.Following, ["18:00", "18:00", "19:30", "19:30"]],
       [ChangeScope.Series, ["19:30", "19:30", "19:30", "19:30"]],
     ])("moves the lessons of the scope %s with one notification", async (scope, times) => {
-      const lessons = await createDailySeries({ kind: RepeatEnd.Count, count: 4 });
+      const lessons = await createSeries({ kind: RepeatEnd.Count, count: 4 });
 
       await app.lessonsAs(tutor).move({
         id: pick(lessons, 2).id,
@@ -303,7 +306,7 @@ describe("cancelling and moving lessons", () => {
     });
 
     it("notifies about a new end time, but not about a new topic", async () => {
-      const lessons = await createDailySeries({ kind: RepeatEnd.Count, count: 2 });
+      const lessons = await createSeries({ kind: RepeatEnd.Count, count: 2 });
       const { id } = pick(lessons, 0);
 
       await app.lessonsAs(tutor).change({ id, scope: ChangeScope.Series, changes: { topic: "Speaking" } });
