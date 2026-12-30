@@ -6,6 +6,7 @@ import {
   LessonStatus,
   type LessonStatusType,
 } from "@workspace/contract/lesson/lesson.schema";
+import type { WorkspaceType } from "@workspace/contract/shared/scope.schema";
 
 const OPENS_BEFORE_START_MS = 10 * 60_000;
 
@@ -24,11 +25,20 @@ export type CallLessonType = {
   topic: string | null;
 };
 
-type CallStateType = { lesson: CallLessonType; role: UserRoleType; isStarted: boolean; now: Date };
+type CallStateType = {
+  lesson: CallLessonType;
+  role: UserRoleType;
+  isStarted: boolean;
+  isRemoved: boolean;
+  now: Date;
+};
 
 export const getOpensAt = ({ startsAt }: CallLessonType): Date => new Date(startsAt.getTime() - OPENS_BEFORE_START_MS);
 
-export function getCallStatus({ lesson, role, isStarted, now }: CallStateType): CallStatusType {
+export const canModerate = ({ tutorId }: CallLessonType, { userId, role }: WorkspaceType): boolean =>
+  role === UserRole.Admin || userId === tutorId;
+
+export function getCallStatus({ lesson, role, isStarted, isRemoved, now }: CallStateType): CallStatusType {
   if (lesson.format !== LessonFormat.Uroko) {
     return CallStatus.Elsewhere;
   }
@@ -39,7 +49,7 @@ export function getCallStatus({ lesson, role, isStarted, now }: CallStateType): 
     return CallStatus.Early;
   }
   if (isStarted) {
-    return CallStatus.Open;
+    return isRemoved ? CallStatus.Removed : CallStatus.Open;
   }
   if (lesson.status === LessonStatus.Completed || now >= lesson.endsAt) {
     return CallStatus.Ended;

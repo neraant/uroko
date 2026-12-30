@@ -27,7 +27,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { parseCookies } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
-import { and, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { AttemptLimiter } from "#src/module/auth/infrastructure/attempt.limiter";
 import { createGooglePlugin } from "#src/module/auth/infrastructure/google.provider";
@@ -264,6 +264,11 @@ export class BetterAuthAdapter {
       .select({ userId: userTable.id, name: userTable.name, role: userTable.role })
       .from(userTable)
       .where(inArray(userTable.id, userIds));
+  }
+
+  async isBlocked(userId: string): Promise<boolean> {
+    const isActive = or(isNull(userTable.banExpires), gt(userTable.banExpires, new Date()));
+    return (await this.db.$count(userTable, and(eq(userTable.id, userId), userTable.banned, isActive))) > 0;
   }
 
   async findUser(userId: string): Promise<{ name: string; email: string } | null> {

@@ -15,6 +15,8 @@ import { CallRoom } from "@/module/call/components/call-room";
 import { DeviceTest } from "@/module/call/components/device-test";
 import { useCall } from "@/module/call/hooks/use-call";
 import { useCallStatusText } from "@/module/call/hooks/use-call-status-text";
+import { useDeviceTest } from "@/module/call/hooks/use-device-test";
+import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { isJoinable } from "@/module/call/utils/call.query";
 import { routes } from "@/shared/routes.const";
 
@@ -23,49 +25,83 @@ type CallScreenProps = PropsWithChildren<{ lessonId: string }>;
 export function CallScreen({ lessonId, children }: CallScreenProps) {
   use(browser());
   const { call, refetch } = useCall(lessonId, { keepWhenHidden: true });
-  const [isEntering, setIsEntering] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const isInRoom = attempt > 0;
+  const [devices, setDevices] = useState<CallDevicesType | null>(null);
+  const [isInRoom, setIsInRoom] = useState(false);
+  const [endError, setEndError] = useState<Error | null>(null);
 
-  if (isEntering && call.status === CallStatus.Open) {
-    setIsEntering(false);
-    setAttempt(1);
+  if (endError) {
+    throw endError;
+  }
+  if (devices && !isInRoom && call.status === CallStatus.Open) {
+    setIsInRoom(true);
   }
 
   function leave() {
-    setIsEntering(false);
-    setAttempt(0);
-    void refetch();
+    setDevices(null);
+    setIsInRoom(false);
   }
 
-  if (isInRoom) {
+  async function leaveEndedCall() {
+    const { error } = await refetch();
+    setEndError(error);
+    leave();
+  }
+
+  if (devices && isInRoom) {
     return (
-      <CallRoom key={attempt} lessonId={lessonId} onRejoin={() => setAttempt(attempt + 1)} onLeave={leave}>
+      <CallRoom
+        lessonId={lessonId}
+        devices={devices}
+        onLeave={() => {
+          leave();
+          void refetch();
+        }}
+        onEndedByServer={() => void leaveEndedCall()}
+      >
         {children}
       </CallRoom>
     );
   }
-  if (isEntering && call.status === CallStatus.Waiting) {
+  if (devices && call.status === CallStatus.Waiting) {
     return <WaitingRoom onLeave={leave} />;
   }
-  return <Lobby lessonId={lessonId} call={call} onJoin={() => setIsEntering(true)} />;
+  return isJoinable(call) ? (
+    <Lobby lessonId={lessonId} call={call} onJoin={setDevices} />
+  ) : (
+    <ClosedCall lessonId={lessonId} call={call} />
+  );
 }
 
-type LobbyProps = { lessonId: string; call: CallDtoType; onJoin: () => void };
+function BackToLesson({ lessonId }: { lessonId: string }) {
+  const t = useTranslations("call");
+
+  return (
+    <Link href={`${routes.lessons}/${lessonId}`} className={buttonVariants({ variant: "outline" })}>
+      {t("backToLesson")}
+    </Link>
+  );
+}
+
+function ClosedCall({ lessonId, call }: { lessonId: string; call: CallDtoType }) {
+  const toStatusText = useCallStatusText();
+
+  return (
+    <EmptyState
+      role="status"
+      illustration={<ScheduleIllustration />}
+      title={toStatusText(call)}
+      actions={<BackToLesson lessonId={lessonId} />}
+    />
+  );
+}
+
+type LobbyProps = { lessonId: string; call: CallDtoType; onJoin: (devices: CallDevicesType) => void };
 
 function Lobby({ lessonId, call, onJoin }: LobbyProps) {
   const t = useTranslations("call");
   const format = useFormatter();
   const toStatusText = useCallStatusText();
-  const backToLesson = (
-    <Link href={`${routes.lessons}/${lessonId}`} className={buttonVariants({ variant: "outline" })}>
-      {t("backToLesson")}
-    </Link>
-  );
-
-  if (!isJoinable(call)) {
-    return <EmptyState illustration={<ScheduleIllustration />} title={toStatusText(call)} actions={backToLesson} />;
-  }
+  const test = useDeviceTest();
 
   return (
     <Column gap="xl">
@@ -78,13 +114,13 @@ function Lobby({ lessonId, call, onJoin }: LobbyProps) {
           <div role="status">{toStatusText(call)}</div>
         </Column>
         <Row>
-          {backToLesson}
-          <Button onClick={onJoin} disabled={call.status === CallStatus.Early}>
+          <BackToLesson lessonId={lessonId} />
+          <Button onClick={() => onJoin(test.getChosenDevices())} disabled={call.status === CallStatus.Early}>
             {t("join")}
           </Button>
         </Row>
       </Row>
-      <DeviceTest />
+      <DeviceTest test={test} />
     </Column>
   );
 }

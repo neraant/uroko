@@ -13,7 +13,7 @@ const SECRET = "test-secret-test-secret-test-secret";
 export function createTestApp(db: DatabaseType, services: Partial<ServicesType> = {}) {
   const logger = createLogger("silent");
   const env = parseEnv({ DATABASE_URL: "unused", BETTER_AUTH_SECRET: SECRET, BETTER_AUTH_URL: BASE_URL });
-  const { modules } = createApp({
+  const { modules, jobs } = createApp({
     db,
     logger,
     services: { ...createServices(env, logger), ...services },
@@ -23,6 +23,7 @@ export function createTestApp(db: DatabaseType, services: Partial<ServicesType> 
 
   return {
     modules,
+    jobs,
     lessonsAs: (actor: ActorType, workspace: ActorType = actor) =>
       createRouterClient(modules.lesson.router, {
         context: { headers: new Headers(), logger, openScope: () => Promise.resolve({ actor, workspace }) },

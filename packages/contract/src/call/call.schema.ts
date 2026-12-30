@@ -7,6 +7,7 @@ export const CallStatus = {
   /** The tutor has not started the call yet. */
   Waiting: "waiting",
   Open: "open",
+  Removed: "removed",
   Ended: "ended",
   Cancelled: "cancelled",
   /** The lesson is in Google Meet or in person. */
@@ -16,6 +17,12 @@ export type CallStatusType = (typeof CallStatus)[keyof typeof CallStatus];
 
 export const callInputSchema = z.object({ id: z.uuid() });
 export type CallInputType = z.infer<typeof callInputSchema>;
+
+export const callParticipantInputSchema = callInputSchema.extend({ userId: z.string().min(1) });
+export type CallParticipantInputType = z.infer<typeof callParticipantInputSchema>;
+
+export const removedParticipantDtoSchema = z.object({ userId: z.string(), name: z.string() });
+export type RemovedParticipantDtoType = z.infer<typeof removedParticipantDtoSchema>;
 
 export const callDtoSchema = z.object({
   status: z.enum(CallStatus),

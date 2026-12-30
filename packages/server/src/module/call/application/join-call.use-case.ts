@@ -8,6 +8,7 @@ import {
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import type { CallSessionRepositoryType, CallSessionType } from "#src/module/call/application/port/call.port";
+import { withVideo } from "#src/module/call/application/with-video";
 import { CallErrors } from "#src/module/call/domain/call.error";
 import {
   EMPTY_ROOM_TIMEOUT_SECONDS,
@@ -15,7 +16,7 @@ import {
   TOKEN_LIFETIME_SECONDS,
 } from "#src/module/call/domain/call.policy";
 import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
-import { type VideoPortType, VideoUnavailableError } from "#src/shared/service/video/video.port";
+import type { VideoPortType } from "#src/shared/service/video/video.port";
 
 type JoinCallDepsType = {
   getCall: GetCallUseCase;
@@ -48,15 +49,13 @@ export class JoinCallUseCase {
 
   private async openRoom(session: CallSessionType): Promise<CallSessionType> {
     const { video, sessions, realtime } = this.deps;
-    try {
-      await video.ensureRoom({
+    await withVideo(
+      video.ensureRoom({
         name: session.id,
         maxParticipants: MAX_PARTICIPANTS,
         emptyTimeoutSeconds: EMPTY_ROOM_TIMEOUT_SECONDS,
-      });
-    } catch (error) {
-      throw error instanceof VideoUnavailableError ? CallErrors.videoUnavailable(error) : error;
-    }
+      }),
+    );
 
     if (await sessions.start(session)) {
       await realtime.publish(`lesson:${session.lessonId}`, { type: "call.started" });

@@ -14,6 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
+import { CallRemovalDrizzleRepository } from "#src/module/call/infrastructure/call-removal.drizzle.repository";
 import { CallSessionDrizzleRepository } from "#src/module/call/infrastructure/call-session.drizzle.repository";
 import { createLogger } from "#src/shared/log/app.logger";
 import { createDevRealtime } from "#src/shared/service/realtime/realtime.dev.adapter";
@@ -49,7 +50,11 @@ describe("joining a call", () => {
     database = await createTestDatabase();
     const { db } = database;
     const lesson = createTestApp(db).modules.lesson;
-    getCall = new GetCallUseCase(new CallSessionDrizzleRepository(db), lesson.api);
+    getCall = new GetCallUseCase(
+      new CallSessionDrizzleRepository(db),
+      new CallRemovalDrizzleRepository(db),
+      lesson.api,
+    );
     joinCall = createJoinCall(video);
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({

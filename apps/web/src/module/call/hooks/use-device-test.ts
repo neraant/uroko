@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import {
   type CapturedDeviceType,
   captureDevices,
@@ -13,9 +14,12 @@ type DeviceStatesType = Record<DeviceKindType, DeviceStateType>;
 
 const PENDING: DeviceStatesType = { camera: { status: "pending" }, microphone: { status: "pending" } };
 
+export type DeviceTestType = ReturnType<typeof useDeviceTest>;
+
 export function useDeviceTest() {
   const [states, setStates] = useState(PENDING);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [speakerId, chooseSpeaker] = useState<string>();
   const chosen = useRef<ChosenDevicesType>({});
   const captures = useRef<Partial<Record<DeviceKindType, AbortController>>>({});
 
@@ -89,7 +93,15 @@ export function useDeviceTest() {
     turnOn([kind]);
   }
 
-  return { states, devices, turnOn, turnOff, choose };
+  function getChosenDevices(): CallDevicesType {
+    const toDevice = (kind: DeviceKindType) => ({
+      isOn: states[kind].status === "on" || states[kind].status === "pending",
+      deviceId: chosen.current[kind],
+    });
+    return { camera: toDevice("camera"), microphone: toDevice("microphone"), speakerId };
+  }
+
+  return { states, devices, speakerId, turnOn, turnOff, choose, chooseSpeaker, getChosenDevices };
 }
 
 async function listDevices(): Promise<MediaDeviceInfo[]> {
