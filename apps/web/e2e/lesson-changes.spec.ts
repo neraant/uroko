@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { studentTable } from "@workspace/database/schema/student.schema";
-import { changeLanguage, createUser, signIn, waitForForm, withDatabase } from "./helpers";
+import { changeLanguage, createUser, signIn, waitForForm, waitForMail, withDatabase } from "./helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -123,10 +123,19 @@ test("a tutor moves a lesson, then cancels it with a charge, and the student see
   const charges = await page.request.get(`/api/v1/students/${studentId}/charges`);
   expect(await charges.json()).toMatchObject([{ kind: "lesson", amount: 25_00 }]);
 
+  const movedMail = await waitForMail(page, { to: student.email, subject: "Lesson rescheduled: Anna Petrova" });
+  expect(movedMail.text).toMatch(/Was: .*Now: .*Reason: /s);
+  const cancelledMail = await waitForMail(page, { to: student.email, subject: "Lesson cancelled: Anna Petrova" });
+  expect(cancelledMail.text).toContain("Reason: Mia wrote an hour before");
+
   const studentContext = await browser.newContext();
   const studentPage = await studentContext.newPage();
   await signIn(studentPage, student.email);
   await expect(studentPage).toHaveURL("/dashboard");
+  await studentPage.getByRole("button", { name: /^Notifications/ }).click();
+  const center = studentPage.getByRole("dialog", { name: "Notifications" });
+  await expect(center.getByRole("link", { name: "Lesson cancelled: Anna Petrova" })).toBeVisible();
+  await studentPage.screenshot({ path: testInfo.outputPath("notifications.png") });
   await openLesson(studentPage, id);
   await expect(studentPage.getByText("Why it was cancelled: Mia wrote an hour before")).toBeVisible();
   await studentPage.screenshot({ path: testInfo.outputPath("student.png"), fullPage: true });
@@ -136,7 +145,7 @@ test("a tutor moves a lesson, then cancels it with a charge, and the student see
 test("a tutor moves the whole series, then cancels this and the following lessons without a charge", async ({
   page,
 }, testInfo) => {
-  const { studentId } = await signInWithStudent(page);
+  const { student, studentId } = await signInWithStudent(page);
   await createSeries(page, studentId);
   const [first, second] = await readLessons(page, studentId);
 
@@ -161,6 +170,12 @@ test("a tutor moves the whole series, then cancels this and the following lesson
   await page.screenshot({ path: testInfo.outputPath("cancel-series.png") });
   await cancel.getByRole("button", { name: "Cancel lesson" }).click();
   await expect(cancel).toBeHidden();
+
+  await waitForMail(page, { to: student.email, subject: "Lessons rescheduled: Anna Petrova" });
+  await waitForMail(page, { to: student.email, subject: "Lessons cancelled: Anna Petrova" });
+  const mailbox = await page.request.get("/api/dev-mail", { params: { to: student.email } });
+  const subjects = ((await mailbox.json()) as { subject: string }[]).map(({ subject }) => subject);
+  expect(subjects.filter((subject) => subject.startsWith("Lessons"))).toHaveLength(2);
 
   const statuses = (await readLessons(page, studentId)).map(({ status }) => status);
   expect(statuses).toEqual(["scheduled", "cancelled", "cancelled"]);
