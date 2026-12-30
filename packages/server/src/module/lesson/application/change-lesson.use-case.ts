@@ -31,6 +31,10 @@ export class ChangeLessonUseCase {
       for (const { id } of changed) {
         await context.publish({ type: "lesson.changed", actorId: actor.userId, lessonId: id });
       }
+      await context.completeIfEnded(
+        changed.map(({ id }) => id),
+        actor.userId,
+      );
       await context.outbox.rescheduleSweep();
     });
   }
