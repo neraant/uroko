@@ -12,7 +12,9 @@ import { useState } from "react";
 import * as Y from "yjs";
 import { BoardCanvas } from "@/module/board/components/board-canvas";
 import { BoardStatus } from "@/module/board/components/board-status";
+import { ImageUploads } from "@/module/board/components/image-uploads";
 import { useBoardSync } from "@/module/board/utils/use-board-sync";
+import { useImageUploads } from "@/module/board/utils/use-image-uploads";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 
 const CALM_LOOK = cn(
@@ -25,6 +27,15 @@ const CALM_LOOK = cn(
   "[&_.excalidraw]:[--color-on-primary-container:var(--accent-foreground)]!",
   "[&_.excalidraw]:[--ui-font:var(--font-sans)]!",
   "[&_.sidebar-trigger]:hidden!",
+);
+
+const PHONE_TOOLBAR = "max-sm:[&_.App-toolbar-container_[class*=icon]]:size-6!";
+
+const HIDDEN_CONTROLS = cn(
+  "[&_.UserList]:hidden!",
+  "[&_.UserList-Wrapper]:hidden!",
+  "[&_[data-testid=toolbar-embeddable]]:hidden!",
+  "[&_[data-testid=toolbar-laser]~*]:hidden!",
 );
 
 type BoardEditorProps = {
@@ -44,6 +55,7 @@ export function BoardEditor({ board, content, onReload }: BoardEditorProps) {
     return opened;
   });
   const sync = useBoardSync(board.id, doc);
+  const { upload, ...images } = useImageUploads(board.id);
 
   return (
     <Column className="flex-1">
@@ -67,9 +79,22 @@ export function BoardEditor({ board, content, onReload }: BoardEditorProps) {
         </Banner>
       )}
       <Column className="relative min-h-96 flex-1">
-        <Column className={cn("absolute inset-0 overflow-hidden rounded-lg border", CALM_LOOK)}>
-          <BoardCanvas doc={doc} isReadOnly={!board.canDraw || sync.status === "rejected"} />
+        <Column
+          className={cn(
+            "absolute inset-0 overflow-hidden rounded-lg border",
+            CALM_LOOK,
+            PHONE_TOOLBAR,
+            HIDDEN_CONTROLS,
+          )}
+        >
+          <BoardCanvas
+            doc={doc}
+            cursors={sync.cursors}
+            isReadOnly={!board.canDraw || sync.status === "rejected"}
+            onUpload={upload}
+          />
         </Column>
+        <ImageUploads {...images} />
       </Column>
     </Column>
   );

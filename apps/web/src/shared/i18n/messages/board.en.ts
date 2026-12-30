@@ -19,12 +19,21 @@ export const boardEn = {
     offline: "No connection. Keep drawing, we will save it later",
     rejected: "Not saved",
   },
+  tool: {
+    stickyNote: "Sticky note",
+  },
+  image: {
+    uploads: "Images being added",
+    notAdded: "The image was not added.",
+  },
   errors: {
     [BoardErrorCode.NotFound]: "This whiteboard does not exist or is closed to you",
     [BoardErrorCode.DrawingForbidden]: "You cannot draw on this whiteboard right now",
     [BoardErrorCode.ChangeInvalid]: "The change could not be saved. Reload the page",
     [BoardErrorCode.ChangeTooLarge]: "This change is too large to save. Add less at a time",
     [BoardErrorCode.Full]: "This whiteboard is full. Continue on a new one",
+    [BoardErrorCode.TooManyImages]: "This whiteboard has too many images. Continue on a new one",
+    [BoardErrorCode.ImageNotSupported]: "This image could not be opened. Use a JPEG, PNG, GIF or WebP file",
   } satisfies Record<BoardErrorCodeType, string>,
   lesson: {
     title: "Whiteboards",

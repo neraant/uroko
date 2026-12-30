@@ -1,5 +1,6 @@
 import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
-import { type DatabaseType, runAfterCommit, type TransactionType } from "@workspace/database/client";
+import { type DatabaseType, type DbClientType, runAfterCommit, type TransactionType } from "@workspace/database/client";
+import { AddBoardImageUseCase } from "#src/module/board/application/add-board-image.use-case";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
 import { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
@@ -8,11 +9,13 @@ import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-c
 import { SaveBoardChangeUseCase } from "#src/module/board/application/save-board-change.use-case";
 import {
   BoardDrizzleRepository,
+  createBoardImageTransaction,
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
 import { createBoardRouter } from "#src/module/board/transport/board.router";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { AppEventType } from "#src/shared/event/app.event";
+import type { FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { ServicesType } from "#src/shared/service/service.factory";
@@ -21,12 +24,17 @@ type BoardModuleDepsType = {
   db: DatabaseType;
   logger: LoggerType;
   services: Pick<ServicesType, "realtime">;
-  modules: () => { lesson: { api: LessonApiType } };
+  modules: () => {
+    lesson: { api: LessonApiType };
+    file: { api: { bindTo: (tx: TransactionType) => FilePortType } };
+  };
 };
 
 export function createBoardModule({ db, logger, services, modules }: BoardModuleDepsType) {
   const boards = new BoardDrizzleRepository(db);
-  const access = new BoardAccess(boards, () => modules().lesson.api);
+  const accessOn = (client: DbClientType) =>
+    new BoardAccess(new BoardDrizzleRepository(client), () => modules().lesson.api.bindTo(client));
+  const access = accessOn(db);
   const compactor = new BoardCompactor(createBoardTransaction(db));
   const forgetRights = (_event: AppEventType, tx: TransactionType) =>
     runAfterCommit(tx, "board.forgetRights", () => {
@@ -41,6 +49,10 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
       getBoard: new GetBoardUseCase(access),
       readBoard: new ReadBoardUseCase(boards, access),
       saveBoardChange: new SaveBoardChangeUseCase(boards, access, compactor, services.realtime, logger),
+      addBoardImage: new AddBoardImageUseCase(
+        access,
+        createBoardImageTransaction(db, (tx) => modules().file.api.bindTo(tx)),
+      ),
     }),
     events: {
       "student.disconnected": forgetRights,
@@ -53,7 +65,7 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
     },
     outbox: {},
     sweep: [],
-    fileAccess: {},
+    fileAccess: { board: (scope, id, tx) => accessOn(tx).canView(scope, id) },
     channels: { [ChannelKind.Board]: (scope, id) => access.canView(scope, id) },
     deletion: [],
   } satisfies AppModuleType<TransactionType>;

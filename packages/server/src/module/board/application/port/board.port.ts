@@ -2,6 +2,7 @@ import type { LessonStatusType } from "@workspace/contract/lesson/lesson.schema"
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
+import type { FilePortType } from "#src/shared/file/file.port";
 
 export type BoardRepositoryType = {
   insert(board: Pick<BoardType, "id" | "tutorId" | "name">): Promise<void>;
@@ -22,6 +23,13 @@ export type BoardCompactionRepositoryType = Pick<BoardRepositoryType, "measure">
 
 export type BoardTransactionType = <T>(
   work: (repos: { boards: BoardCompactionRepositoryType }) => Promise<T>,
+) => Promise<T>;
+
+export type BoardImageTransactionType = <T>(
+  work: (repos: {
+    boards: Pick<BoardRepositoryType, "findById"> & Pick<BoardCompactionRepositoryType, "lock">;
+    files: Pick<FilePortType, "listFiles" | "replaceFiles">;
+  }) => Promise<T>,
 ) => Promise<T>;
 
 export type OpenedLessonType = {
