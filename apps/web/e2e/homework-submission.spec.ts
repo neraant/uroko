@@ -138,7 +138,13 @@ test("a student drafts, submits, withdraws and submits late, and a classmate see
   await expect(mia.getByText(unsentText)).toBeHidden();
   await shot(mia, "classmate");
 
-  await tutor.goto(`/homework/${id}`);
+  await tutor.goto("/dashboard");
+  await tutor.getByRole("button", { name: "Notifications, 1 unread" }).click();
+  await tutor
+    .getByRole("dialog", { name: "Notifications" })
+    .getByRole("link", { name: /^Homework submitted/ })
+    .click();
+  await expect(tutor).toHaveURL(new RegExp(`/homework/${id}\\?work=`));
   const row = (name: string) => tutor.getByRole("main").getByRole("listitem").filter({ hasText: name });
   await expect(row("Leo Brown")).toContainText("Submitted");
   await expect(row("Mia Novak")).toContainText("Assigned");

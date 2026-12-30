@@ -75,7 +75,7 @@ export type HomeworkUnitType = {
   modules: Omit<HomeworkModulesPortType, "tutors" | "files">;
   files: FilePortType;
   notify: (
-    notification: NotificationContentType & { userId: string; studentId: string; uniqueKey: string },
+    notification: NotificationContentType & { userId: string; studentId: string | null; uniqueKey: string },
   ) => Promise<void>;
   outbox: Pick<OutboxPortType, "rescheduleSweep">;
 };

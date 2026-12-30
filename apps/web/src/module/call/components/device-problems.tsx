@@ -2,22 +2,22 @@ import { Column } from "@workspace/design-system/components/layout/column";
 import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { useTranslations } from "next-intl";
-import type { DeviceStateType } from "@/module/call/hooks/use-device-test";
 import { DEVICE_KINDS, type DeviceKindType, type DeviceProblemType } from "@/module/call/utils/capture-devices";
 import { detectBrowser } from "@/module/call/utils/detect-browser";
 
 type DeviceProblemsProps = {
-  states: Record<DeviceKindType, DeviceStateType>;
+  problems: Partial<Record<DeviceKindType, DeviceProblemType>>;
   onRetry: (kinds: DeviceKindType[]) => void;
+  canJoinWithout?: boolean;
 };
 
-export function DeviceProblems({ states, onRetry }: DeviceProblemsProps) {
+export function DeviceProblems({ problems, onRetry, canJoinWithout = false }: DeviceProblemsProps) {
   const t = useTranslations("call.deviceTest.problem");
   const kindsByProblem = new Map<DeviceProblemType, DeviceKindType[]>();
   for (const kind of DEVICE_KINDS) {
-    const state = states[kind];
-    if (state.status === "failed") {
-      kindsByProblem.set(state.problem, [...(kindsByProblem.get(state.problem) ?? []), kind]);
+    const problem = problems[kind];
+    if (problem) {
+      kindsByProblem.set(problem, [...(kindsByProblem.get(problem) ?? []), kind]);
     }
   }
 
@@ -46,7 +46,7 @@ export function DeviceProblems({ states, onRetry }: DeviceProblemsProps) {
           ) : (
             <p>{t(`${problem}.description`)}</p>
           )}
-          <p>{t("joinAnyway")}</p>
+          {canJoinWithout && <p>{t("joinAnyway")}</p>}
         </Column>
       </Banner>
     );

@@ -42,7 +42,7 @@ export class SubmitHomeworkUseCase {
           isLate: isLate(version, dueAt),
         },
         userId: tutorId,
-        studentId: work.studentId,
+        studentId: null,
         uniqueKey: `homeworkSubmitted:${version.id}`,
       });
     });

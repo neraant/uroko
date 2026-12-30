@@ -7,6 +7,7 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { fileTable } from "@workspace/database/schema/file.schema";
 import { homeworkReviewTable, homeworkTable, homeworkVersionTable } from "@workspace/database/schema/homework.schema";
+import { notificationTable } from "@workspace/database/schema/notification.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { desc, eq } from "drizzle-orm";
@@ -14,7 +15,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
 import { createHomeworkUseCases } from "#src/module/homework/homework.api";
 import { HomeworkDrizzleRepository } from "#src/module/homework/infrastructure/homework.drizzle.repository";
-import type { NotificationApiType } from "#src/module/notification/notification.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
 import { createLogger } from "#src/shared/log/app.logger";
 
@@ -51,7 +51,6 @@ describe("submitting homework", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
   let app: ReturnType<typeof createTestApp>;
   let useCases: ReturnType<typeof createHomeworkUseCases>;
-  let notified: Parameters<NotificationApiType["notify"]>[1][] = [];
   let id: string;
 
   beforeAll(async () => {
@@ -62,20 +61,17 @@ describe("submitting homework", () => {
       .values([tutor, otherTutor, admin, leoUser, miaUser].map(({ userId, ...user }) => ({ id: userId, ...user })));
 
     app = createTestApp(db);
-    const notify: NotificationApiType["notify"] = async (tx, notification) => {
-      notified.push(notification);
-      await app.modules.notification.api.notify(tx, notification);
-    };
     const outbox = createOutboxModule({ db, logger: createLogger("silent"), job: { wake: () => Promise.resolve() } });
     useCases = createHomeworkUseCases({
       db,
       outbox: outbox.api,
-      modules: () => ({ ...app.modules, notification: { api: { notify } } }),
+      modules: () => app.modules,
     });
   });
 
   beforeEach(async () => {
     const { db } = database;
+    await db.delete(notificationTable);
     await db.delete(homeworkTable);
     await db.delete(fileTable);
     await db.delete(studentTable);
@@ -86,7 +82,6 @@ describe("submitting homework", () => {
       { id: NO_ACCOUNT, tutorId: tutor.userId, name: "Sofia", currency },
     ]);
     id = (await useCases.createHomework.execute(toScope(tutor), assigned)).id;
-    notified = [];
   });
 
   afterAll(async () => {
@@ -101,6 +96,8 @@ describe("submitting homework", () => {
   const withdraw = (scope = toScope(leoUser)) => useCases.withdrawHomework.execute(scope, { id });
   const update = (changes: Partial<CreateHomeworkInputType>) =>
     useCases.updateHomework.execute(toScope(tutor), { ...assigned, ...changes, id });
+  const readNotified = () =>
+    database.db.select().from(notificationTable).where(eq(notificationTable.userId, tutor.userId));
   const changeStudent = (studentId: string, changes: Partial<typeof studentTable.$inferInsert>) =>
     database.db.update(studentTable).set(changes).where(eq(studentTable.id, studentId));
 
@@ -166,7 +163,7 @@ describe("submitting homework", () => {
       canWithdraw: false,
     });
     expect(await readWork(LEO)).toMatchObject({ status: "assigned", submittedAt: null });
-    expect(notified).toEqual([]);
+    expect(await readNotified()).toEqual([]);
   });
 
   it("submits text and files and notifies the tutor", async () => {
@@ -182,11 +179,11 @@ describe("submitting homework", () => {
     });
     const work = await readWork(LEO);
     expect(work).toMatchObject({ status: "submitted", isLate: false });
-    expect(notified).toMatchObject([
+    expect(await readNotified()).toMatchObject([
       {
         type: "homeworkSubmitted",
         userId: tutor.userId,
-        studentId: LEO,
+        studentId: null,
         data: {
           homework: { id, title: "Essay", tutorName: "tutor" },
           workId: work.id,
@@ -213,7 +210,7 @@ describe("submitting homework", () => {
     await submit();
 
     expect(await read()).toMatchObject({ status: "submitted", isLate: true });
-    expect(notified).toMatchObject([{ data: { isLate: true } }]);
+    expect(await readNotified()).toMatchObject([{ data: { isLate: true } }]);
   });
 
   it("does not change submitted work without withdrawing it", async () => {
@@ -229,7 +226,7 @@ describe("submitting homework", () => {
     const results = await Promise.allSettled([submit("One"), submit("Two"), submit("Three")]);
 
     expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
-    expect(notified).toHaveLength(1);
+    expect(await readNotified()).toHaveLength(1);
   });
 
   it("does not lose a submission when the tutor removes the student at the same time", async () => {
@@ -256,7 +253,7 @@ describe("submitting homework", () => {
 
     await submit("Second", [photo]);
     expect(await read()).toMatchObject({ status: "submitted", submission: { text: "Second", files: [{ id: photo }] } });
-    expect(new Set(notified.map(({ uniqueKey }) => uniqueKey)).size).toBe(2);
+    expect(await readNotified()).toHaveLength(2);
   });
 
   it("does not withdraw work once its review has started", async () => {
@@ -325,7 +322,7 @@ describe("submitting homework", () => {
     await expect(submit("My answer", [foreign])).rejects.toMatchObject({ code: FileErrorCode.NotFound });
 
     expect(await read()).toMatchObject({ status: "assigned", draft: { text: "", files: [] } });
-    expect(notified).toEqual([]);
+    expect(await readNotified()).toEqual([]);
   });
 
   it("lets an archived student only read, and closes the work for a disconnected one", async () => {
@@ -359,7 +356,7 @@ describe("submitting homework", () => {
         canMarkSubmitted: false,
         canUndoMark: true,
       });
-      expect(notified).toEqual([]);
+      expect(await readNotified()).toEqual([]);
       await expect(mark(NO_ACCOUNT)).rejects.toMatchObject({ code: HomeworkErrorCode.NotEditable });
 
       await undoMark(NO_ACCOUNT);

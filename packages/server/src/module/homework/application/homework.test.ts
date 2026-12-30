@@ -13,13 +13,13 @@ import { fileTable } from "@workspace/database/schema/file.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { homeworkTable } from "@workspace/database/schema/homework.schema";
 import { lessonTable } from "@workspace/database/schema/lesson.schema";
+import { notificationTable } from "@workspace/database/schema/notification.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
 import { createHomeworkUseCases } from "#src/module/homework/homework.api";
-import type { NotificationApiType } from "#src/module/notification/notification.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
 import { createLogger } from "#src/shared/log/app.logger";
 
@@ -62,7 +62,6 @@ describe("homework", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
   let app: ReturnType<typeof createTestApp>;
   let useCases: ReturnType<typeof createHomeworkUseCases>;
-  let notified: { userId: string; studentId: string | null }[];
 
   beforeAll(async () => {
     database = await createTestDatabase();
@@ -80,21 +79,16 @@ describe("homework", () => {
 
     app = createTestApp(db);
     const logger = createLogger("silent");
-    const notify: NotificationApiType["notify"] = async (tx, newNotification) => {
-      notified.push({ userId: newNotification.userId, studentId: newNotification.studentId });
-      await app.modules.notification.api.notify(tx, newNotification);
-    };
     const outbox = createOutboxModule({ db, logger, job: { wake: () => Promise.resolve() } });
     useCases = createHomeworkUseCases({
       db,
       outbox: outbox.api,
-      modules: () => ({ ...app.modules, notification: { api: { notify } } }),
+      modules: () => app.modules,
     });
   });
 
   beforeEach(async () => {
     const { db } = database;
-    notified = [];
     await db.delete(homeworkTable);
     await db.delete(fileTable);
     await db.delete(lessonTable);
@@ -140,19 +134,25 @@ describe("homework", () => {
 
   const passDueDate = (id: string) => update(id, { ...assigned, dueAt: new Date("2020-01-01T00:00:00Z") });
 
+  const readNotified = () =>
+    database.db
+      .select({ userId: notificationTable.userId, studentId: notificationTable.studentId })
+      .from(notificationTable)
+      .orderBy(asc(notificationTable.userId));
+
   it("hides a draft from its student until it is assigned, then notifies them once", async () => {
     const id = await create(draft);
     expect(await listMine(leoUser)).toEqual([]);
     await expect(useCases.getMyHomework.execute(toScope(leoUser), { id })).rejects.toMatchObject({
       code: HomeworkErrorCode.NotFound,
     });
-    expect(notified).toEqual([]);
+    expect(await readNotified()).toEqual([]);
 
     await update(id, assigned);
     await update(id, assigned);
 
     expect(await listMine(leoUser)).toMatchObject([{ id, status: "assigned", tutorName: "tutor", isLate: false }]);
-    expect(notified).toEqual([{ userId: leoUser.userId, studentId: LEO }]);
+    expect(await readNotified()).toEqual([{ userId: leoUser.userId, studentId: LEO }]);
   });
 
   it("gives a part of a group only to the chosen members", async () => {
@@ -170,7 +170,7 @@ describe("homework", () => {
     const id = await create({ ...assigned, studentIds: [NO_ACCOUNT] });
 
     expect(await readStudentIds(id)).toEqual([NO_ACCOUNT]);
-    expect(notified).toEqual([]);
+    expect(await readNotified()).toEqual([]);
   });
 
   it.each([
@@ -184,14 +184,14 @@ describe("homework", () => {
     await expect(create({ ...assigned, ...changes })).rejects.toMatchObject({ code });
 
     expect(await listTitles(HomeworkView.Assigned)).toEqual([]);
-    expect(notified).toEqual([]);
+    expect(await readNotified()).toEqual([]);
   });
 
   it("adds a student to assigned homework and removes one who has not submitted", async () => {
     const id = await create(assigned);
 
     await update(id, { ...assigned, studentIds: [LEO, MIA] });
-    expect(notified.map(({ studentId }) => studentId)).toEqual([LEO, MIA]);
+    expect((await readNotified()).map(({ studentId }) => studentId)).toEqual([LEO, MIA]);
 
     await update(id, { ...assigned, studentIds: [MIA] });
     expect(await readStudentIds(id)).toEqual([MIA]);
