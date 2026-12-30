@@ -10,9 +10,14 @@ type SoundStateType = "idle" | "playing" | "played" | "failed";
 
 const HINT = { idle: "hint", playing: "hint", played: "played", failed: "failed" } as const;
 
-export function SpeakerTest({ devices }: { devices: MediaDeviceInfo[] }) {
+type SpeakerTestProps = {
+  devices: MediaDeviceInfo[];
+  chosenId: string | undefined;
+  onChoose: (speakerId: string) => void;
+};
+
+export function SpeakerTest({ devices, chosenId, onChoose }: SpeakerTestProps) {
   const t = useTranslations("call.deviceTest.speaker");
-  const [chosenId, setChosenId] = useState<string>();
   const [sound, setSound] = useState<SoundStateType>("idle");
   const canChoose = "setSinkId" in HTMLMediaElement.prototype;
   const speakers = canChoose ? devices.filter(({ kind }) => kind === "audiooutput") : [];
@@ -34,7 +39,7 @@ export function SpeakerTest({ devices }: { devices: MediaDeviceInfo[] }) {
       placeholder={t("systemDefault")}
       devices={speakers}
       value={speaker?.deviceId}
-      onChoose={setChosenId}
+      onChoose={onChoose}
     >
       <Button variant="outline" onClick={play} disabled={sound === "playing"}>
         <Volume2Icon aria-hidden />

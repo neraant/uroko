@@ -1,6 +1,7 @@
 import { BillingErrorCode } from "@workspace/contract/billing/billing.error-code";
 import { ChargeKind } from "@workspace/contract/billing/charge.schema";
 import { PaymentErrorCode } from "@workspace/contract/billing/payment.error-code";
+import { ReminderErrorCode } from "@workspace/contract/billing/reminder.error-code";
 import type { billingEn } from "@/shared/i18n/messages/billing.en";
 import type { TranslationType } from "@/shared/i18n/translation.type";
 
@@ -10,6 +11,40 @@ export const billingRu: TranslationType<typeof billingEn> = {
     empty: {
       title: "Начислений и оплат пока нет",
       description: "Здесь будут начисления, оплаты и баланс.",
+    },
+  },
+  debts: {
+    title: "Долги",
+    empty: "Вам никто не должен.",
+    total: "Всего",
+    remind: "Отправить напоминание",
+    remindName: "Отправить напоминание об оплате: {name}",
+    sentToday: "Напоминание отправлено сегодня",
+    noAccount: "Нет аккаунта для напоминания",
+  },
+  period: {
+    title: "Итоги за период",
+    label: "Период",
+    presets: {
+      this_month: "Этот месяц",
+      last_month: "Прошлый месяц",
+      this_year: "Этот год",
+      custom: "Выбрать даты",
+    },
+    from: "С",
+    to: "По",
+    empty: "За этот период нет начислений и оплат.",
+    currency: "Валюта",
+    charged: "Начислено",
+    received: "Получено",
+    export: "Экспортировать оплаты в CSV",
+    columns: {
+      paidOn: "Дата",
+      student: "Ученик",
+      amount: "Сумма",
+      currency: "Валюта",
+      method: "Способ оплаты",
+      comment: "Комментарий",
     },
   },
   balance: {
@@ -122,5 +157,8 @@ export const billingRu: TranslationType<typeof billingEn> = {
     [BillingErrorCode.DiscountTooLarge]: "Скидка не может быть больше суммы",
     [PaymentErrorCode.NotFound]: "Этой оплаты больше нет. Обновите страницу.",
     [PaymentErrorCode.LessonNotFound]: "Не удалось найти этот урок.",
+    [ReminderErrorCode.NoDebt]: "У этого ученика больше нет долга",
+    [ReminderErrorCode.NoAccount]: "Ученик не подключён к аккаунту, поэтому напоминание некуда отправить",
+    [ReminderErrorCode.AlreadySent]: "Вы уже отправили напоминание сегодня",
   },
 };

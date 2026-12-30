@@ -1,6 +1,7 @@
 import {
   BOARD_CHANGED_EVENT,
   type BoardChangedDataType,
+  type BoardCursorType,
   getBoardChannel,
   MAX_BOARD_CHANGE_BYTES,
 } from "@workspace/contract/board/board.schema";
@@ -16,6 +17,8 @@ import type { RealtimePortType } from "#src/shared/service/realtime/realtime.por
 
 const MAX_PUBLISHED_BYTES = 64 * 1024;
 
+type SaveBoardChangeInputType = { id: string; change?: Uint8Array; cursor?: BoardCursorType };
+
 export class SaveBoardChangeUseCase {
   constructor(
     private readonly boards: BoardRepositoryType,
@@ -25,7 +28,14 @@ export class SaveBoardChangeUseCase {
     private readonly logger: LoggerType,
   ) {}
 
-  async execute(scope: ScopeType, { id, change }: { id: string; change: Uint8Array }): Promise<void> {
+  async execute(scope: ScopeType, { id, change, cursor }: SaveBoardChangeInputType): Promise<void> {
+    const namedCursor = cursor && { ...cursor, name: scope.actor.name };
+    if (!change) {
+      await this.access.requireCachedView(scope, id);
+      await this.publish(id, { cursor: namedCursor });
+      return;
+    }
+
     if (change.byteLength > MAX_BOARD_CHANGE_BYTES) {
       throw BoardErrors.changeTooLarge();
     }
@@ -34,16 +44,16 @@ export class SaveBoardChangeUseCase {
 
     const { stateBytes, logRows, logBytes } = await this.makeRoom(id, change);
     await this.boards.appendChange(id, change);
-    await this.publish(id, change);
+    await this.publish(id, {
+      change: change.byteLength > MAX_PUBLISHED_BYTES ? null : Buffer.from(change).toString("base64"),
+      cursor: namedCursor,
+    });
     if (isLogLong({ stateBytes, logRows: logRows + 1, logBytes: logBytes + change.byteLength })) {
       await this.tryCompactLog(id);
     }
   }
 
-  private async publish(id: string, change: Uint8Array): Promise<void> {
-    const data: BoardChangedDataType = {
-      change: change.byteLength > MAX_PUBLISHED_BYTES ? null : Buffer.from(change).toString("base64"),
-    };
+  private async publish(id: string, data: BoardChangedDataType): Promise<void> {
     await this.realtime.publish(getBoardChannel(id), { type: BOARD_CHANGED_EVENT, data });
   }
 

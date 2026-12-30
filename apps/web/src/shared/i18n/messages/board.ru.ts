@@ -21,12 +21,21 @@ export const boardRu: TranslationType<typeof boardEn> = {
     offline: "Нет связи. Продолжайте рисовать, сохраним позже",
     rejected: "Не сохранено",
   },
+  tool: {
+    stickyNote: "Стикер",
+  },
+  image: {
+    uploads: "Добавляемые изображения",
+    notAdded: "Изображение не добавлено.",
+  },
   errors: {
     [BoardErrorCode.NotFound]: "Этой доски нет, или она для вас закрыта",
     [BoardErrorCode.DrawingForbidden]: "Рисовать на этой доске сейчас нельзя",
     [BoardErrorCode.ChangeInvalid]: "Не удалось сохранить изменение. Обновите страницу",
     [BoardErrorCode.ChangeTooLarge]: "Изменение слишком большое. Добавляйте меньше за один раз",
     [BoardErrorCode.Full]: "На доске закончилось место. Продолжите на новой",
+    [BoardErrorCode.TooManyImages]: "На доске слишком много изображений. Продолжите на новой",
+    [BoardErrorCode.ImageNotSupported]: "Не удалось открыть изображение. Выберите файл JPEG, PNG, GIF или WebP",
   },
   lesson: {
     title: "Доски",

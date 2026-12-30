@@ -32,6 +32,10 @@ function orDefault<TSchema extends z.ZodType>(schema: TSchema) {
   return schema.optional().catch(undefined);
 }
 
+const flip = z.literal([1, -1]);
+const length = z.number().positive().max(MAX_SIZE);
+const offset = z.number().min(0).max(MAX_SIZE);
+
 const common = {
   id,
   x: position,
@@ -92,6 +96,18 @@ const linear = {
 const boardElementSchema = z.discriminatedUnion("type", [
   z.object({ ...common, type: z.enum(["rectangle", "diamond", "ellipse", "embeddable"]) }),
   z.object({ ...common, type: z.literal("frame"), name: orDefault(z.string().max(1000).nullable()) }),
+  // Without `status`: it tells what one browser has loaded.
+  z.object({
+    ...common,
+    type: z.literal("image"),
+    fileId: z.uuid(),
+    scale: orDefault(z.tuple([flip, flip])),
+    crop: orDefault(
+      z
+        .object({ x: offset, y: offset, width: length, height: length, naturalWidth: length, naturalHeight: length })
+        .nullable(),
+    ),
+  }),
   z.object({ ...linear, type: z.literal("line") }),
   z.object({
     ...linear,

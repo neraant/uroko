@@ -1,19 +1,26 @@
 import { z } from "zod";
 import { UserRole } from "#src/auth/auth.schema";
+import { fileDtoSchema } from "#src/file/file.schema";
 import { textSchema } from "#src/shared/text.schema";
 
 export const MESSAGE_MAX_LENGTH = 4000;
+export const MESSAGE_FILES_MAX = 10;
 
 export const ChatKind = { Direct: "direct", Group: "group" } as const;
 export type ChatKindType = (typeof ChatKind)[keyof typeof ChatKind];
 
 const positionSchema = z.number().int().min(0);
 
-export const sendMessageInputSchema = z.object({
-  id: z.uuid().describe("Chat"),
-  messageId: z.uuid().describe("Created by the client: sending again with the same ID does not make a duplicate"),
-  text: textSchema.min(1).max(MESSAGE_MAX_LENGTH),
-});
+export const messageTextSchema = textSchema.max(MESSAGE_MAX_LENGTH);
+
+export const sendMessageInputSchema = z
+  .object({
+    id: z.uuid().describe("Chat"),
+    messageId: z.uuid().describe("Created by the client: sending again with the same ID does not make a duplicate"),
+    text: messageTextSchema.describe("May be empty when there are files"),
+    fileIds: z.array(z.uuid()).max(MESSAGE_FILES_MAX).default([]),
+  })
+  .refine(({ text, fileIds }) => text !== "" || fileIds.length > 0, { path: ["text"] });
 export type SendMessageInputType = z.infer<typeof sendMessageInputSchema>;
 
 export const listMessagesInputSchema = z.object({
@@ -42,6 +49,7 @@ export const messageDtoSchema = z.object({
   author: messageAuthorSchema.nullable().describe("Null when the author's account is deleted"),
   isOwn: z.boolean(),
   text: z.string(),
+  files: z.array(fileDtoSchema),
   createdAt: z.date(),
 });
 export type MessageDtoType = z.infer<typeof messageDtoSchema>;
@@ -51,6 +59,15 @@ export const messagePageSchema = z.object({
   nextBefore: positionSchema.nullable(),
 });
 export type MessagePageType = z.infer<typeof messagePageSchema>;
+
+export const materialsDtoSchema = messageDtoSchema.omit({ text: true }).extend({ links: z.array(z.string()) });
+export type MaterialsDtoType = z.infer<typeof materialsDtoSchema>;
+
+export const materialsPageSchema = z.object({
+  items: z.array(materialsDtoSchema),
+  nextBefore: positionSchema.nullable(),
+});
+export type MaterialsPageType = z.infer<typeof materialsPageSchema>;
 
 const chatSchema = z.object({ id: z.uuid(), kind: z.enum(ChatKind), title: z.string() });
 
@@ -64,7 +81,10 @@ export const chatDtoSchema = chatSchema.extend({
 export type ChatDtoType = z.infer<typeof chatDtoSchema>;
 
 export const chatListItemDtoSchema = chatSchema.extend({
-  lastMessage: messageDtoSchema.pick({ isOwn: true, text: true, createdAt: true }).nullable(),
+  lastMessage: messageDtoSchema
+    .pick({ isOwn: true, text: true, createdAt: true })
+    .extend({ fileNames: z.array(z.string()) })
+    .nullable(),
   unreadCount: z.number().int().min(0),
 });
 export type ChatListItemDtoType = z.infer<typeof chatListItemDtoSchema>;

@@ -1,8 +1,10 @@
 import { CallErrorCode } from "@workspace/contract/call/call.error-code";
-import { ConflictError, NotFoundError, UnavailableError } from "#src/shared/error/app.error";
+import { ConflictError, ForbiddenError, NotFoundError, UnavailableError } from "#src/shared/error/app.error";
 
 export const CallErrors = {
   notFound: () => new NotFoundError(CallErrorCode.NotFound, "Call not found"),
+  notModerator: () => new ForbiddenError(CallErrorCode.NotModerator, "Only the tutor and an admin moderate the call"),
+  participantNotFound: () => new NotFoundError(CallErrorCode.ParticipantNotFound, "The lesson has no such student"),
   notOpen: () => new ConflictError(CallErrorCode.NotOpen, "The call cannot be joined now"),
   videoUnavailable: (cause: unknown) =>
     new UnavailableError(CallErrorCode.VideoUnavailable, "The video service is unavailable", { cause }),

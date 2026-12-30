@@ -1,13 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { changeLanguage, signUp } from "./helpers";
+import { createDirectChat, openChat, sendFiles } from "./chat-helpers";
+import { changeLanguage } from "./helpers";
 import { AUDIO_FILE, DAMAGED_PDF_FILE, PDF_FILE, TEXT_FILE } from "./sample-files";
 
-type SampleFileType = { name: string; mimeType: string; buffer: Buffer };
-
-async function upload(page: Page, files: SampleFileType[]) {
-  await page.goto("/dev/upload");
-  await page.locator("input[type=file]").setInputFiles(files);
-  await expect(page.getByRole("listitem").getByRole("status")).toHaveCount(files.length);
+async function openNewChat(page: Page): Promise<string> {
+  const { tutor, path } = await createDirectChat();
+  await openChat(page, tutor, path);
+  return path;
 }
 
 const open = async (page: Page, name: string) => {
@@ -16,9 +15,9 @@ const open = async (page: Page, name: string) => {
 };
 
 test("images, PDFs and audio open without leaving the page", async ({ page }, testInfo) => {
-  await signUp(page);
+  const path = await openNewChat(page);
   const photoFile = { name: "Homework.png", mimeType: "image/png", buffer: await page.screenshot() };
-  await upload(page, [photoFile, PDF_FILE, AUDIO_FILE]);
+  await sendFiles(page, [photoFile, PDF_FILE, AUDIO_FILE]);
 
   const image = await open(page, "Homework.png");
   await expect(image.getByRole("button", { name: "Zoom in" })).toBeEnabled();
@@ -49,12 +48,12 @@ test("images, PDFs and audio open without leaving the page", async ({ page }, te
   await page.screenshot({ path: testInfo.outputPath("audio.png") });
   await page.keyboard.press("Escape");
 
-  await expect(page).toHaveURL("/dev/upload");
+  await expect(page).toHaveURL(path);
 });
 
 test("other files are downloaded, and a damaged one offers a download", async ({ page }, testInfo) => {
-  await signUp(page);
-  await upload(page, [TEXT_FILE, DAMAGED_PDF_FILE]);
+  await openNewChat(page);
+  await sendFiles(page, [TEXT_FILE, DAMAGED_PDF_FILE]);
 
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Vocabulary.txt" }).click();
@@ -70,10 +69,10 @@ test("other files are downloaded, and a damaged one offers a download", async ({
 });
 
 test("the viewer fits a phone and speaks Russian", async ({ page }, testInfo) => {
-  const { name } = await signUp(page);
-  await changeLanguage(page, name, "ru");
+  await openNewChat(page);
+  await sendFiles(page, [PDF_FILE, DAMAGED_PDF_FILE]);
+  await changeLanguage(page, "James Miller", "ru");
   await page.setViewportSize({ width: 390, height: 844 });
-  await upload(page, [PDF_FILE, DAMAGED_PDF_FILE]);
 
   const pdf = await open(page, "Exercises.pdf");
   await expect(pdf.getByRole("group", { name: "Страница 1", exact: true }).locator("canvas")).toBeVisible();
@@ -83,4 +82,11 @@ test("the viewer fits a phone and speaks Russian", async ({ page }, testInfo) =>
   const damaged = await open(page, "Damaged.pdf");
   await expect(damaged.getByRole("alert")).toContainText("Не удалось открыть файл");
   await page.screenshot({ path: testInfo.outputPath("phone-damaged.png") });
+  await page.keyboard.press("Escape");
+
+  await expect(damaged).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath("phone-chat.png") });
+  await page.getByRole("tab", { name: "Материалы" }).click();
+  await expect(page.getByRole("list", { name: "Файлы и ссылки" }).getByRole("listitem")).toHaveCount(2);
+  await page.screenshot({ path: testInfo.outputPath("phone-materials.png") });
 });

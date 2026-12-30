@@ -156,7 +156,7 @@ All money is an integer in minor units and a currency code. All moments are `tim
 | `/payments`                                                                                                                        | overview or own balance        |
 | `/settings/{profile,teaching,notifications,google,storage,account}`                                                                | by role                        |
 | `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log`                                                                        | admin                          |
-| `/dev/mail`, `/dev/google`, `/dev/upload`                                                                                          | only with dev adapters         |
+| `/dev/mail`, `/dev/google`                                                                                                         | only with dev adapters         |
 
 `/` sends a signed-in user to `/dashboard` or `/admin` and everyone else to the landing page in their language. `/students/[id]` opens the lessons tab, `/settings` opens the profile.
 
@@ -224,7 +224,9 @@ Down: one SSE connection per tab, `/api/realtime`, channels `user:<id>`, `chat:<
 
 A tab hidden for more than a minute closes the connection, except during a call, and refreshes when it is visible again.
 
-The board sends Yjs changes in batches every 250 ms, at most 4 requests per second. The cursor travels in the same request. Without drawing it is sent only while it moves and only when someone else is on the board. Cursors are not saved.
+The board sends Yjs changes in batches every 250 ms, at most 4 requests per second. The cursor travels in the same request. Without drawing it is sent only while it moves and only when someone else is on the board. Cursors are not saved. The server keeps no list of who is on a board: a tab that opens it asks, every other tab answers with its cursor, and after 30 seconds of silence the next movement asks again.
+
+An image is uploaded like any other file, then `board.addImage` attaches it to the board, and only after that the document gets an element with the ID of the file.
 
 ## Call recording
 

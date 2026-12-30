@@ -1,87 +1,114 @@
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { ErrorIllustration } from "@workspace/design-system/components/illustrations/illustrations";
 import { Column } from "@workspace/design-system/components/layout/column";
-import { Row } from "@workspace/design-system/components/layout/row";
-import { Badge } from "@workspace/design-system/components/ui/badge";
+import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
-import { Card } from "@workspace/design-system/components/ui/card";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Spinner } from "@workspace/design-system/components/ui/spinner";
-import { UserAvatar } from "@workspace/design-system/components/ui/user-avatar";
 import { useTranslations } from "next-intl";
-import type { PropsWithChildren } from "react";
-import { type CallParticipantType, useCallRoom } from "@/module/call/hooks/use-call-room";
+import { type PropsWithChildren, Suspense, useEffect, useEffectEvent } from "react";
+import { CallControls } from "@/module/call/components/call-controls";
+import { CallStage } from "@/module/call/components/call-stage";
+import { DeviceProblems } from "@/module/call/components/device-problems";
+import { RemovedParticipants } from "@/module/call/components/removed-participants";
+import { useCallRoom } from "@/module/call/hooks/use-call-room";
+import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
+import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 
 type CallRoomProps = PropsWithChildren<{
   lessonId: string;
-  onRejoin: () => void;
+  devices: CallDevicesType;
   onLeave: () => void;
+  onEndedByServer: () => void;
 }>;
 
-export function CallRoom({ lessonId, onRejoin, onLeave, children }: CallRoomProps) {
+export function CallRoom({ lessonId, devices, onLeave, onEndedByServer, children }: CallRoomProps) {
   const t = useTranslations("call.room");
   const toErrorMessage = useErrorMessage();
-  const room = useCallRoom(lessonId);
+  const { state, connection } = useCallRoom(lessonId, devices);
+  const handleEnd = useEffectEvent(onEndedByServer);
+  const isEndedByServer = state.status === "endedByServer";
 
-  if (room.status === "connecting") {
-    return (
-      <Column role="status" align="center" padding="xl">
-        <Spinner />
-        {t("connecting")}
-      </Column>
-    );
-  }
+  useEffect(() => {
+    if (isEndedByServer) {
+      handleEnd();
+    }
+  }, [isEndedByServer]);
 
-  if (room.status === "connected") {
+  if (state.status === "connected") {
+    const { participants, problems, isReconnecting, isSoundBlocked, wasMuted } = state;
+    const you = participants.find(({ isYou }) => isYou);
+    const canModerate = you?.role === UserRole.Tutor || you?.role === UserRole.Admin;
+
     return (
-      <Column gap="xl">
-        <Row justify="between">
-          <div role="status">{t("connected")}</div>
-          <Button variant="destructive" onClick={onLeave}>
-            {t("leave")}
-          </Button>
-        </Row>
-        <ParticipantList participants={room.participants} />
+      <Column gap="lg">
+        <div role="status" className="sr-only">
+          {t("connected")}
+        </div>
+        {isReconnecting && <Banner variant="warning" title={t("reconnecting")} />}
+        {isSoundBlocked && (
+          <Banner
+            variant="warning"
+            title={t("soundBlocked")}
+            actions={
+              <Button variant="outline" size="sm" onClick={() => void connection.allowSound()}>
+                {t("allowSound")}
+              </Button>
+            }
+          />
+        )}
+        {wasMuted && (
+          <Banner variant="info" title={t("muted")}>
+            {t("mutedDescription")}
+          </Banner>
+        )}
+        <DeviceProblems
+          problems={problems}
+          onRetry={(kinds) => kinds.forEach((kind) => void connection.turn(kind, true))}
+        />
+        {canModerate && (
+          <SectionErrorBoundary>
+            <Suspense fallback={null}>
+              <RemovedParticipants lessonId={lessonId} />
+            </Suspense>
+          </SectionErrorBoundary>
+        )}
+        <CallStage lessonId={lessonId} participants={participants} canModerate={canModerate} />
+        <CallControls you={you} connection={connection} onLeave={onLeave} />
         {children}
       </Column>
     );
   }
 
-  return (
-    <EmptyState
-      role="alert"
-      illustration={<ErrorIllustration />}
-      title={room.status === "failed" ? t("failed") : t("disconnected")}
-      description={room.status === "failed" ? toErrorMessage(room.error) : t("disconnectedDescription")}
-      actions={
-        <>
-          <Button onClick={onRejoin}>{t("rejoin")}</Button>
-          <Button variant="outline" onClick={onLeave}>
-            {t("back")}
-          </Button>
-        </>
-      }
-    />
-  );
-}
-
-function ParticipantList({ participants }: { participants: CallParticipantType[] }) {
-  const t = useTranslations("call.room");
+  if (state.status === "failed" || state.status === "joinedElsewhere") {
+    return (
+      <EmptyState
+        role="alert"
+        illustration={<ErrorIllustration />}
+        title={state.status === "failed" ? t("failed") : t("joinedElsewhere")}
+        description={state.status === "failed" ? toErrorMessage(state.error) : t("joinedElsewhereDescription")}
+        actions={
+          <>
+            <Button onClick={() => connection.open()}>{t("rejoin")}</Button>
+            <Button variant="outline" onClick={onLeave}>
+              {t("back")}
+            </Button>
+          </>
+        }
+      />
+    );
+  }
 
   return (
-    <Card as="section" aria-label={t("participants")}>
-      <Column as="ul">
-        {participants.map(({ id, name, role, isYou }) => (
-          <Row as="li" key={id}>
-            <UserAvatar name={name} />
-            {name}
-            {isYou && <Badge variant="outline">{t("you")}</Badge>}
-            {role === UserRole.Tutor && <Badge variant="info">{t("tutor")}</Badge>}
-            {role === UserRole.Admin && <Badge variant="warning">{t("admin")}</Badge>}
-          </Row>
-        ))}
+    <Column align="center" gap="lg" padding="xl">
+      <Column role="status" align="center">
+        <Spinner />
+        {state.status === "rejoining" ? t("reconnecting") : t("connecting")}
       </Column>
-    </Card>
+      <Button variant="outline" onClick={onLeave}>
+        {t("leave")}
+      </Button>
+    </Column>
   );
 }

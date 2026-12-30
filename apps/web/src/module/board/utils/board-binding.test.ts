@@ -75,6 +75,18 @@ describe("BoardBinding", () => {
     expect(mia.find("shape")).toMatchObject({ x: 100, strokeColor: "red" });
   });
 
+  it("sends an image only when its file is uploaded, and without what one browser knows about it", () => {
+    ada.change("photo", { type: "image", fileId: null, status: "pending" });
+    exchange(ada, mia);
+    expect(mia.ids()).toEqual(["shape"]);
+
+    const fileId = "5f0c1a52-6f0b-4a35-9d0e-0a1f8f3c2b11";
+    ada.change("photo", { fileId, scale: [1, -1], crop: null, status: "error" });
+    exchange(ada, mia);
+    expect(mia.find("photo")).toMatchObject({ type: "image", fileId, scale: [1, -1], crop: null });
+    expect(mia.find("photo")).not.toHaveProperty("status");
+  });
+
   it("does not replace an element during a local gesture and merges after it", () => {
     mia.busyIds.add("shape");
     mia.change("shape", { width: 50 });

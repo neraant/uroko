@@ -1,5 +1,6 @@
 import { eventIterator } from "@orpc/contract";
 import {
+  addBoardImageInputSchema,
   boardDtoSchema,
   boardPartSchema,
   createBoardInputSchema,
@@ -30,6 +31,20 @@ export const boardContract = {
     .input(readBoardInputSchema)
     .output(eventIterator(boardPartSchema)),
   save: oc
-    .route({ method: "POST", path: "/boards/{id}/changes", summary: "Save a Yjs update", tags: ["Board"] })
+    .route({
+      method: "POST",
+      path: "/boards/{id}/changes",
+      summary: "Save a Yjs update, show the cursor",
+      tags: ["Board"],
+    })
     .input(saveBoardChangeInputSchema),
+  addImage: oc
+    .route({
+      method: "POST",
+      path: "/boards/{id}/images",
+      summary: "Attach an uploaded image",
+      description: "After this everyone who sees the board can open the file.",
+      tags: ["Board"],
+    })
+    .input(addBoardImageInputSchema),
 };

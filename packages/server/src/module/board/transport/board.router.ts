@@ -2,6 +2,7 @@ import { implement } from "@orpc/server";
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { boardContract } from "@workspace/contract/board/board.contract";
 import type { BoardPartType } from "@workspace/contract/board/board.schema";
+import type { AddBoardImageUseCase } from "#src/module/board/application/add-board-image.use-case";
 import type { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
 import type { GetBoardUseCase } from "#src/module/board/application/get-board.use-case";
 import type { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
@@ -22,9 +23,16 @@ type BoardRouterDepsType = {
   getBoard: GetBoardUseCase;
   readBoard: ReadBoardUseCase;
   saveBoardChange: SaveBoardChangeUseCase;
+  addBoardImage: AddBoardImageUseCase;
 };
 
-export function createBoardRouter({ createBoard, getBoard, readBoard, saveBoardChange }: BoardRouterDepsType) {
+export function createBoardRouter({
+  createBoard,
+  getBoard,
+  readBoard,
+  saveBoardChange,
+  addBoardImage,
+}: BoardRouterDepsType) {
   return os.router({
     create: os
       .use(requireWorkspaceRole(UserRole.Tutor))
@@ -37,9 +45,14 @@ export function createBoardRouter({ createBoard, getBoard, readBoard, saveBoardC
       });
       return streamParts(sync);
     }),
-    save: os.save.handler(({ input: { id, change }, context }) =>
-      saveBoardChange.execute(context.scope, { id, change: Buffer.from(change, "base64") }),
+    save: os.save.handler(({ input: { id, change, cursor }, context }) =>
+      saveBoardChange.execute(context.scope, {
+        id,
+        change: change === undefined ? undefined : Buffer.from(change, "base64"),
+        cursor,
+      }),
     ),
+    addImage: os.addImage.handler(({ input, context }) => addBoardImage.execute(context.scope, input)),
   });
 }
 

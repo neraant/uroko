@@ -19,7 +19,7 @@ import {
 import { createStudentRouter } from "#src/module/student/transport/student.router";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
-type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfUser">;
+type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfTutorWithAnyAccess" | "listOfUser">;
 
 export type StudentApiType = StudentReadsType & {
   bindTo: (client: DbClientType) => StudentReadsType & Pick<StudentRelationQuery, "findForUpdate">;
