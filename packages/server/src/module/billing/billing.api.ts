@@ -84,7 +84,7 @@ export function createBillingModule({ db, modules }: BillingDepsType) {
 
   const overview = new OverviewDrizzleRepository(db);
   const tutorStudents: TutorStudentsPortType = {
-    listAllOfTutor: (tutorId) => modules().student.api.listAllOfTutor(tutorId),
+    listOfTutorWithAnyAccess: (tutorId) => modules().student.api.listOfTutorWithAnyAccess(tutorId),
   };
   const getTimeZone: GetTimeZoneType = async (userId) =>
     (await modules().profile.api.findPreferences(userId))?.timeZone ?? DEFAULT_TIME_ZONE;

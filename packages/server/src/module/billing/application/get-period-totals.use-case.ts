@@ -16,7 +16,7 @@ export class GetPeriodTotalsUseCase {
 
   async execute({ workspace }: ScopeType, period: BillingPeriodType): Promise<PeriodTotalType[]> {
     const [students, timeZone] = await Promise.all([
-      this.students.listAllOfTutor(workspace.userId),
+      this.students.listOfTutorWithAnyAccess(workspace.userId),
       this.getTimeZone(workspace.userId),
     ]);
     return this.overview.sumPeriod(

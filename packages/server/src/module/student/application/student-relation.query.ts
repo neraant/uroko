@@ -19,9 +19,8 @@ export class StudentRelationQuery {
     return (await this.students.listOfTutor(tutorId, ids)).map(toRelation);
   }
 
-  /** Archived and disconnected students too. */
-  async listAllOfTutor(tutorId: string): Promise<StudentRelationType[]> {
-    return (await this.students.listAllOfTutor(tutorId)).map(toRelation);
+  async listOfTutorWithAnyAccess(tutorId: string): Promise<StudentRelationType[]> {
+    return (await this.students.listOfTutorWithAnyAccess(tutorId)).map(toRelation);
   }
 
   async listOfUser(userId: string): Promise<StudentRelationType[]> {

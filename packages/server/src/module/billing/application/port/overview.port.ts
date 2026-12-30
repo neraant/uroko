@@ -14,12 +14,10 @@ export type DebtorType = {
 };
 
 export type TutorStudentsPortType = {
-  /** Archived and disconnected students too: they may still owe. */
-  listAllOfTutor(tutorId: string): Promise<DebtorType[]>;
+  listOfTutorWithAnyAccess(tutorId: string): Promise<DebtorType[]>;
 };
 
 export type ReminderLogPortType = {
-  /** When each student was last reminded. A student who never was is not in the map. */
   listLastReminders(studentIds: string[]): Promise<Map<string, Date>>;
 };
 
@@ -29,7 +27,7 @@ export type OverviewRepositoryType = {
   sumPeriod(
     studentIds: string[],
     period: BillingPeriodType,
-    chargedBetween: { start: Date; end: Date },
+    chargedBetween: { start: Date; endExclusive: Date },
   ): Promise<PeriodTotalType[]>;
   listPayments(studentIds: string[], period: BillingPeriodType): Promise<PaymentType[]>;
 };
@@ -38,7 +36,6 @@ type ReminderNotificationType = NotificationContentType & { userId: string; stud
 
 export type ReminderTransactionType = <T>(
   work: (repos: {
-    /** Holds the card, so two reminders and a payment cannot run at the same time. */
     findStudentForUpdate: (studentId: string) => Promise<DebtorType | null>;
     accounts: AccountRepositoryType;
     reminders: ReminderLogPortType;

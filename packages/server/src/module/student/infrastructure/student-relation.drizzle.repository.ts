@@ -23,7 +23,7 @@ export class StudentRelationDrizzleRepository implements StudentRelationReposito
     return this.list(and(eq(studentTable.tutorId, tutorId), inArray(studentTable.id, ids)));
   }
 
-  async listAllOfTutor(tutorId: string): Promise<StudentCardType[]> {
+  async listOfTutorWithAnyAccess(tutorId: string): Promise<StudentCardType[]> {
     return this.list(eq(studentTable.tutorId, tutorId));
   }
 

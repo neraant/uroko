@@ -10,7 +10,7 @@ export class ListPeriodPaymentsUseCase {
   ) {}
 
   async execute({ workspace }: ScopeType, period: BillingPeriodType): Promise<PeriodPaymentType[]> {
-    const students = await this.students.listAllOfTutor(workspace.userId);
+    const students = await this.students.listOfTutorWithAnyAccess(workspace.userId);
     const names = new Map(students.map(({ id, name }) => [id, name]));
     const payments = await this.overview.listPayments([...names.keys()], period);
     return payments.map((payment) => ({

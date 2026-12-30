@@ -17,7 +17,7 @@ export class ListDebtsUseCase {
   ) {}
 
   async execute({ workspace }: ScopeType): Promise<DebtOverviewType> {
-    const students = await this.students.listAllOfTutor(workspace.userId);
+    const students = await this.students.listOfTutorWithAnyAccess(workspace.userId);
     const balances = await this.getBalances.execute(students.map(({ id }) => id));
     const debtors = students.filter(({ id }) => (balances.get(id) ?? 0) < 0);
     const [lastReminders, timeZone] = await Promise.all([

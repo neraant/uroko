@@ -6,7 +6,6 @@ const LATEST_DATE = "2100-01-01";
 
 const periodDateSchema = z.iso.date().refine((date) => date >= EARLIEST_PAYMENT_DATE && date <= LATEST_DATE);
 
-/** Calendar days in the tutor's time zone, both included. */
 export const billingPeriodSchema = z
   .object({ from: periodDateSchema, to: periodDateSchema })
   .refine(({ from, to }) => from <= to, { path: ["to"] });

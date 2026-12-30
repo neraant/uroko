@@ -13,7 +13,7 @@ export class OverviewDrizzleRepository implements OverviewRepositoryType {
   async sumPeriod(
     studentIds: string[],
     period: BillingPeriodType,
-    { start, end }: { start: Date; end: Date },
+    { start, endExclusive }: { start: Date; endExclusive: Date },
   ): Promise<PeriodTotalType[]> {
     const [charges, payments] = await Promise.all([
       this.db
@@ -26,7 +26,7 @@ export class OverviewDrizzleRepository implements OverviewRepositoryType {
           and(
             inArray(chargeTable.studentId, studentIds),
             gte(chargeTable.chargedAt, start),
-            lt(chargeTable.chargedAt, end),
+            lt(chargeTable.chargedAt, endExclusive),
           ),
         )
         .groupBy(chargeTable.currency),
