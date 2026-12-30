@@ -4,6 +4,7 @@ import type {
   WorkContentDtoType,
 } from "@workspace/contract/homework/homework.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
+import { readVersions } from "#src/module/homework/application/read-versions";
 import { toGivenListItem } from "#src/module/homework/application/mapper/given-homework.mapper";
 import type {
   HomeworkModulesPortType,
@@ -36,6 +37,7 @@ export class GetMyHomeworkUseCase {
     }
 
     const { homework, work } = given;
+    const versions = await readVersions(this.homework, this.getModules().files, given);
     const { description, links, changedAt, tutorId } = homework;
     const tutor = await tutors.findWorkspace(tutorId);
     const isActive = cards.some((card) => card.id === work.studentId && card.access === "active");
@@ -47,6 +49,7 @@ export class GetMyHomeworkUseCase {
       changedAt: changedAt && changedAt > work.createdAt ? changedAt : null,
       draft: isActive && isEditable(work) ? await this.readDraft(work.id) : null,
       submission: isEditable(work) ? null : await this.readSubmission(work),
+      reviewedVersions: versions.filter(({ review }) => review?.verdict),
       canWithdraw: isActive && canWithdraw(work),
     };
   }

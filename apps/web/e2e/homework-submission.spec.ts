@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { type Browser, expect, type Page, test } from "@playwright/test";
-import { changeLanguage, createUser, fillSignIn } from "./helpers";
+import { expect, type Page, test } from "@playwright/test";
+import { changeLanguage } from "./helpers";
+import { addStudent, call, connect, inDays, openAs, PHONE, toHomework } from "./homework-helpers";
 import { TEXT_FILE } from "./sample-files";
 
 const PAGE_READY_MS = 15_000;
 const SAVE_DRAFT_RPC = "**/api/rpc/homework/saveDraft";
-const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const PHOTO = {
   name: "notebook.png",
   mimeType: "image/png",
@@ -14,49 +14,6 @@ const PHOTO = {
     "base64",
   ),
 };
-
-async function openAs(
-  browser: Browser,
-  role: "tutor" | "student",
-  name: string,
-  options: Parameters<Browser["newContext"]>[0] = {},
-): Promise<Page> {
-  const { email } = await createUser(role, name);
-  const page = await (await browser.newContext({ reducedMotion: "reduce", ...options })).newPage();
-  await page.goto("/sign-in");
-  await fillSignIn(page, email);
-  await page.waitForURL("/dashboard");
-  return page;
-}
-
-async function call<T>(page: Page, method: "GET" | "POST" | "PUT" | "PATCH", path: string, data?: object): Promise<T> {
-  const response = await page.request.fetch(`/api/v1${path}`, { method, data });
-  expect(response.ok(), `${method} ${path}: ${response.status()}`).toBe(true);
-  return (await response.json().catch(() => null)) as T;
-}
-
-const addStudent = async (tutor: Page, name: string) =>
-  (await call<{ id: string }>(tutor, "POST", "/students", { name })).id;
-
-async function connect(tutor: Page, student: Page, studentId: string): Promise<void> {
-  await call(tutor, "POST", `/students/${studentId}/invitation`, { email: null, locale: "en" });
-  const { url } = await call<{ url: string }>(tutor, "GET", `/students/${studentId}/access`);
-  await call(student, "POST", `/invitations/${new URL(url).pathname.split("/").pop()}/accept`);
-}
-
-const toHomework = (studentIds: string[], dueAt: Date) => ({
-  title: "Essay about autumn",
-  description: "Two pages about your favourite season.",
-  links: [],
-  fileIds: [],
-  dueAt,
-  groupId: null,
-  studentIds,
-  lessonId: null,
-  isAssigned: true,
-});
-
-const inDays = (days: number) => new Date(Date.now() + days * 24 * 3_600_000);
 
 test("a student drafts, submits, withdraws and submits late, and a classmate sees none of it", async ({
   browser,
@@ -145,6 +102,10 @@ test("a student drafts, submits, withdraws and submits late, and a classmate see
     .getByRole("link", { name: /^Homework submitted/ })
     .click();
   await expect(tutor).toHaveURL(new RegExp(`/homework/${id}\\?work=`));
+  await expect(tutor.getByRole("main").getByText(unsentText)).toBeVisible();
+  await expect(tutor.getByRole("button", { name: "notebook.png", exact: true })).toBeVisible();
+  await tutor.getByRole("link", { name: "Open the assignment" }).click();
+  await expect(tutor).toHaveURL(`/homework/${id}`);
   const row = (name: string) => tutor.getByRole("main").getByRole("listitem").filter({ hasText: name });
   await expect(row("Leo Brown")).toContainText("Submitted");
   await expect(row("Mia Novak")).toContainText("Assigned");

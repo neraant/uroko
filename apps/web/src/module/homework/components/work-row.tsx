@@ -6,8 +6,10 @@ import { Row } from "@workspace/design-system/components/layout/row";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { toast } from "@workspace/design-system/components/ui/toast";
 import { Typography } from "@workspace/design-system/components/ui/typography";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { SubmissionBadge } from "@/module/homework/components/submission-badge";
+import { getWorkPath } from "@/module/homework/utils/work.path";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { orpc } from "@/shared/orpc/orpc.client";
 
@@ -21,7 +23,7 @@ export function WorkRow({ homeworkId, work, isAssigned }: WorkRowProps) {
   const t = useTranslations("homework.card");
   const toErrorMessage = useErrorMessage();
   const queryClient = useQueryClient();
-  const { id: workId, studentName, status, isLate, canMarkSubmitted, canUndoMark } = work;
+  const { id: workId, studentName, status, submittedAt, isLate, canMarkSubmitted, canUndoMark } = work;
 
   const callbacks = {
     onError: (error: unknown) => void toast.add({ type: "error", title: toErrorMessage(error) }),
@@ -33,7 +35,17 @@ export function WorkRow({ homeworkId, work, isAssigned }: WorkRowProps) {
 
   return (
     <Row as="li" justify="between" gap="sm">
-      <Typography className="min-w-0 break-words">{studentName}</Typography>
+      {submittedAt ? (
+        <Link
+          href={getWorkPath(homeworkId, workId)}
+          aria-label={t("openWork", { name: studentName })}
+          className="min-w-0 break-words text-primary underline-offset-4 focus-ring hover:underline"
+        >
+          {studentName}
+        </Link>
+      ) : (
+        <Typography className="min-w-0 break-words">{studentName}</Typography>
+      )}
       {isAssigned && (
         <Row gap="sm">
           {canMarkSubmitted && (

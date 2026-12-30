@@ -1,7 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { HomeworkView, type HomeworkViewType } from "@workspace/contract/homework/homework.schema";
+import { HomeworkView, type HomeworkViewType, HomeworkWorkStatus } from "@workspace/contract/homework/homework.schema";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { PageContainer } from "@workspace/design-system/components/layout/page";
 import { Row } from "@workspace/design-system/components/layout/row";
@@ -29,6 +29,7 @@ export function HomeworkDetails({ id }: HomeworkDetailsProps) {
   const format = useFormatter();
   const { data: homework } = useSuspenseQuery(orpc.homework.get.queryOptions({ input: { id } }));
   const { title, view, dueAt, group, works, lesson } = homework;
+  const lateCount = works.filter(({ isLate }) => isLate).length;
 
   return (
     <PageContainer title={title}>
@@ -44,6 +45,17 @@ export function HomeworkDetails({ id }: HomeworkDetailsProps) {
       {works.length > 0 && (
         <Card>
           <Card.Title as="h2">{t("card.students")}</Card.Title>
+          {view === HomeworkView.Assigned && (
+            <Row gap="xs">
+              <Badge variant="secondary">
+                {t("list.submitted", {
+                  done: works.filter(({ status }) => status !== HomeworkWorkStatus.Assigned).length,
+                  total: works.length,
+                })}
+              </Badge>
+              {lateCount > 0 && <Badge variant="destructive">{t("card.lateCount", { count: lateCount })}</Badge>}
+            </Row>
+          )}
           <Column as="ul" gap="sm">
             {works.map((work) => (
               <WorkRow key={work.id} homeworkId={id} work={work} isAssigned={view === HomeworkView.Assigned} />
