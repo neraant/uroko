@@ -13,12 +13,13 @@ import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { SubmitButton } from "@workspace/design-system/components/ui/submit-button";
 import { MoneyField } from "@workspace/design-system/components/forms/money-field";
 import { RadioGroupField } from "@workspace/design-system/components/forms/radio-group-field";
+import { TextareaField } from "@workspace/design-system/components/forms/textarea-field";
 import { TextField } from "@workspace/design-system/components/forms/text-field";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { use, useEffect } from "react";
 import { browser } from "react-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { type EditLessonFormType, editLessonFormSchema } from "@/module/lesson/schema/edit-lesson-form.schema";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -58,9 +59,11 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
       format: lesson.format,
       topic: lesson.topic ?? "",
       scope: ChangeScope.Lesson,
+      reason: "",
     },
   });
   const { handleSubmit, setError, formState, control } = form;
+  const isTimeChanged = Number(useWatch({ control, name: "durationMinutes" })) !== durationMinutes;
   const isTopicChanged = Boolean(formState.dirtyFields.topic);
 
   const { mutate, isPending } = useMutation(
@@ -95,6 +98,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
               price: { price: values.price, currency: lesson.currency },
               ...(isTopicChanged && { topic: values.topic.trim() || null }),
             },
+            rescheduleReason: values.reason,
           }),
         )}
       >
@@ -117,6 +121,14 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
             min={5}
             step={5}
           />
+          {isTimeChanged && (
+            <TextareaField
+              control={control}
+              name="reason"
+              label={t("dialog.reason")}
+              description={t("dialog.reasonHint")}
+            />
+          )}
           <MoneyField
             control={control}
             name="price"

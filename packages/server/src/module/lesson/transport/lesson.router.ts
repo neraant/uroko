@@ -1,6 +1,7 @@
 import { implement } from "@orpc/server";
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { lessonContract } from "@workspace/contract/lesson/lesson.contract";
+import type { CancelLessonUseCase } from "#src/module/lesson/application/cancel-lesson.use-case";
 import type { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
 import type { CorrectStatusUseCase } from "#src/module/lesson/application/correct-status.use-case";
 import type { CreateBusySlotUseCase } from "#src/module/lesson/application/create-busy-slot.use-case";
@@ -36,6 +37,7 @@ type LessonUseCasesType = {
   getDefaults: GetLessonDefaultsUseCase;
   findOverlaps: FindOverlapsUseCase;
   moveLesson: MoveLessonUseCase;
+  cancelLesson: CancelLessonUseCase;
   correctStatus: CorrectStatusUseCase;
   markAttendance: MarkAttendanceUseCase;
   saveSummary: SaveSummaryUseCase;
@@ -73,6 +75,9 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
       .use(requireTutor)
       .handler(({ context, input }) => useCases.saveMaterials.execute(context.scope, input)),
     move: os.move.use(requireTutor).handler(({ context, input }) => useCases.moveLesson.execute(context.scope, input)),
+    cancel: os.cancel
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.cancelLesson.execute(context.scope, input)),
     correctStatus: os.correctStatus
       .use(requireTutor)
       .handler(({ context, input }) => useCases.correctStatus.execute(context.scope, input)),

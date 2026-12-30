@@ -54,6 +54,27 @@ export const lessonEn = {
     leftGroup: "You are no longer in this group, so its materials are closed.",
     change: "Change",
     series: "This lesson is part of a series.",
+    cancelReason: "Why it was cancelled: {reason}",
+  },
+  move: {
+    open: "Move",
+    title: "Move lesson",
+    scope: "What to move",
+    seriesHint: "The days stay the same, only the time changes. Lessons you moved separately keep their time.",
+    submit: "Move",
+  },
+  cancel: {
+    open: "Cancel lesson",
+    title: "Cancel lesson",
+    scope: "What to cancel",
+    charge: "Charge for this lesson anyway",
+    chargeHint: "For example, when a student cancels too late.",
+    submit: "Cancel lesson",
+  },
+  dialog: {
+    reason: "Reason",
+    reasonHint: "Optional. Students will see it.",
+    back: "Go back",
   },
   create: {
     title: "New lesson",
@@ -99,7 +120,7 @@ export const lessonEn = {
     overlap: {
       title: "You already have plans at this time",
       busy: "Busy",
-      hint: "You can still create the lesson.",
+      hint: "You can still save the lesson.",
     },
   },
   list: {
@@ -167,7 +188,7 @@ export const lessonEn = {
     [LessonErrorCode.StudentArchived]: "This student is archived. Restore them to plan lessons.",
     [LessonErrorCode.GroupTooLarge]: "A call in Uroko fits up to 9 students. Choose Google Meet or in person.",
     [LessonErrorCode.GroupEmpty]: "There is no one in this group yet. Add students first.",
-    [LessonErrorCode.NotScheduled]: "Only a scheduled lesson can be moved.",
+    [LessonErrorCode.NotScheduled]: "Only a scheduled lesson can be moved or cancelled.",
     [LessonErrorCode.NotEnded]: "This lesson has not ended yet.",
     [LessonErrorCode.NotCompleted]: "This lesson is not completed. Refresh the page.",
     [BusySlotErrorCode.NotFound]: "This busy time is already gone. Refresh the page.",

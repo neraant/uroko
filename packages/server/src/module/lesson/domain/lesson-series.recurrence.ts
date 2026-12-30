@@ -53,6 +53,12 @@ export function toOccurrenceStart({ startTime, timeZone }: OccurrenceTimeType, d
   return new Date(start.epochMilliseconds);
 }
 
+export const getStartTime = (startsAt: Date, timeZone: string): string =>
+  Temporal.Instant.fromEpochMilliseconds(startsAt.getTime())
+    .toZonedDateTimeISO(timeZone)
+    .toPlainTime()
+    .toString({ smallestUnit: "minute" });
+
 export const getToday = (now: Date, timeZone: string): string =>
   Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(timeZone).toPlainDate().toString();
 

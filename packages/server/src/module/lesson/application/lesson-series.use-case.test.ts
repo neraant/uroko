@@ -72,6 +72,7 @@ describe("lesson series", () => {
       },
       outbox: { rescheduleSweep: () => Promise.resolve() },
       notifyCreated: () => Promise.resolve(),
+      notifyChanged: () => Promise.resolve(),
       publish: () => Promise.resolve(),
       completeIfEnded: () => Promise.resolve(),
     }));

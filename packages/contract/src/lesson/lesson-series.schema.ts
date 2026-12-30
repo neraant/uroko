@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { durationMinutesSchema, lessonFormatSchema, lessonPriceSchema } from "#src/lesson/lesson.schema";
+import {
+  durationMinutesSchema,
+  lessonFormatSchema,
+  lessonPriceSchema,
+  lessonReasonSchema,
+  startsAtSchema,
+} from "#src/lesson/lesson.schema";
 import { currencySchema } from "#src/shared/currency.schema";
 import { textSchema } from "#src/shared/text.schema";
 
@@ -49,8 +55,26 @@ export const ChangeScope = { Lesson: "lesson", Following: "following", Series: "
 export const changeLessonInputSchema = z.object({
   id: z.uuid(),
   scope: z.enum(ChangeScope),
-  changes: templateSchema.partial().extend({
-    startTime: z.iso.time({ precision: -1 }).optional(),
-  }),
+  changes: templateSchema.partial(),
+  rescheduleReason: lessonReasonSchema.optional(),
 });
 export type ChangeLessonInputType = z.infer<typeof changeLessonInputSchema>;
+
+export const moveLessonInputSchema = z.object({
+  id: z.uuid(),
+  scope: z.enum(ChangeScope).default(ChangeScope.Lesson),
+  startsAt: startsAtSchema,
+  durationMinutes: durationMinutesSchema,
+  reason: lessonReasonSchema.optional(),
+});
+export type MoveLessonInputType = z.infer<typeof moveLessonInputSchema>;
+
+export const cancelLessonInputSchema = z
+  .object({
+    id: z.uuid(),
+    scope: z.enum(ChangeScope),
+    reason: lessonReasonSchema.optional(),
+    isCharged: z.boolean().default(false),
+  })
+  .refine(({ scope, isCharged }) => !isCharged || scope === ChangeScope.Lesson, { path: ["isCharged"] });
+export type CancelLessonInputType = z.infer<typeof cancelLessonInputSchema>;
