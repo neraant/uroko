@@ -1,12 +1,26 @@
 "use client";
 
 import { Excalidraw, MainMenu } from "@excalidraw/excalidraw";
-import type { ExcalidrawImperativeAPI, ExcalidrawProps, UIOptions } from "@excalidraw/excalidraw/types";
+import type {
+  BinaryFileData,
+  BinaryFiles,
+  Collaborator,
+  ExcalidrawImperativeAPI,
+  ExcalidrawProps,
+  SocketId,
+  UIOptions,
+} from "@excalidraw/excalidraw/types";
+import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useLocale } from "next-intl";
 import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { NamedBoardCursorType } from "@workspace/contract/board/board.schema";
 import type * as Y from "yjs";
+import { StickyNoteButton } from "@/module/board/components/sticky-note-button";
 import { BoardBinding } from "@/module/board/utils/board-binding";
+import type { BoardCursors } from "@/module/board/utils/board-cursors";
+import { BoardImageLoader } from "@/module/board/utils/board-image-loader";
+import { loadBoardImage } from "@/module/board/utils/board-images";
 import { createExcalidrawScene } from "@/module/board/utils/excalidraw-scene";
 import "@excalidraw/excalidraw/index.css";
 
@@ -21,7 +35,6 @@ const UI_OPTIONS: Partial<UIOptions> = {
     saveToActiveFile: false,
     toggleTheme: false,
   },
-  tools: { image: false },
 };
 
 Object.assign(window, { EXCALIDRAW_ASSET_PATH: "/excalidraw/" });
@@ -37,16 +50,36 @@ const openInNewTab: ExcalidrawProps["onLinkOpen"] = ({ link }, event) => {
   }
 };
 
+const toCollaborators = (cursors: NamedBoardCursorType[]) =>
+  new Map(
+    cursors.map(({ tabId, name, pointer }): [SocketId, Collaborator] => [
+      tabId as SocketId,
+      {
+        username: name,
+        pointer: pointer ?? undefined,
+        button: pointer?.isPressed ? "down" : "up",
+      },
+    ]),
+  );
+
+const findMissingImages = (elements: readonly ExcalidrawElement[], files: BinaryFiles): string[] =>
+  elements.flatMap((element) =>
+    element.type === "image" && element.fileId && !element.isDeleted && !files[element.fileId] ? [element.fileId] : [],
+  );
+
 type BoardCanvasProps = {
   doc: Y.Doc;
+  cursors: BoardCursors;
   isReadOnly: boolean;
+  onUpload: (file: File) => Promise<BinaryFileData>;
 };
 
-export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
+export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasProps) {
   const locale = useLocale();
   const { resolvedTheme } = useTheme();
   const apiRef = useRef<ExcalidrawImperativeAPI>(null);
   const bindingRef = useRef<BoardBinding>(null);
+  const imageLoaderRef = useRef<BoardImageLoader<BinaryFileData>>(null);
 
   // A layout effect is cleaned up before Excalidraw clears its scene, so the last changes still reach the document.
   useLayoutEffect(() => {
@@ -57,6 +90,8 @@ export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
       window.removeEventListener("beforeunload", flush, { capture: true });
       bindingRef.current?.destroy();
       bindingRef.current = null;
+      imageLoaderRef.current?.close();
+      imageLoaderRef.current = null;
     };
   }, [doc]);
 
@@ -66,8 +101,43 @@ export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
     }
   }, [isReadOnly]);
 
+  useEffect(
+    () => cursors.watch((others) => apiRef.current?.updateScene({ collaborators: toCollaborators(others) })),
+    [cursors],
+  );
+
+  async function addImage(file: File): Promise<BinaryFileData> {
+    const image = await onUpload(file);
+    apiRef.current?.addFiles([image]);
+    return image;
+  }
+
+  const reuploadImagesFromOtherBoards: ExcalidrawProps["onPaste"] = async (data) => {
+    const known = apiRef.current?.getFiles() ?? {};
+    const foreign = Object.values(data.files ?? {}).filter(({ id }) => !known[id]);
+    try {
+      const adopted = await Promise.all(
+        foreign.map(async ({ id, dataURL }) => {
+          const content = await (await fetch(dataURL)).blob();
+          return [id, (await addImage(new File([content], "image", { type: content.type }))).id] as const;
+        }),
+      );
+      const newIds = new Map(adopted);
+      data.elements = data.elements?.map((element) =>
+        element.type === "image" && element.fileId
+          ? { ...element, fileId: newIds.get(element.fileId) ?? element.fileId }
+          : element,
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   // Excalidraw reports the first change when its own loading is over. Anything shown earlier would be erased.
-  function handleChange() {
+  function handleChange(elements: readonly ExcalidrawElement[], _state: unknown, files: BinaryFiles) {
+    imageLoaderRef.current ??= new BoardImageLoader(loadBoardImage, (image) => apiRef.current?.addFiles([image]));
+    imageLoaderRef.current.request(findMissingImages(elements, files));
     if (bindingRef.current) {
       bindingRef.current.schedule();
     } else if (apiRef.current) {
@@ -82,6 +152,14 @@ export function BoardCanvas({ doc, isReadOnly }: BoardCanvasProps) {
         apiRef.current = api;
       }}
       onChange={handleChange}
+      onPointerUpdate={({ pointer, button }) => cursors.move({ ...pointer, isPressed: button === "down" })}
+      generateIdForFile={async (file) => (await addImage(file)).id}
+      onPaste={reuploadImagesFromOtherBoards}
+      renderTopRightUI={(isMobile) =>
+        isReadOnly ? null : (
+          <StickyNoteButton getApi={() => apiRef.current} className={isMobile ? "absolute top-14 left-0" : undefined} />
+        )
+      }
       onLinkOpen={openInNewTab}
       viewModeEnabled={isReadOnly}
       langCode={LANGUAGE_CODES[locale]}

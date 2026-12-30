@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/client";
 import { queryOptions } from "@tanstack/react-query";
-import { MAX_BOARD_CHANGE_BYTES } from "@workspace/contract/board/board.schema";
+import { type BoardCursorType, MAX_BOARD_CHANGE_BYTES } from "@workspace/contract/board/board.schema";
 import { fromBase64, toBase64 } from "@/module/board/utils/base64";
 import type { BoardTransportType } from "@/module/board/utils/board-sync";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -30,11 +30,17 @@ export function boardContentQuery(id: string) {
 export function createBoardTransport(id: string): BoardTransportType {
   return {
     load: (stateVector) => readBoard(id, stateVector),
-    save: async (change) => {
-      await orpc.board.save.call({ id, change: toBase64(change) });
+    save: async ({ change, cursor }) => {
+      await orpc.board.save.call({ id, change: change && toBase64(change), cursor });
     },
     isRejection: (error) =>
       error instanceof ORPCError && error.status < SERVER_ERROR && error.status !== TOO_MANY_REQUESTS,
     maxChangeBytes: MAX_BOARD_CHANGE_BYTES,
   };
+}
+
+/** The browser cancels ordinary requests of a page that is being closed. */
+export function sendCursorOnUnload(id: string, cursor: BoardCursorType): void {
+  const body = new Blob([JSON.stringify({ cursor })], { type: "application/json" });
+  navigator.sendBeacon(`/api/v1/boards/${id}/changes`, body);
 }

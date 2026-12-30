@@ -156,6 +156,33 @@ describe("SaveBoardChangeUseCase", () => {
     ]);
   });
 
+  it("shows a cursor with the name of the person, together with a change or alone, and saves nothing", async () => {
+    const events: unknown[] = [];
+    const { unsubscribe } = await realtime.subscribe({
+      channel: getBoardChannel(id),
+      onEvent: (_channel, event) => void events.push(event),
+      onInterrupted: () => undefined,
+    });
+    const cursor = {
+      tabId: randomUUID(),
+      pointer: { x: 10, y: -20, tool: "pointer" as const, isPressed: false },
+      requestsCursors: true,
+    };
+    const change = draw("line", "line");
+
+    await useCase.execute(scope, { id, cursor });
+    expect(await boards.listChanges(id)).toEqual([]);
+    await useCase.execute(scope, { id, change, cursor });
+    await expect(useCase.execute(toScope(otherTutor), { id, cursor })).rejects.toBeInstanceOf(NotFoundError);
+    await unsubscribe();
+
+    const shown = { ...cursor, name: "Tutor" };
+    expect(events).toEqual([
+      { type: BOARD_CHANGED_EVENT, data: { cursor: shown } },
+      { type: BOARD_CHANGED_EVENT, data: { change: Buffer.from(change).toString("base64"), cursor: shown } },
+    ]);
+  });
+
   it("accepts a change of up to 1 MiB and stores nothing from a larger or broken one", async () => {
     await useCase.execute(scope, { id, change: draw("allowed", createPicture(MEBIBYTE - 100)) });
 

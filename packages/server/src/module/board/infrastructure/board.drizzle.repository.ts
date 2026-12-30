@@ -1,4 +1,4 @@
-import type { DatabaseType, DbClientType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import {
   boardPermissionTable,
   boardTable,
@@ -9,6 +9,7 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import type {
   BoardCompactionRepositoryType,
+  BoardImageTransactionType,
   BoardRepositoryType,
   BoardTransactionType,
 } from "#src/module/board/application/port/board.port";
@@ -16,6 +17,7 @@ import type { BoardInLessonType, BoardType } from "#src/module/board/domain/boar
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
 import { BoardErrors } from "#src/module/board/domain/board.error";
 import { isForeignKeyViolation } from "#src/shared/database/query-error";
+import type { FilePortType } from "#src/shared/file/file.port";
 
 export class BoardDrizzleRepository implements BoardRepositoryType, BoardCompactionRepositoryType {
   constructor(private readonly db: DbClientType) {}
@@ -120,3 +122,8 @@ export const createBoardTransaction =
   (db: DatabaseType): BoardTransactionType =>
   (work) =>
     db.transaction((tx) => work({ boards: new BoardDrizzleRepository(tx) }));
+
+export const createBoardImageTransaction =
+  (db: DatabaseType, bindFiles: (tx: TransactionType) => FilePortType): BoardImageTransactionType =>
+  (work) =>
+    db.transaction((tx) => work({ boards: new BoardDrizzleRepository(tx), files: bindFiles(tx) }));

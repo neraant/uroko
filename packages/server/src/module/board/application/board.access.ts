@@ -38,12 +38,7 @@ export class BoardAccess {
     }
   }
 
-  forgetRights(): void {
-    this.generation++;
-    this.cache.clear();
-  }
-
-  private async requireCachedView(scope: ScopeType, id: string): Promise<BoardRightsType> {
+  async requireCachedView(scope: ScopeType, id: string): Promise<BoardRightsType> {
     const now = Date.now();
     const key = `${scope.workspace.userId}:${id}`;
     const cached = this.cache.get(key);
@@ -63,6 +58,11 @@ export class BoardAccess {
     }
     this.cache.set(key, { rights, expiresAt: now + CACHE_TTL_MS });
     return rights;
+  }
+
+  forgetRights(): void {
+    this.generation++;
+    this.cache.clear();
   }
 
   private async findRights(scope: ScopeType, id: string): Promise<BoardRightsType | null> {
