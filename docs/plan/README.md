@@ -48,8 +48,12 @@ Stages 1–5 overlap in time, the dependencies set the order. F08 and F09 come f
 2. Implementation by `AGENTS.md`: first a test of the rule, then the layers, then e2e of the main flow.
 3. `pnpm check`, `pnpm e2e`, screenshots, the `no-comments` skill.
 4. A PR into `master` by the repository template, with criteria numbers and evidence.
-5. ~~Review by a separate agent.~~ Suspended for now: on 2026-12-25 Anton asked to skip the independent review, this also replaces step 6 of `AGENTS.md`. Tests and green CI stay required. Write "No independent review" under Risks in the PR, see [deferred.md](deferred.md#independent-review).
+5. No independent review. Tests replace it: Anton decided this on 2026-12-30, and it replaces step 6 of `AGENTS.md` and the review line of the PR template. Cover every criterion of the task:
+   - e2e for each user flow and its important errors;
+   - server tests for each business rule and each access right, including someone else's user;
+   - unit tests for pure logic, such as dates, money and statuses.
 6. Wait for the PR's CI to be green, merge, then look at `master` as described below. Anton allowed merging without waiting for a human in this project, this replaces step 7 of `AGENTS.md`.
+7. Stop after the merge and do not take the next task. Say in a few short points what was done. At most 10 tasks run at once.
 
 When to merge:
 
@@ -91,7 +95,7 @@ A task with the "Can start early" section begins before its dependencies are in 
 - **Shared files** (`app.container.ts`, `app.contract.ts`, navigation) are prepared by the foundation, see [Module assembly](architecture.md#module-assembly). A feature does not need to change them.
 - **Security headers.** A route that needs its own `Content-Security-Policy` or `X-Frame-Options` must be left out of the `exceptRoutesWithOwnFrameHeaders` pattern in `apps/web/next.config.ts`, otherwise the config replaces them. The route must then set both headers itself, see F18.
 - **Configs** of ESLint, TypeScript, knip, turbo and CI must not be changed, by `AGENTS.md`. The plan is made so that it is not needed.
-- **CI time.** Each CI job has a limit of 15 minutes. One main e2e flow and one important error per feature, the rest goes into server tests. If e2e gets close to 12 minutes, tell Anton: only Anton can split it, because that is a CI change.
+- **CI time.** Each CI job has a limit of 15 minutes. Check in e2e what a user does on the screen, and rules with many cases in server tests, which are faster. If e2e gets close to 12 minutes, tell Anton: only Anton can split it, because that is a CI change.
 
 ## Executor environment
 
