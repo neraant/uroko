@@ -13,9 +13,7 @@ export default function Page({ params }: PageProps<"/chats/[id]">) {
       <Suspense fallback={<ChatTitle.Skeleton />}>
         <ChatTitle chatId={id} />
       </Suspense>
-      <Suspense fallback={<ChatRoom.Skeleton />}>
-        <ChatRoom chatId={id} />
-      </Suspense>
+      <ChatRoom chatId={id} />
     </Column>
   );
 }

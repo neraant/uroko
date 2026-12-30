@@ -1,9 +1,10 @@
 import { inArray } from "drizzle-orm";
 import type { DbClientType } from "#src/client";
-import { chatMemberTable, chatTable, messageTable } from "#src/schema/chat.schema";
+import { chatMemberTable, chatTable, messageLinkTable, messageTable } from "#src/schema/chat.schema";
 import type { SeededPeopleType } from "./seed-people";
 
 const toId = (number: number) => `00000000-0000-4000-8000-000000000${number}`;
+const TRAVEL_LINK = "https://en.wikipedia.org/wiki/Lisbon";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function seedChats(db: DbClientType, people: SeededPeopleType): Promise<void> {
@@ -59,6 +60,11 @@ export async function seedChats(db: DbClientType, people: SeededPeopleType): Pro
         createdAt: yesterday,
       },
       { id: toId(404), chatId: inGroup.id, authorId: leoUserId, text: "Great, I’m flying to Lisbon in May." },
+      { id: toId(405), chatId: inGroup.id, authorId: tutorId, text: `Read this before the lesson: ${TRAVEL_LINK}` },
     ])
+    .onConflictDoNothing();
+  await db
+    .insert(messageLinkTable)
+    .values({ messageId: toId(405), position: 0, url: TRAVEL_LINK })
     .onConflictDoNothing();
 }

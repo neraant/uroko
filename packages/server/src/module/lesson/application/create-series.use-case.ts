@@ -22,7 +22,7 @@ export class CreateSeriesUseCase {
         ? { studentId: chosen.studentId, groupId: null }
         : { studentId: null, groupId: chosen.groupId };
 
-    return this.transaction(async ({ series: repository, people, notifyCreated, publish, outbox }) => {
+    return this.transaction(async ({ series: repository, people, notifyCreated, publish, completeIfEnded, outbox }) => {
       if (ref.groupId !== null) {
         await repository.lockGroup(ref.groupId);
       }
@@ -54,6 +54,10 @@ export class CreateSeriesUseCase {
       for (const { id } of lessons) {
         await publish({ type: "lesson.changed", actorId: actor.userId, lessonId: id });
       }
+      await completeIfEnded(
+        lessons.map(({ id }) => id),
+        actor.userId,
+      );
       await outbox.rescheduleSweep();
 
       const firstLessons = firstLessonsOf(lessons, uniqueWeekdays);

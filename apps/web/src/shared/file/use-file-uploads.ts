@@ -69,6 +69,12 @@ export function useFileUploads() {
     setUploads((all) => all.filter((upload) => upload.key !== key));
   }
 
+  function clear(): void {
+    running.current.forEach((controller) => controller.abort());
+    running.current.clear();
+    setUploads([]);
+  }
+
   return {
     uploads,
     files: uploads.flatMap((upload) => (upload.status === "ready" ? [upload.uploaded] : [])),
@@ -76,5 +82,6 @@ export function useFileUploads() {
     add,
     retry: ({ key, file }: FileUploadType) => void send(key, file),
     remove,
+    clear,
   };
 }

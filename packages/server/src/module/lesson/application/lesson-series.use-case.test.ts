@@ -73,6 +73,7 @@ describe("lesson series", () => {
       outbox: { rescheduleSweep: () => Promise.resolve() },
       notifyCreated: () => Promise.resolve(),
       publish: () => Promise.resolve(),
+      completeIfEnded: () => Promise.resolve(),
     }));
     repository = new LessonSeriesDrizzleRepository(db);
     createSeries = new CreateSeriesUseCase(transaction, (tutorId) =>

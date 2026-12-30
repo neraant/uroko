@@ -2,6 +2,7 @@ import { implement } from "@orpc/server";
 import { chatContract } from "@workspace/contract/chat/chat.contract";
 import type { GetChatUseCase } from "#src/module/chat/application/get-chat.use-case";
 import type { ListChatsUseCase } from "#src/module/chat/application/list-chats.use-case";
+import type { ListMaterialsUseCase } from "#src/module/chat/application/list-materials.use-case";
 import type { ListMessagesUseCase } from "#src/module/chat/application/list-messages.use-case";
 import type { MarkChatReadUseCase } from "#src/module/chat/application/mark-chat-read.use-case";
 import type { SendMessageUseCase } from "#src/module/chat/application/send-message.use-case";
@@ -13,15 +14,24 @@ type ChatRouterDepsType = {
   listChats: ListChatsUseCase;
   getChat: GetChatUseCase;
   listMessages: ListMessagesUseCase;
+  listMaterials: ListMaterialsUseCase;
   sendMessage: SendMessageUseCase;
   markChatRead: MarkChatReadUseCase;
 };
 
-export function createChatRouter({ listChats, getChat, listMessages, sendMessage, markChatRead }: ChatRouterDepsType) {
+export function createChatRouter({
+  listChats,
+  getChat,
+  listMessages,
+  listMaterials,
+  sendMessage,
+  markChatRead,
+}: ChatRouterDepsType) {
   return os.router({
     list: os.list.handler(({ context }) => listChats.execute(context.scope)),
     get: os.get.handler(({ input, context }) => getChat.execute(context.scope, input)),
     messages: os.messages.handler(({ input, context }) => listMessages.execute(context.scope, input)),
+    materials: os.materials.handler(({ input, context }) => listMaterials.execute(context.scope, input)),
     send: os.send.handler(({ input, context }) => sendMessage.execute(context.scope, input)),
     markRead: os.markRead.handler(({ input, context }) => markChatRead.execute(context.scope, input)),
   });
