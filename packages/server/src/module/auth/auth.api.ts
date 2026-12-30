@@ -5,9 +5,16 @@ import type { AppModuleType } from "#src/shared/module/app.module";
 
 export type AuthConfigType = BetterAuthAdapterDepsType["config"];
 
-export function createAuthModule(deps: BetterAuthAdapterDepsType) {
+type AuthModuleDepsType = Omit<BetterAuthAdapterDepsType, "getInvitedRole"> & {
+  modules: () => { invitation: { api: { getInvitedRole: BetterAuthAdapterDepsType["getInvitedRole"] } } };
+};
+
+export function createAuthModule({ modules, ...deps }: AuthModuleDepsType) {
   return {
-    api: new BetterAuthAdapter(deps),
+    api: new BetterAuthAdapter({
+      ...deps,
+      getInvitedRole: (path) => modules().invitation.api.getInvitedRole(path),
+    }),
     router: authRouter,
     events: {},
     outbox: {},

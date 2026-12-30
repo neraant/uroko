@@ -62,6 +62,10 @@ The app checks them at start: it lists the variables that are missing or wrong a
 
 Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
 
+### Google
+
+In the OAuth client add two authorized redirect URIs with the address of the app from `BETTER_AUTH_URL`: `/api/auth/callback/google` for signing in and `/api/google/callback` for the calendar.
+
 ### Files in Cloudflare R2
 
 1. Create a bucket for each environment. Leave public access off and do not choose a jurisdiction: those buckets have another address.

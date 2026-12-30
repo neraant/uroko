@@ -1,3 +1,4 @@
+import { AuthErrorCode } from "@workspace/contract/auth/auth.error-code";
 import type { authEn } from "@/shared/i18n/messages/auth.en";
 import type { TranslationType } from "@/shared/i18n/translation.type";
 
@@ -22,6 +23,10 @@ export const authRu: TranslationType<typeof authEn> = {
     submit: "Зарегистрироваться",
     hasAccount: "Уже есть аккаунт?",
     signInLink: "Войти",
+  },
+  google: {
+    or: "или",
+    submit: "Продолжить с Google",
   },
   checkEmail: {
     title: "Проверьте почту",
@@ -58,7 +63,7 @@ export const authRu: TranslationType<typeof authEn> = {
     signOut: "Выйти на всех устройствах",
     confirm: {
       title: "Выйти на всех устройствах?",
-      description: "Чтобы войти снова, понадобятся email и пароль.",
+      description: "На каждом из них понадобится войти снова.",
       cancel: "Отмена",
       submit: "Выйти везде",
     },
@@ -72,5 +77,12 @@ export const authRu: TranslationType<typeof authEn> = {
   errors: {
     INVALID_EMAIL_OR_PASSWORD: "Неверный email или пароль.",
     INVALID_TOKEN: "Ссылка больше не работает. Запросите новую.",
+    [AuthErrorCode.GoogleEmailNotVerified]:
+      "Google не подтвердил этот email. Подтвердите его в аккаунте Google или войдите с паролем.",
+    [AuthErrorCode.GoogleNotForAdmin]: "Администратор входит только с email и паролем.",
+    account_not_linked: "Google не подтвердил этот email. Войдите с паролем.",
+    access_denied: "Вы отменили вход через Google. Попробуйте ещё раз или войдите с email.",
+    state_mismatch: "Вход через Google занял слишком много времени. Попробуйте ещё раз.",
+    invalid_code: "Google не ответил. Попробуйте ещё раз или войдите с email.",
   },
 };

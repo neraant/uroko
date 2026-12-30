@@ -14,6 +14,8 @@ import { useForm } from "react-hook-form";
 import { AuthLink } from "@/module/auth/components/auth-link";
 import { CheckEmail } from "@/module/auth/components/check-email";
 import { FormHeader } from "@/module/auth/components/form-header";
+import { GoogleFailure } from "@/module/auth/components/google-failure";
+import { GoogleSignIn } from "@/module/auth/components/google-sign-in";
 import { type SignUpFormType, signUpSchema } from "@/module/auth/schema/sign-up.schema";
 import { authClient } from "@/shared/auth/auth.client";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -68,6 +70,7 @@ export function CreateAccountForm(props: CreateAccountFormProps) {
       {/* `post` keeps the password out of the URL if the form is submitted before hydration. */}
       <form method="post" noValidate onSubmit={handleSubmit(signUp)}>
         <Column gap="md">
+          <GoogleFailure />
           <FormError>{formState.errors.root?.message}</FormError>
           <TextField control={control} name="name" label={t("fields.name")} autoComplete="name" />
           <TextField control={control} name="email" label={t("fields.email")} type="email" autoComplete="email" />
@@ -75,6 +78,7 @@ export function CreateAccountForm(props: CreateAccountFormProps) {
           <SubmitButton loading={formState.isSubmitting} className="w-full">
             {t("signUp.submit")}
           </SubmitButton>
+          <GoogleSignIn returnPath={returnPath} />
           <Typography variant="text-sm" color="muted">
             {t("signUp.hasAccount")} <AuthLink href={getSignInPath(returnPath)}>{t("signUp.signInLink")}</AuthLink>
           </Typography>
