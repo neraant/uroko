@@ -1,6 +1,7 @@
 import { BillingErrorCode, type BillingErrorCodeType } from "@workspace/contract/billing/billing.error-code";
 import { ChargeKind } from "@workspace/contract/billing/charge.schema";
 import { PaymentErrorCode, type PaymentErrorCodeType } from "@workspace/contract/billing/payment.error-code";
+import { ReminderErrorCode, type ReminderErrorCodeType } from "@workspace/contract/billing/reminder.error-code";
 
 export const billingEn = {
   page: {
@@ -8,6 +9,40 @@ export const billingEn = {
     empty: {
       title: "No charges or payments yet",
       description: "Charges, payments and the balance will be shown here.",
+    },
+  },
+  debts: {
+    title: "Debts",
+    empty: "Nobody owes you anything.",
+    total: "Total",
+    remind: "Send a reminder",
+    remindName: "Send a payment reminder to {name}",
+    sentToday: "Reminded today",
+    noAccount: "No account to remind",
+  },
+  period: {
+    title: "Totals for a period",
+    label: "Period",
+    presets: {
+      this_month: "This month",
+      last_month: "Last month",
+      this_year: "This year",
+      custom: "Choose dates",
+    },
+    from: "From",
+    to: "To",
+    empty: "Nothing was charged or received in this period.",
+    currency: "Currency",
+    charged: "Charged",
+    received: "Received",
+    export: "Export payments to CSV",
+    columns: {
+      paidOn: "Date",
+      student: "Student",
+      amount: "Amount",
+      currency: "Currency",
+      method: "Payment method",
+      comment: "Comment",
     },
   },
   balance: {
@@ -120,5 +155,8 @@ export const billingEn = {
     [BillingErrorCode.DiscountTooLarge]: "The discount can’t be larger than the amount",
     [PaymentErrorCode.NotFound]: "This payment no longer exists. Reload the page.",
     [PaymentErrorCode.LessonNotFound]: "We couldn’t find this lesson.",
-  } satisfies Record<BillingErrorCodeType | PaymentErrorCodeType, string>,
+    [ReminderErrorCode.NoDebt]: "This student no longer owes anything",
+    [ReminderErrorCode.NoAccount]: "This student isn’t connected to an account, so there is nowhere to send a reminder",
+    [ReminderErrorCode.AlreadySent]: "You have already sent a reminder today",
+  } satisfies Record<BillingErrorCodeType | PaymentErrorCodeType | ReminderErrorCodeType, string>,
 } as const;

@@ -13,6 +13,7 @@ import { ExtendSeriesUseCase } from "#src/module/lesson/application/extend-serie
 import { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
+import { GetMaterialsUseCase } from "#src/module/lesson/application/get-materials.use-case";
 import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
 import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
 import { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
@@ -22,6 +23,7 @@ import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/le
 import type { CompleteIfEndedType } from "#src/module/lesson/application/port/lesson-outcome.port";
 import type { SeriesTransactionType } from "#src/module/lesson/application/port/lesson-series.port";
 import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
+import { SaveMaterialsUseCase } from "#src/module/lesson/application/save-materials.use-case";
 import { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
@@ -31,6 +33,10 @@ import { CalendarDrizzleRepository } from "#src/module/lesson/infrastructure/cal
 import { LessonAccessDrizzleRepository } from "#src/module/lesson/infrastructure/lesson-access.drizzle.repository";
 import { createLessonDiscountTransaction } from "#src/module/lesson/infrastructure/lesson-discount.drizzle.repository";
 import {
+  createLessonMaterialsTransaction,
+  LessonMaterialsDrizzleRepository,
+} from "#src/module/lesson/infrastructure/lesson-materials.drizzle.repository";
+import {
   createLessonOutcomeContext,
   createLessonOutcomeTransaction,
   LessonOutcomeDrizzleRepository,
@@ -39,12 +45,14 @@ import {
   createSeriesTransaction,
   LessonSeriesDrizzleRepository,
 } from "#src/module/lesson/infrastructure/lesson-series.drizzle.repository";
+import { canOpenMaterials } from "#src/module/lesson/domain/lesson-access";
 import { LessonDrizzleRepository } from "#src/module/lesson/infrastructure/lesson.drizzle.repository";
 import { createLessonRouter } from "#src/module/lesson/transport/lesson.router";
 import type { NotificationApiType } from "#src/module/notification/notification.api";
 import type { ProfileApiType } from "#src/module/profile/profile.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppEventNameType, AppEventType } from "#src/shared/event/app.event";
+import { FileTarget, type FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
@@ -67,6 +75,7 @@ export type LessonModuleDepsType = {
     group: { api: GroupApiType };
     profile: { api: ProfileApiType };
     notification: { api: NotificationApiType };
+    file: { api: { bindTo: (client: TransactionType) => FilePortType } };
   };
 };
 
@@ -127,6 +136,11 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
     outbox: outbox.bindTo(tx),
   }));
 
+  const materialsTransaction = createLessonMaterialsTransaction(db, (tx) => ({
+    files: modules().file.api.bindTo(tx),
+    publish: (event) => publish(tx, event),
+  }));
+
   const lessons = new LessonDrizzleRepository(db);
   const series = new LessonSeriesDrizzleRepository(db);
   const getPeople = () => createPeople(db);
@@ -148,6 +162,10 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       changeLesson: new ChangeLessonUseCase(seriesTransaction),
       listLessons: new ListLessonsUseCase(lessons, titles, getPeople),
       getLesson: new GetLessonUseCase(reads, titles, getPeople),
+      getMaterials: new GetMaterialsUseCase(reads, new LessonMaterialsDrizzleRepository(db), {
+        listFiles: (type, ids) => db.transaction((tx) => modules().file.api.bindTo(tx).listFiles(type, ids)),
+      }),
+      saveMaterials: new SaveMaterialsUseCase(materialsTransaction),
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
       findOverlaps: new FindOverlapsUseCase(lessons, titles),
       moveLesson: new MoveLessonUseCase(transaction),
@@ -184,7 +202,9 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
         nextDue: (after, until) => outcomes.findNextEnd(after, until),
       },
     ],
-    fileAccess: {},
+    fileAccess: {
+      [FileTarget.Lesson]: async (scope, id, tx) => canOpenMaterials(await createReads(tx).open(scope, id)),
+    },
     channels: {},
     deletion: [],
   } satisfies AppModuleType<TransactionType>;

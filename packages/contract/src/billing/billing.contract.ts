@@ -15,6 +15,13 @@ import {
   updateChargeInputSchema,
 } from "#src/billing/charge.schema";
 import {
+  billingPeriodSchema,
+  debtOverviewSchema,
+  periodPaymentListSchema,
+  periodTotalListSchema,
+  remindDebtorInputSchema,
+} from "#src/billing/overview.schema";
+import {
   deletePaymentInputSchema,
   listPaymentChangesInputSchema,
   paymentChangeDtoSchema,
@@ -87,4 +94,25 @@ export const billingContract = {
     })
     .input(listPaymentChangesInputSchema)
     .output(z.array(paymentChangeDtoSchema)),
+  listDebts: oc
+    .route({ method: "GET", path: "/debts", summary: "Students in debt and the total for each currency", tags })
+    .output(debtOverviewSchema),
+  remindDebtor: oc
+    .route({
+      method: "POST",
+      path: "/debts/{studentId}/reminders",
+      successStatus: 201,
+      summary: "Remind a student about the debt, at most once a day",
+      tags,
+    })
+    .input(remindDebtorInputSchema)
+    .output(z.void()),
+  getPeriodTotals: oc
+    .route({ method: "GET", path: "/payment-totals", summary: "Charged and received in a period, by currency", tags })
+    .input(billingPeriodSchema)
+    .output(periodTotalListSchema),
+  listPeriodPayments: oc
+    .route({ method: "GET", path: "/payments", summary: "Payments of all students in a period, oldest first", tags })
+    .input(billingPeriodSchema)
+    .output(periodPaymentListSchema),
 };

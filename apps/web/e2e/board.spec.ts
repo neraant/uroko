@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signIn, signUp } from "./helpers";
+import { changeLanguage, signIn, signUp } from "./helpers";
 
 type PointType = readonly [x: number, y: number];
+
+const PHOTO_COLOR = [200, 30, 90] as const;
 
 const canvas = (page: Page) => page.locator("canvas.interactive");
 const status = (page: Page) => page.getByRole("main").getByRole("status");
@@ -38,6 +40,36 @@ async function readShapes(page: Page): Promise<string[]> {
 
 async function expectShapes(page: Page, shapes: string[]): Promise<void> {
   await expect.poll(() => readShapes(page), { timeout: 15_000 }).toEqual(shapes);
+}
+
+async function countPhotoPixels(page: Page): Promise<number> {
+  return page.locator("canvas.static").evaluate(
+    (element, color) => {
+      const { width, height } = element as HTMLCanvasElement;
+      const pixels = (element as HTMLCanvasElement).getContext("2d")?.getImageData(0, 0, width, height).data ?? [];
+      let count = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        if (color.every((value, channel) => Math.abs((pixels[index + channel] ?? 0) - value) < 12)) {
+          count++;
+        }
+      }
+      return count;
+    },
+    [...PHOTO_COLOR, 255],
+  );
+}
+
+async function createPhoto(page: Page) {
+  const base64 = await page.evaluate((color) => {
+    const photo = Object.assign(document.createElement("canvas"), { width: 3000, height: 1500 });
+    const context = photo.getContext("2d");
+    if (context) {
+      context.fillStyle = `rgb(${color.join(" ")})`;
+      context.fillRect(0, 0, photo.width, photo.height);
+    }
+    return photo.toDataURL("image/png").split(",")[1] ?? "";
+  }, PHOTO_COLOR);
+  return { name: "photo.png", mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
 }
 
 test("two people draw together, one loses the connection, and nothing is lost", async ({
@@ -87,5 +119,103 @@ test("two people draw together, one loses the connection, and nothing is lost", 
     await undo.click();
   }
   await expectShapes(ada, ["arrow", "rectangle"]);
+  await miaContext.close();
+});
+
+test("every tool, an image and a cursor with a name reach the other person", async ({
+  page: ada,
+  browser,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  // Playwright can answer only the older dialog for choosing files.
+  await ada.addInitScript(() => Reflect.deleteProperty(window, "showOpenFilePicker"));
+  const { name, email } = await signUp(ada);
+  const created = await ada.request.post("/api/v1/boards", { data: { name: "Fractions" } });
+  const { id } = (await created.json()) as { id: string };
+  const url = `/boards/${id}`;
+
+  const miaContext = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  const mia = await miaContext.newPage();
+  await signIn(mia, email);
+  await expect(mia).toHaveURL("/dashboard");
+  for (const page of [ada, mia]) {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openBoard(page, url);
+  }
+
+  await draw(ada, "Draw", [300, 150], [400, 200]);
+  await ada.getByTitle(/^Text/).click();
+  await canvas(ada).click({ position: { x: 300, y: 300 } });
+  await ada.keyboard.type("Homework");
+  await ada.keyboard.press("Escape");
+  await expectShapes(mia, ["freedraw", "text"]);
+  await draw(ada, "Eraser", [350, 100], [350, 330]);
+  await expectShapes(mia, []);
+
+  await ada.getByRole("button", { name: "Sticky note" }).click();
+  await ada.keyboard.type("Halves and quarters");
+  await ada.keyboard.press("Escape");
+  await expectShapes(mia, ["rectangle", "text"]);
+
+  await ada.getByTitle(/^More tools/).click();
+  await expect(ada.getByTestId("toolbar-laser")).toBeVisible();
+  await ada.screenshot({ path: testInfo.outputPath("more-tools.png") });
+  for (const extra of await ada.getByTestId("toolbar-embeddable").all()) {
+    await expect(extra).toBeHidden();
+  }
+  await ada.keyboard.press("Escape");
+
+  await ada.route(/dev-storage/, (route) => route.abort());
+  const choosing = ada.waitForEvent("filechooser");
+  await ada.getByTitle(/^Insert image/).click();
+  await (await choosing).setFiles(await createPhoto(ada));
+  const uploads = ada.getByRole("list", { name: "Images being added" });
+  await expect(uploads.getByRole("alert")).toBeVisible();
+  await ada.screenshot({ path: testInfo.outputPath("upload-failed.png") });
+  await ada.unroute(/dev-storage/);
+  await uploads.getByRole("button", { name: "Try again" }).click();
+  await expect(uploads).toBeHidden();
+  await canvas(ada).click({ position: { x: 250, y: 400 } });
+
+  await expectShapes(mia, ["image", "rectangle", "text"]);
+  await expect.poll(() => countPhotoPixels(mia)).toBeGreaterThan(5_000);
+  await mia.reload();
+  await expect(canvas(mia)).toBeVisible();
+  await expect.poll(() => countPhotoPixels(mia), { timeout: 15_000 }).toBeGreaterThan(5_000);
+
+  await expectShapes(ada, ["image", "rectangle", "text"]);
+  const copied = await ada.request.post("/api/v1/boards", { data: { name: "Fractions" } });
+  await openBoard(ada, `/boards/${((await copied.json()) as { id: string }).id}`);
+  await ada.getByTitle(/^Selection/).click();
+  await canvas(ada).hover({ position: { x: 500, y: 300 } });
+  const attached = ada.waitForResponse(/board\/addImage/);
+  await ada.keyboard.press("ControlOrMeta+v");
+  expect((await attached).ok()).toBe(true);
+  await expectShapes(ada, ["image", "rectangle", "text"]);
+  await expect(status(ada)).toHaveText("Saved");
+  await ada.reload();
+  await expect.poll(() => countPhotoPixels(ada), { timeout: 15_000 }).toBeGreaterThan(5_000);
+  await openBoard(ada, url);
+
+  const showsCursor = () =>
+    mia.locator("canvas.interactive").evaluate((element) => {
+      const { width, height } = element as HTMLCanvasElement;
+      const pixels = (element as HTMLCanvasElement).getContext("2d")?.getImageData(0, 0, width, height).data;
+      return pixels?.some((value) => value > 0) ?? false;
+    });
+  await canvas(ada).hover({ position: { x: 700, y: 150 } });
+  await expect.poll(showsCursor).toBe(true);
+  await mia.screenshot({ path: testInfo.outputPath("cursor.png") });
+  await ada.goto("/dashboard");
+  await expect.poll(showsCursor).toBe(false);
+
+  await changeLanguage(ada, name, "ru");
+  await ada.setViewportSize({ width: 390, height: 844 });
+  await ada.goto(url);
+  await expect(ada.getByRole("button", { name: "Стикер" })).toBeInViewport({ ratio: 1, timeout: 30_000 });
+  await expect(ada.getByTitle(/^Выделение/)).toBeInViewport({ ratio: 1 });
+  await expect(ada.locator(".App-toolbar__extra-tools-trigger")).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => countPhotoPixels(ada), { timeout: 15_000 }).toBeGreaterThan(1_000);
+  await ada.screenshot({ path: testInfo.outputPath("phone-ru.png") });
   await miaContext.close();
 });

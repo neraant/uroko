@@ -1,4 +1,9 @@
-import type { LessonAccessType, LessonFormatType, LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
+import {
+  LessonAccess,
+  type LessonAccessType,
+  type LessonFormatType,
+  type LessonStatusType,
+} from "@workspace/contract/lesson/lesson.schema";
 import type { CurrencyType } from "@workspace/contract/shared/currency.schema";
 
 export type LessonParticipantDetailsType = {
@@ -31,3 +36,6 @@ export type OpenedLessonType = {
   access: LessonAccessType;
   studentId: string | null;
 };
+
+export const canOpenMaterials = (opened: OpenedLessonType | null): opened is OpenedLessonType =>
+  opened !== null && opened.access !== LessonAccess.History;

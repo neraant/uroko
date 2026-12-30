@@ -5,6 +5,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { HomeworkErrorCode } from "@workspace/contract/homework/homework.error-code";
 import {
   type GivenHomeworkDtoType,
+  HOMEWORK_FILES_MAX,
   type WorkContentDtoType,
   workContentInputSchema,
 } from "@workspace/contract/homework/homework.schema";
@@ -22,10 +23,10 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { DraftState } from "@/module/homework/components/draft-state";
-import { FilesField } from "@/module/homework/components/files-field";
 import { getWorkScope, useDraftAutosave } from "@/module/homework/hooks/use-draft-autosave";
 import { unsentWork } from "@/shared/auth/unsent-work.store";
 import { useErrorMessage } from "@/shared/error/use-error-message";
+import { FilesField } from "@/shared/file/files-field";
 import { useFileUploads } from "@/shared/file/use-file-uploads";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -130,9 +131,11 @@ export function WorkForm({ homework: { id, dueAt }, draft }: WorkFormProps) {
             attached={attached}
             uploads={uploads}
             error={filesError}
-            onDetach={(fileId) => setAttached((all) => all.filter((file) => file.id !== fileId))}
+            fileIds={attached.map((file) => file.id)}
+            onFileIdsChange={(ids) => setAttached((all) => all.filter((file) => ids.includes(file.id)))}
+            max={HOMEWORK_FILES_MAX}
             onErrorChange={(message) => {
-              setFilesError(message);
+              setFilesError(message ?? undefined);
               clearErrors("text");
             }}
           />

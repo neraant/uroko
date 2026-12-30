@@ -8,8 +8,8 @@ import { Card } from "@workspace/design-system/components/ui/card";
 import { toast } from "@workspace/design-system/components/ui/toast";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import { FileLinks } from "@/module/homework/components/file-links";
 import { useErrorMessage } from "@/shared/error/use-error-message";
+import { FileList } from "@/shared/file/file-list";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 type MySubmissionProps = {
@@ -45,7 +45,7 @@ export function MySubmission({ homework, submission }: MySubmissionProps) {
         )}
       </Column>
       {text && <Typography className="break-words whitespace-pre-wrap">{text}</Typography>}
-      {files.length > 0 && <FileLinks files={files} />}
+      {files.length > 0 && <FileList files={files} />}
       {canWithdraw && (
         <Column gap="sm" align="start">
           <Typography variant="text-sm" color="muted">

@@ -19,6 +19,10 @@ export class StudentRelationQuery {
     return (await this.students.listOfTutor(tutorId, ids)).map(toRelation);
   }
 
+  async listOfTutorWithAnyAccess(tutorId: string): Promise<StudentRelationType[]> {
+    return (await this.students.listOfTutorWithAnyAccess(tutorId)).map(toRelation);
+  }
+
   async listOfUser(userId: string): Promise<StudentRelationType[]> {
     return (await this.students.listOfUser(userId))
       .map(toRelation)

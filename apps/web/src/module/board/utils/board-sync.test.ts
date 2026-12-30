@@ -1,3 +1,4 @@
+import type { BoardCursorType } from "@workspace/contract/board/board.schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { BoardSync, type BoardSyncStateType } from "@/module/board/utils/board-sync";
@@ -10,6 +11,8 @@ function createServer() {
     doc,
     failure: undefined as Error | undefined,
     requests: [] as number[],
+    cursors: [] as (number | undefined)[],
+    times: [] as number[],
     connect(maxChangeBytes = 10_000) {
       const local = new Y.Doc();
       const statuses: BoardSyncStateType["status"][] = [];
@@ -18,12 +21,16 @@ function createServer() {
         {
           load: (stateVector) =>
             this.failure ? Promise.reject(this.failure) : Promise.resolve(Y.encodeStateAsUpdate(doc, stateVector)),
-          save: (change) => {
-            this.requests.push(change.byteLength);
+          save: ({ change, cursor }) => {
+            this.requests.push(change?.byteLength ?? 0);
+            this.cursors.push(cursor?.pointer?.x);
+            this.times.push(Date.now());
             if (this.failure) {
               return Promise.reject(this.failure);
             }
-            Y.applyUpdate(doc, change);
+            if (change) {
+              Y.applyUpdate(doc, change);
+            }
             return Promise.resolve();
           },
           isRejection: (error) => error instanceof RejectionError,
@@ -35,6 +42,12 @@ function createServer() {
     },
   };
 }
+
+const createCursor = (x: number): BoardCursorType => ({
+  tabId: "5f0c1a52-6f0b-4a35-9d0e-0a1f8f3c2b11",
+  pointer: { x, y: 0, tool: "pointer", isPressed: false },
+  requestsCursors: false,
+});
 
 describe("BoardSync", () => {
   beforeEach(() => {
@@ -108,6 +121,38 @@ describe("BoardSync", () => {
     server.failure = undefined;
     await vi.advanceTimersByTimeAsync(3_000);
     expect(map.toJSON()).toEqual({ theirs: 1 });
+  });
+
+  it("sends the cursor with the changes, at most 4 requests per second, and ends with the last place", async () => {
+    const server = createServer();
+    const { sync, map } = server.connect();
+    const startedAt = Date.now();
+    for (let x = 1; x <= 100; x++) {
+      sync.sendCursor(createCursor(x));
+      if (x % 25 === 0) {
+        map.set(`line ${x}`, 1);
+      }
+      await vi.advanceTimersByTimeAsync(20);
+    }
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(server.times.length).toBeLessThanOrEqual(9);
+    expect(server.times.every((time, index) => time - (server.times[index - 1] ?? startedAt - 250) >= 250)).toBe(true);
+    expect(server.requests.filter((bytes) => bytes > 0)).toHaveLength(4);
+    expect(server.cursors.at(-1)).toBe(100);
+    expect(server.doc.getMap("elements").size).toBe(4);
+  });
+
+  it("does not call a lost cursor an unsaved change", async () => {
+    const server = createServer();
+    const { sync, statuses } = server.connect();
+    server.failure = new RejectionError();
+    sync.sendCursor(createCursor(1));
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(server.requests).toHaveLength(1);
+    expect(statuses).toEqual([]);
+    expect(sync.hasUnsent).toBe(false);
   });
 
   it("sends the rest after the board is closed", async () => {

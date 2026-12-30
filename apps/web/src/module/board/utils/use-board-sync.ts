@@ -3,19 +3,22 @@ import { BOARD_CHANGED_EVENT, boardChangedDataSchema, getBoardChannel } from "@w
 import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
 import { fromBase64 } from "@/module/board/utils/base64";
-import { createBoardTransport } from "@/module/board/utils/board.transport";
+import { createBoardTransport, sendCursorOnUnload } from "@/module/board/utils/board.transport";
+import { BoardCursors } from "@/module/board/utils/board-cursors";
 import { BoardSync, type BoardSyncStateType } from "@/module/board/utils/board-sync";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { useChannel } from "@/shared/realtime/use-channel";
 
-export function useBoardSync(id: string, doc: Y.Doc): BoardSyncStateType {
+export function useBoardSync(id: string, doc: Y.Doc): BoardSyncStateType & { cursors: BoardCursors } {
   const queryClient = useQueryClient();
   const [state, setState] = useState<BoardSyncStateType>({ status: "saved" });
   const syncRef = useRef<BoardSync>(null);
+  const [cursors] = useState(() => new BoardCursors());
 
   useEffect(() => {
     const sync = new BoardSync(doc, createBoardTransport(id), setState);
     syncRef.current = sync;
+    cursors.connect((cursor) => sync.sendCursor(cursor));
 
     function warnAboutUnsent(event: BeforeUnloadEvent) {
       if (sync.hasUnsent) {
@@ -23,32 +26,40 @@ export function useBoardSync(id: string, doc: Y.Doc): BoardSyncStateType {
       }
     }
 
+    const leave = () => cursors.leave((cursor) => sendCursorOnUnload(id, cursor));
     window.addEventListener("beforeunload", warnAboutUnsent);
+    window.addEventListener("pagehide", leave);
     return () => {
+      window.removeEventListener("pagehide", leave);
+      cursors.leave();
       sync.close();
       if (!sync.hasUnsent) {
         window.removeEventListener("beforeunload", warnAboutUnsent);
       }
     };
-  }, [id, doc]);
+  }, [id, doc, cursors]);
 
   useChannel(getBoardChannel(id), {
     onSync: () => {
       void syncRef.current?.refresh();
+      cursors.announce();
       void queryClient.invalidateQueries({ queryKey: orpc.board.get.key({ input: { id } }) });
     },
     onEvent: ({ type, data }) => {
       if (type !== BOARD_CHANGED_EVENT) {
         return;
       }
-      const { change } = boardChangedDataSchema.parse(data);
+      const { change, cursor } = boardChangedDataSchema.parse(data);
+      if (cursor) {
+        cursors.receive(cursor);
+      }
       if (change === null) {
         void syncRef.current?.refresh();
-      } else {
+      } else if (change !== undefined) {
         syncRef.current?.receive(fromBase64(change));
       }
     },
   });
 
-  return state;
+  return { ...state, cursors };
 }

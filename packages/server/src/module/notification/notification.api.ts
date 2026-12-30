@@ -30,6 +30,10 @@ export type NotificationApiType = {
   notify: (tx: TransactionType, notification: NewNotificationType) => Promise<void>;
 };
 
+export type NotificationHistoryApiType = {
+  bindTo: (client: DbClientType) => Pick<NotificationDrizzleRepository, "listLastCreated">;
+};
+
 type NotificationModuleDepsType = {
   db: DatabaseType;
   services: { email: Pick<EmailPortType, "send">; realtime: Pick<RealtimePortType, "publish"> };
@@ -52,13 +56,14 @@ export function createNotificationModule({ db, services, config, outbox, modules
     { findPreferences: (userId) => modules().profile.api.findPreferences(userId) },
   );
 
-  const api: NotificationApiType = {
+  const api: NotificationApiType & NotificationHistoryApiType = {
     notify: (tx, notification) =>
       new NotifyUseCase({
         notifications: new NotificationDrizzleRepository(tx),
         outbox: outbox.bindTo(tx),
         publishLater: (userId) => runAfterCommit(tx, `notification:${userId}`, () => publisher.publishChange(userId)),
       }).execute(notification),
+    bindTo: (client) => new NotificationDrizzleRepository(client),
   };
 
   return {

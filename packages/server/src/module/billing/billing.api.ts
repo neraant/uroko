@@ -1,17 +1,28 @@
+import { NotificationType } from "@workspace/contract/notification/notification.schema";
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { ChangePaymentUseCase } from "#src/module/billing/application/change-payment.use-case";
 import { CreateChargeUseCase } from "#src/module/billing/application/create-charge.use-case";
 import { DeleteChargeUseCase } from "#src/module/billing/application/delete-charge.use-case";
 import { GetAccountUseCase } from "#src/module/billing/application/get-account.use-case";
 import { GetBalancesUseCase } from "#src/module/billing/application/get-balances.use-case";
+import { GetPeriodTotalsUseCase } from "#src/module/billing/application/get-period-totals.use-case";
 import { ListAccountsUseCase } from "#src/module/billing/application/list-accounts.use-case";
 import { ListChargesUseCase } from "#src/module/billing/application/list-charges.use-case";
+import { ListDebtsUseCase } from "#src/module/billing/application/list-debts.use-case";
 import { ListLessonPaymentsUseCase } from "#src/module/billing/application/list-lesson-payments.use-case";
 import { ListPaymentChangesUseCase } from "#src/module/billing/application/list-payment-changes.use-case";
+import { ListPeriodPaymentsUseCase } from "#src/module/billing/application/list-period-payments.use-case";
 import type { AccountStudentPortType, TutorPortType } from "#src/module/billing/application/port/account.port";
 import type { FindOwnStudentType } from "#src/module/billing/application/port/charge.port";
+import type {
+  GetTimeZoneType,
+  ReminderLogPortType,
+  ReminderTransactionType,
+  TutorStudentsPortType,
+} from "#src/module/billing/application/port/overview.port";
 import { RecalculateLessonChargesUseCase } from "#src/module/billing/application/recalculate-lesson-charges.use-case";
 import { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
+import { RemindDebtorUseCase } from "#src/module/billing/application/remind-debtor.use-case";
 import { SetLessonDiscountUseCase } from "#src/module/billing/application/set-lesson-discount.use-case";
 import { UpdateChargeUseCase } from "#src/module/billing/application/update-charge.use-case";
 import { AccountDrizzleRepository } from "#src/module/billing/infrastructure/account.drizzle.repository";
@@ -19,14 +30,19 @@ import {
   ChargeDrizzleRepository,
   createChargeTransaction,
 } from "#src/module/billing/infrastructure/charge.drizzle.repository";
+import { OverviewDrizzleRepository } from "#src/module/billing/infrastructure/overview.drizzle.repository";
 import {
   createPaymentTransaction,
   PaymentDrizzleRepository,
 } from "#src/module/billing/infrastructure/payment.drizzle.repository";
 import { createBillingRouter } from "#src/module/billing/transport/billing.router";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
+import type { NotificationApiType, NotificationHistoryApiType } from "#src/module/notification/notification.api";
+import type { ProfileApiType } from "#src/module/profile/profile.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppModuleType } from "#src/shared/module/app.module";
+
+const DEFAULT_TIME_ZONE = "UTC";
 
 export type BillingApiType = {
   getBalances(studentIds: string[]): Promise<Map<string, number>>;
@@ -39,6 +55,8 @@ type BillingDepsType = {
     auth: { api: { findWorkspace(userId: string): Promise<{ name: string } | null> } };
     student: { api: StudentApiType };
     lesson: { api: LessonApiType };
+    notification: { api: NotificationApiType & NotificationHistoryApiType };
+    profile: { api: ProfileApiType };
   };
 };
 
@@ -63,6 +81,26 @@ export function createBillingModule({ db, modules }: BillingDepsType) {
   const paymentTransaction = createPaymentTransaction(db, lockStudent);
   const chargeTransaction = createChargeTransaction(db, lockStudent);
   const getBalances = new GetBalancesUseCase(accounts);
+
+  const overview = new OverviewDrizzleRepository(db);
+  const tutorStudents: TutorStudentsPortType = {
+    listOfTutorWithAnyAccess: (tutorId) => modules().student.api.listOfTutorWithAnyAccess(tutorId),
+  };
+  const getTimeZone: GetTimeZoneType = async (userId) =>
+    (await modules().profile.api.findPreferences(userId))?.timeZone ?? DEFAULT_TIME_ZONE;
+  const remindersOn = (client: DbClientType): ReminderLogPortType => ({
+    listLastReminders: (studentIds) =>
+      modules().notification.api.bindTo(client).listLastCreated(NotificationType.PaymentReminder, studentIds),
+  });
+  const reminderTransaction: ReminderTransactionType = (work) =>
+    db.transaction((tx) =>
+      work({
+        findStudentForUpdate: (id) => modules().student.api.bindTo(tx).findForUpdate(id),
+        accounts: new AccountDrizzleRepository(tx),
+        reminders: remindersOn(tx),
+        notify: (notification) => modules().notification.api.notify(tx, notification),
+      }),
+    );
 
   async function recalculate({ lessonId }: { lessonId: string }, tx: TransactionType): Promise<void> {
     const lesson = await modules().lesson.api.bindTo(tx).find(lessonId);
@@ -94,6 +132,10 @@ export function createBillingModule({ db, modules }: BillingDepsType) {
       recordPayment: new RecordPaymentUseCase(paymentTransaction),
       changePayment: new ChangePaymentUseCase(paymentTransaction),
       listPaymentChanges: new ListPaymentChangesUseCase(payments, students),
+      listDebts: new ListDebtsUseCase(tutorStudents, getBalances, remindersOn(db), getTimeZone),
+      remindDebtor: new RemindDebtorUseCase(reminderTransaction, getTimeZone),
+      getPeriodTotals: new GetPeriodTotalsUseCase(overview, tutorStudents, getTimeZone),
+      listPeriodPayments: new ListPeriodPaymentsUseCase(overview, tutorStudents),
     }),
     events: {
       "lesson.completed": recalculate,

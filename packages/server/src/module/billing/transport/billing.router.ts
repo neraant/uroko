@@ -5,11 +5,15 @@ import type { ChangePaymentUseCase } from "#src/module/billing/application/chang
 import type { CreateChargeUseCase } from "#src/module/billing/application/create-charge.use-case";
 import type { DeleteChargeUseCase } from "#src/module/billing/application/delete-charge.use-case";
 import type { GetAccountUseCase } from "#src/module/billing/application/get-account.use-case";
+import type { GetPeriodTotalsUseCase } from "#src/module/billing/application/get-period-totals.use-case";
 import type { ListAccountsUseCase } from "#src/module/billing/application/list-accounts.use-case";
 import type { ListChargesUseCase } from "#src/module/billing/application/list-charges.use-case";
+import type { ListDebtsUseCase } from "#src/module/billing/application/list-debts.use-case";
 import type { ListLessonPaymentsUseCase } from "#src/module/billing/application/list-lesson-payments.use-case";
 import type { ListPaymentChangesUseCase } from "#src/module/billing/application/list-payment-changes.use-case";
+import type { ListPeriodPaymentsUseCase } from "#src/module/billing/application/list-period-payments.use-case";
 import type { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
+import type { RemindDebtorUseCase } from "#src/module/billing/application/remind-debtor.use-case";
 import type { SetLessonDiscountUseCase } from "#src/module/billing/application/set-lesson-discount.use-case";
 import type { UpdateChargeUseCase } from "#src/module/billing/application/update-charge.use-case";
 import {
@@ -40,6 +44,10 @@ type BillingRouterDepsType = {
   recordPayment: RecordPaymentUseCase;
   changePayment: ChangePaymentUseCase;
   listPaymentChanges: ListPaymentChangesUseCase;
+  listDebts: ListDebtsUseCase;
+  remindDebtor: RemindDebtorUseCase;
+  getPeriodTotals: GetPeriodTotalsUseCase;
+  listPeriodPayments: ListPeriodPaymentsUseCase;
 };
 
 export function createBillingRouter(deps: BillingRouterDepsType) {
@@ -69,6 +77,14 @@ export function createBillingRouter(deps: BillingRouterDepsType) {
     ),
     listPaymentChanges: tutorOs.listPaymentChanges.handler(({ input, context }) =>
       deps.listPaymentChanges.execute(context.scope, input),
+    ),
+    listDebts: tutorOs.listDebts.handler(({ context }) => deps.listDebts.execute(context.scope)),
+    remindDebtor: tutorOs.remindDebtor.handler(({ input, context }) => deps.remindDebtor.execute(context.scope, input)),
+    getPeriodTotals: tutorOs.getPeriodTotals.handler(({ input, context }) =>
+      deps.getPeriodTotals.execute(context.scope, input),
+    ),
+    listPeriodPayments: tutorOs.listPeriodPayments.handler(({ input, context }) =>
+      deps.listPeriodPayments.execute(context.scope, input),
     ),
   });
 }
