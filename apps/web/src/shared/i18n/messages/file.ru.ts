@@ -11,6 +11,9 @@ export const fileRu: TranslationType<typeof fileEn> = {
     ready: "Загружен",
     retry: "Повторить",
     remove: "Убрать {name}",
+    attached: "Прикреплённые файлы",
+    max: "Можно прикрепить не больше {max, number} файлов.",
+    unfinished: "Некоторые файлы не загрузились. Повторите загрузку или уберите их.",
   },
   viewer: {
     zoomIn: "Увеличить",

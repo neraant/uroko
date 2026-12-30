@@ -9,6 +9,9 @@ export const fileEn = {
     ready: "Uploaded",
     retry: "Try again",
     remove: "Remove {name}",
+    attached: "Attached files",
+    max: "You can attach at most {max, number} files.",
+    unfinished: "Some files didn’t upload. Try them again or remove them.",
   },
   viewer: {
     zoomIn: "Zoom in",

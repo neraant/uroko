@@ -119,7 +119,16 @@ export const lessonEn = {
   },
   materials: {
     title: "Materials",
-    empty: "The topic and files of the lesson will appear here.",
+    empty: "The plan and files of the lesson will appear here.",
+    emptyTutor: "Add a plan and files, and everyone in the lesson will see them here and in the call.",
+    noFiles: "The files of the lesson will appear here.",
+    edit: "Edit materials",
+    topic: "Topic",
+    plan: "Plan",
+    planHint: "Everyone in the lesson sees the plan. Keep private notes in the student’s card.",
+    files: "Files",
+    save: "Save",
+    cancel: "Cancel",
   },
   plan: {
     title: "Plan",
