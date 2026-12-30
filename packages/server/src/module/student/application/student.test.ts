@@ -14,6 +14,7 @@ import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/
 import { tutorSettingsTable } from "@workspace/database/schema/profile.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
 import { RecordPaymentUseCase } from "#src/module/billing/application/record-payment.use-case";
@@ -203,6 +204,59 @@ describe("the list", () => {
     expect(await listNames({ groupId: ownGroupId })).toEqual(["Mia"]);
     expect(await listNames({ groupId: emptyGroupId })).toEqual([]);
     expect(await listNames({ groupId: otherGroupId })).toEqual([]);
+  });
+
+  async function readPages(limit: number): Promise<string[][]> {
+    const pages: string[][] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await listStudents.execute(toScope(tutor), listStudentsInputSchema.parse({ limit, cursor }));
+      pages.push(page.items.map(({ name }) => name));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor !== undefined && pages.length < 20);
+    return pages;
+  }
+
+  async function insertCreatedAt(rows: Record<string, string>) {
+    await database.db.insert(studentTable).values(
+      Object.entries(rows).map(([name, createdAt]) => ({
+        id: randomUUID(),
+        tutorId: tutor.userId,
+        name,
+        currency: "USD",
+        createdAt: sql`${createdAt}`,
+      })),
+    );
+  }
+
+  it("pages from the newest to the oldest", async () => {
+    await insertCreatedAt({
+      "2nd": "2026-01-02T00:00:00Z",
+      "4th": "2026-01-04T00:00:00Z",
+      "1st": "2026-01-01T00:00:00Z",
+      "3rd": "2026-01-03T00:00:00Z",
+    });
+
+    expect(await readPages(3)).toEqual([["4th", "3rd", "2nd"], ["1st"]]);
+    expect(await readPages(2)).toEqual([
+      ["4th", "3rd"],
+      ["2nd", "1st"],
+    ]);
+  });
+
+  it.each([
+    ["equal", ["2026-01-01T00:00:00.123Z", "2026-01-01T00:00:00.123Z", "2026-01-01T00:00:00.123Z"]],
+    [
+      "less than a millisecond apart",
+      ["2026-01-01T00:00:00.123100Z", "2026-01-01T00:00:00.123200Z", "2026-01-01T00:00:00.123300Z"],
+    ],
+  ])("neither skips nor repeats students whose creation times are %s", async (_name, times) => {
+    await insertCreatedAt(Object.fromEntries(times.map((createdAt, index) => [`Student ${index}`, createdAt])));
+
+    const pages = await readPages(1);
+
+    expect(pages).toHaveLength(3);
+    expect(pages.flat().sort()).toEqual(["Student 0", "Student 1", "Student 2"]);
   });
 
   it("filters by subject and status", async () => {

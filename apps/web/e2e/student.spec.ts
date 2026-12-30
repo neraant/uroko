@@ -1,6 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { changeLanguage, signUp } from "./helpers";
 
+const LIST_RPC = "**/api/rpc/student/list";
+const PAGE_SIZE = 20;
+
 async function createByApi(page: Page, data: Record<string, unknown>): Promise<string> {
   const response = await page.request.post("/api/v1/students", { data });
   expect(response.status()).toBe(201);
@@ -79,6 +82,31 @@ test("the list is searched by name and filtered, and an empty result can be rese
   await page.screenshot({ path: testInfo.outputPath("not-found.png"), fullPage: true });
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(students).toHaveCount(3);
+});
+
+test("load more adds the next page, and a failure can be retried", async ({ page }, testInfo) => {
+  await signUp(page);
+  for (let number = 1; number <= PAGE_SIZE + 1; number++) {
+    await createByApi(page, { name: `Student ${number}` });
+  }
+  await page.goto("/students");
+  const students = page.getByRole("main").getByRole("listitem");
+  const oldest = students.filter({ has: page.getByText("Student 1", { exact: true }) });
+  await expect(students).toHaveCount(PAGE_SIZE);
+  await expect(oldest).toBeHidden();
+
+  await page.route(LIST_RPC, (route) => route.fulfill({ status: 500, json: {} }));
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
+  await expect(students).toHaveCount(PAGE_SIZE);
+  await page.screenshot({ path: testInfo.outputPath("list-error.png"), fullPage: true });
+
+  await page.unroute(LIST_RPC);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(students).toHaveCount(PAGE_SIZE + 1);
+  await expect(oldest).toBeVisible();
+  await expect(page.getByRole("button", { name: "Load more" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeHidden();
 });
 
 test("another tutor cannot open the card by its address", async ({ page, browser }) => {

@@ -8,7 +8,7 @@
 - `packages/database`: Drizzle schema in `src/schema`, SQL in `migrations/`.
 - `packages/design-system`: UI kit on Base UI. Use it before writing a new component.
 
-Copy the pattern of `packages/server/src/module/example`; its `README.md` explains each layer. If it has been deleted, copy the newest module.
+Copy the pattern of `packages/server/src/module/student`; [docs/module-guide.md](docs/module-guide.md) explains each layer.
 
 ## Building a feature
 
@@ -22,7 +22,7 @@ Copy the pattern of `packages/server/src/module/example`; its `README.md` explai
 
 ## Pages
 
-Copy `apps/web/src/app/(main)/(app)/examples`.
+Copy `apps/web/src/app/(main)/(app)/students/(list)`.
 
 - Every `page.tsx` is `"use client"`. Only a public landing page may be a server component.
 - Data comes from `useSuspenseQuery` or `useSuspenseInfiniteQuery`, in a component under `<Suspense>`. Not `useQuery` with `isPending`, and no data in page props.

@@ -13,10 +13,10 @@ Commit: `688f28b1fffc493a91d0d92f4a41ec1a8a853194`
 Source: https://github.com/cursor/plugins (`pstack`)
 Commit: `b4dd22336193349fc85f21956cda8abb8e7ae0cb`
 
-| Folder here               | Path in the source               | Changes                                                                                                    |
-| ------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `no-comments`             | `pstack/skills/no-comments`      | shortened; other pstack skills replaced with ours; skips `TEMPLATE-EXAMPLE` markers                        |
-| `agents/comment-sicko.md` | `pstack/agents/comment-sicko.md` | tools listed; exceptions narrowed, `TEMPLATE-EXAMPLE` markers and knip tags added; `/why` is now `git log` |
+| Folder here               | Path in the source               | Changes                                                                     |
+| ------------------------- | -------------------------------- | --------------------------------------------------------------------------- |
+| `no-comments`             | `pstack/skills/no-comments`      | shortened; other pstack skills replaced with ours                           |
+| `agents/comment-sicko.md` | `pstack/agents/comment-sicko.md` | tools listed; exceptions narrowed, knip tags added; `/why` is now `git log` |
 
 `agents/openai.yaml` files are not copied. All files are reformatted with Prettier. `tdd` also contains text adapted from this source.
 

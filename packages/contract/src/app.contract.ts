@@ -7,7 +7,6 @@ import { boardContract } from "#src/board/board.contract";
 import { callContract } from "#src/call/call.contract";
 import { chatContract } from "#src/chat/chat.contract";
 import { dashboardContract } from "#src/dashboard/dashboard.contract";
-import { exampleContract } from "#src/example/example.contract"; // TEMPLATE-EXAMPLE
 import { fileContract } from "#src/file/file.contract";
 import { googleContract } from "#src/google/google.contract";
 import { groupContract } from "#src/group/group.contract";
@@ -38,7 +37,6 @@ export const appContract = {
   notification: notificationContract,
   admin: adminContract,
   analytics: analyticsContract,
-  example: exampleContract, // TEMPLATE-EXAMPLE
 };
 
 export type AppContractType = typeof appContract;

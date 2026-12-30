@@ -64,9 +64,8 @@ test("after sign-out neither Back nor the next user shows the previous user", as
 test("an expired session sends the user to sign in", async ({ page, context }) => {
   await page.clock.install();
   await signUp(page);
-  // TEMPLATE-EXAMPLE: use the first real page that loads data.
-  await page.goto("/examples");
-  await expect(page.getByText("No examples yet")).toBeVisible();
+  await page.goto("/students");
+  await expect(page.getByText("No students yet")).toBeVisible();
 
   const cookies = await context.cookies();
   const response = await page.request.post("/api/auth/sign-out", { headers: { origin: new URL(page.url()).origin } });
@@ -76,7 +75,7 @@ test("an expired session sends the user to sign in", async ({ page, context }) =
   await page.clock.fastForward("01:00");
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
 
-  await expect(page).toHaveURL("/sign-in?next=%2Fexamples");
+  await expect(page).toHaveURL("/sign-in?next=%2Fstudents");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
@@ -101,7 +100,7 @@ test("a tutor cannot open a workspace by its ID", async ({ page }) => {
   const { workspace } = (await own.json()) as { workspace: { userId: string; role: string } };
   expect(workspace.role).toBe("tutor");
 
-  const response = await page.request.get("/api/v1/examples", { headers: { "x-uroko-workspace": workspace.userId } });
+  const response = await page.request.get("/api/v1/students", { headers: { "x-uroko-workspace": workspace.userId } });
 
   expect(response.status()).toBe(403);
 });

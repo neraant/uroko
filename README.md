@@ -5,8 +5,9 @@ Everything a tutor needs in one place: students, schedule, online lessons with a
 - [SPEC.md](SPEC.md): acceptance criteria.
 - [docs/plan](docs/plan/README.md): development plan, architecture, decisions and progress.
 - [AGENTS.md](AGENTS.md): rules for agents and everyone who writes code here.
+- [docs/module-guide.md](docs/module-guide.md): how a feature is built, on the `student` module.
 
-The repository now holds the application base: password sign-in and a sample feature, `example`. Run `node scripts/plan.mjs` to see what is done.
+Run `node scripts/plan.mjs` to see what is done.
 
 Stack: Next.js 16, oRPC, zod, Better Auth, Drizzle, Postgres, Playwright, Turborepo.
 
