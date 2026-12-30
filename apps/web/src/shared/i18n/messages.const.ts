@@ -15,8 +15,6 @@ import { commonEn } from "@/shared/i18n/messages/common.en";
 import { commonRu } from "@/shared/i18n/messages/common.ru";
 import { dashboardEn } from "@/shared/i18n/messages/dashboard.en";
 import { dashboardRu } from "@/shared/i18n/messages/dashboard.ru";
-import { exampleEn } from "@/shared/i18n/messages/example.en"; // TEMPLATE-EXAMPLE
-import { exampleRu } from "@/shared/i18n/messages/example.ru"; // TEMPLATE-EXAMPLE
 import { fileEn } from "@/shared/i18n/messages/file.en";
 import { fileRu } from "@/shared/i18n/messages/file.ru";
 import { googleEn } from "@/shared/i18n/messages/google.en";
@@ -50,7 +48,6 @@ export const messages = {
     chat: chatEn,
     common: commonEn,
     dashboard: dashboardEn,
-    example: exampleEn, // TEMPLATE-EXAMPLE
     file: fileEn,
     google: googleEn,
     group: groupEn,
@@ -72,7 +69,6 @@ export const messages = {
     chat: chatRu,
     common: commonRu,
     dashboard: dashboardRu,
-    example: exampleRu, // TEMPLATE-EXAMPLE
     file: fileRu,
     google: googleRu,
     group: groupRu,

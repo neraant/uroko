@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { PASSWORD, waitForForm, waitForMail } from "./helpers";
 
+const DAY_MS = 86_400_000;
+
 test.describe("a visitor with a Russian browser", () => {
   test.use({ locale: "ru-RU" });
 
@@ -36,21 +38,24 @@ test.describe("a visitor with a Russian browser", () => {
     await expect(page).toHaveURL("/dashboard");
     await expect(page.getByRole("button", { name: "Ада Лавлейс" })).toBeVisible();
 
-    // TEMPLATE-EXAMPLE: move this step to the first real feature.
-    const created = await page.request.post("/api/v1/examples", { data: { title: "Урок" } });
+    const created = await page.request.post("/api/v1/students", { data: { name: "Мия Новак" } });
     expect(created.status()).toBe(201);
-    await page.goto("/examples");
-    await waitForForm(page);
+    const { id: studentId } = (await created.json()) as { id: string };
+    const startsAt = new Date(Date.now() + 2 * DAY_MS);
+    const lesson = { studentId, groupId: null, startsAt, durationMinutes: 60, price: 20_00, format: "in_person" };
+    expect((await page.request.post("/api/v1/lessons", { data: lesson })).status()).toBe(201);
+    await page.goto("/students");
     await expect(page.getByRole("main").getByRole("listitem")).toContainText(
-      new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeZone: "UTC" }).format(new Date()),
+      new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeZone: "UTC" }).format(startsAt),
     );
-    await page.getByLabel("Название", { exact: true }).fill("Урок");
-    await page.getByRole("button", { name: "Создать" }).click();
-    await expect(page.getByLabel("Название", { exact: true })).toHaveAccessibleDescription("Такое название уже есть");
-    await page.route("**/api/rpc/example/create", (route) => route.abort());
-    await page.getByRole("button", { name: "Создать" }).click();
+    await page.getByRole("button", { name: "Добавить ученика", exact: true }).click();
+    await page.getByRole("button", { name: "Добавить", exact: true }).click();
+    await expect(page.getByLabel("Имя", { exact: true })).toHaveAccessibleDescription("Заполните это поле");
+    await page.getByLabel("Имя", { exact: true }).fill("Лев Браун");
+    await page.route("**/api/rpc/student/create", (route) => route.abort());
+    await page.getByRole("button", { name: "Добавить", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Нет связи" })).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath("examples-ru.png"), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("students-ru.png"), fullPage: true });
 
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Ада Лавлейс" }).click();

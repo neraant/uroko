@@ -102,17 +102,16 @@ test("an admin starts in the admin section and can open a tutor's screens", asyn
 
 test("a screen that fails to load keeps the menu and recovers", async ({ page }, testInfo) => {
   await signUp(page);
-  // TEMPLATE-EXAMPLE: use the first real page that loads data.
-  await page.route("**/api/rpc/example/list", (route) => route.fulfill({ status: 500, json: {} }));
-  await page.goto("/examples");
+  await page.route("**/api/rpc/student/list", (route) => route.fulfill({ status: 500, json: {} }));
+  await page.goto("/students");
 
   await expect(page.getByRole("alert").filter({ hasText: "Something went wrong" })).toBeVisible();
   await expect(menu(page)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("error.png") });
 
-  await page.unroute("**/api/rpc/example/list");
+  await page.unroute("**/api/rpc/student/list");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("No examples yet")).toBeVisible();
+  await expect(page.getByText("No students yet")).toBeVisible();
 });
 
 test("an unknown address answers 404, an invitation opens without signing in", async ({ page }, testInfo) => {

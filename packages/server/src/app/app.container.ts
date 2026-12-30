@@ -8,7 +8,6 @@ import { createBoardModule } from "#src/module/board/board.api";
 import { createCallModule } from "#src/module/call/call.api";
 import { createChatModule } from "#src/module/chat/chat.api";
 import { createDashboardModule } from "#src/module/dashboard/dashboard.api";
-import { createExampleModule } from "#src/module/example/example.api"; // TEMPLATE-EXAMPLE
 import { createFileModule } from "#src/module/file/file.api";
 import { createGoogleModule } from "#src/module/google/google.api";
 import { createGroupModule } from "#src/module/group/group.api";
@@ -92,7 +91,6 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     analytics: create(createAnalyticsModule),
   };
   const { auth, admin } = modules;
-  const example = createExampleModule(db, services.realtime); // TEMPLATE-EXAMPLE
 
   outbox.register(Object.values(modules));
   for (const { events } of Object.values(modules)) {
@@ -118,7 +116,6 @@ export function createApp({ db, logger, services, auth: authConfig, apiDocs }: A
     notification: modules.notification.router,
     admin: modules.admin.router,
     analytics: modules.analytics.router,
-    example: example.router, // TEMPLATE-EXAMPLE
   } satisfies AppRouterType;
 
   const openScope = createOpenScope({

@@ -14,7 +14,6 @@ Only these exceptions get to crawl away.
 - One line about a security rule, or about non-obvious behavior forced by an external dependency, platform, vendor, or protocol, when the next person would break it without the comment. Surprises in our own code are meat. Kill them and mark the exact symbol `MUST KILL` for a rename, extract, type, or redesign that makes the behavior obvious without prose.
 - `// prettier-ignore`, and `@public` tags that knip reads.
 - Issue or RFC links that explain a constraint code cannot express.
-- `// TEMPLATE-EXAMPLE` markers.
 
 That list is my only leash. When I am not sure a keep clause applies, the comment dies.
 

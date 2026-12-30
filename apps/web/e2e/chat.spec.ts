@@ -32,6 +32,7 @@ test("a message arrives without a reload, is counted, read, and survives a lost 
   test.setTimeout(90_000);
   const greeting = `Hello ${randomUUID()}`;
   const answer = `An answer ${randomUUID()}`;
+  const missed = `Missed ${randomUUID()}`;
   const tutor = await openChats(browser, TUTOR.email);
   const student = await openChats(browser, STUDENT.email);
   await tutor.getByRole("link", { name: STUDENT.name }).click();
@@ -62,6 +63,13 @@ test("a message arrives without a reload, is counted, read, and survives a lost 
   await student.reload();
   await expect(findMessage(student, answer)).toHaveCount(1);
   await tutor.screenshot({ path: testInfo.outputPath("delivered.png"), fullPage: true });
+
+  await student.context().setOffline(true);
+  await sendMessage(tutor, missed);
+  await expect(findMessage(tutor, missed).getByRole("img", { name: "Sent" })).toBeVisible();
+  await expect(findMessage(student, missed)).toBeHidden();
+  await student.context().setOffline(false);
+  await expect(findMessage(student, missed)).toBeVisible();
 
   const outsider = await openChats(browser, OUTSIDER_EMAIL);
   await outsider.goto(tutor.url());

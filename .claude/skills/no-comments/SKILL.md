@@ -13,7 +13,6 @@ Use the caller's files or diff. Otherwise use the current diff against the defau
 
 Skip:
 
-- `// TEMPLATE-EXAMPLE` markers. They show what to delete with the example.
 - Protected files listed in the `correct` skill. Report what you would change there.
 
 ## Steps
