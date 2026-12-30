@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Locator, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { createDatabase } from "@workspace/database/client";
 import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -47,7 +47,7 @@ async function createLesson() {
       topic: "Present perfect",
     });
     await db.insert(lessonParticipantTable).values({ lessonId, studentId, price: 0, currency: "EUR" });
-    return { tutor, student, lessonUrl: `/lessons/${lessonId}` };
+    return { tutor, student, studentCardId: studentId, lessonUrl: `/lessons/${lessonId}` };
   } finally {
     await close();
   }
@@ -57,6 +57,36 @@ async function openAs(page: Page, email: string, url: string): Promise<void> {
   await signIn(page, email);
   await expect(page).toHaveURL("/dashboard");
   await page.goto(url);
+}
+
+const listParticipants = (page: Page) => page.getByRole("region", { name: "In the call" }).getByRole("listitem");
+
+const findParticipant = (page: Page, name: string) => listParticipants(page).filter({ hasText: name });
+
+async function expectPlaying(media: Locator): Promise<void> {
+  const readProgress = () =>
+    media.evaluate((element: HTMLMediaElement) =>
+      element instanceof HTMLVideoElement ? element.getVideoPlaybackQuality().totalVideoFrames : element.currentTime,
+    );
+  await expect(media).toBeAttached();
+  const start = await readProgress();
+  await expect.poll(readProgress, { timeout: 10_000 }).toBeGreaterThan(start);
+}
+
+async function enterCall(page: Page, email: string, lessonUrl: string): Promise<void> {
+  await openAs(page, email, `${lessonUrl}/call`);
+  await joinButton(page).click();
+  await expect(page.getByRole("group", { name: "Call controls" })).toBeVisible();
+}
+
+async function startCall(browser: Browser) {
+  const lesson = await createLesson();
+  const tutorContext = await browser.newContext();
+  const [tutorPage, studentPage] = await Promise.all([tutorContext.newPage(), browser.newPage()]);
+  await enterCall(tutorPage, lesson.tutor.email, lesson.lessonUrl);
+  await enterCall(studentPage, lesson.student.email, lesson.lessonUrl);
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
+  return { ...lesson, tutorContext, tutorPage, studentPage };
 }
 
 const joinButton = (page: Page) => page.getByRole("button", { name: "Join the call" });
@@ -88,11 +118,16 @@ test("a student waits for the tutor and enters the call when the tutor starts it
   await tutorPage.getByRole("button", { name: "Join again" }).click();
 
   for (const page of [tutorPage, studentPage]) {
-    const participants = page.getByRole("region", { name: "In the call" }).getByRole("listitem");
-    // LiveKit tells about people without a camera and microphone every 3 seconds.
-    await expect(participants).toHaveCount(2, { timeout: 10_000 });
-    await expect(participants.filter({ hasText: "Anna Petrova" })).toContainText("Tutor");
-    await expect(participants.filter({ hasText: "Mia Novak" })).toBeVisible();
+    await expect(listParticipants(page)).toHaveCount(2, { timeout: 10_000 });
+    await expect(findParticipant(page, "Anna Petrova")).toContainText("Tutor");
+    await expect(findParticipant(page, "Mia Novak")).toBeVisible();
+  }
+  for (const [page, other] of [
+    [tutorPage, "Mia Novak"],
+    [studentPage, "Anna Petrova"],
+  ] as const) {
+    await expectPlaying(page.getByLabel(`Camera: ${other}`));
+    await expectPlaying(findParticipant(page, other).locator("audio"));
   }
   await studentPage.screenshot({ path: testInfo.outputPath("in-call.png"), fullPage: true });
 
@@ -102,7 +137,7 @@ test("a student waits for the tutor and enters the call when the tutor starts it
   await strangerPage.screenshot({ path: testInfo.outputPath("refused.png"), fullPage: true });
 
   await studentPage.getByRole("button", { name: "Leave the call" }).click();
-  await expect(tutorPage.getByRole("listitem").filter({ hasText: "Mia Novak" })).toBeHidden();
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeHidden();
   await expect(joinButton(studentPage)).toBeVisible();
 });
 
@@ -165,5 +200,101 @@ test("blocked access is explained and does not stop from joining", async ({ page
   await page.screenshot({ path: testInfo.outputPath("blocked.png"), fullPage: true });
 
   await joinButton(page).click();
-  await expect(page.getByText("You’re in the call")).toBeVisible();
+  await expect(findParticipant(page, "Anna Petrova")).toBeVisible();
+});
+
+test("a participant turns the camera and microphone off and shares the screen", async ({ browser }, testInfo) => {
+  const { tutorPage, studentPage } = await startCall(browser);
+  const mia = findParticipant(tutorPage, "Mia Novak");
+  await expect(mia.getByLabel("Microphone is on")).toBeVisible();
+
+  await studentPage.getByRole("button", { name: "Turn off camera" }).click();
+  await studentPage.getByRole("button", { name: "Turn off microphone" }).click();
+  await expect(mia.getByLabel("Camera: Mia Novak")).toBeHidden();
+  await expect(mia.getByLabel("Microphone is off")).toBeVisible();
+
+  await studentPage.getByRole("button", { name: "Turn on camera" }).click();
+  await expectPlaying(mia.getByLabel("Camera: Mia Novak"));
+
+  await tutorPage.getByRole("button", { name: "Share screen" }).click();
+  await expectPlaying(studentPage.getByLabel("Screen: Anna Petrova"));
+  await expect(tutorPage.getByText("Everyone in the call sees your screen")).toBeVisible();
+  await studentPage.screenshot({ path: testInfo.outputPath("screen.png"), fullPage: true });
+  await studentPage.setViewportSize({ width: 390, height: 844 });
+  await studentPage.screenshot({ path: testInfo.outputPath("screen-phone.png"), fullPage: true });
+
+  await tutorPage.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(studentPage.getByLabel("Screen: Anna Petrova")).toBeHidden();
+});
+
+test("the tutor mutes a student, removes them and lets them back, and disconnecting closes the call", async ({
+  browser,
+}, testInfo) => {
+  const { studentCardId, tutorContext, tutorPage, studentPage } = await startCall(browser);
+  const manage = tutorPage.getByRole("button", { name: "Manage Mia Novak" });
+  await expect(findParticipant(studentPage, "Anna Petrova")).toBeVisible();
+  await expect(studentPage.getByRole("button", { name: /^Manage/ })).toBeHidden();
+
+  await manage.click();
+  await tutorPage.screenshot({ path: testInfo.outputPath("menu.png"), fullPage: true });
+  await tutorPage.getByRole("menuitem", { name: "Mute microphone" }).click();
+  await expect(studentPage.getByText("Your microphone was turned off")).toBeVisible();
+  await expect(findParticipant(tutorPage, "Mia Novak").getByLabel("Microphone is off")).toBeVisible();
+  await studentPage.screenshot({ path: testInfo.outputPath("muted.png"), fullPage: true });
+  await studentPage.getByRole("button", { name: "Turn on microphone" }).click();
+  await expect(findParticipant(tutorPage, "Mia Novak").getByLabel("Microphone is on")).toBeVisible();
+
+  await manage.click();
+  await tutorPage.getByRole("menuitem", { name: "Remove from the call" }).click();
+  await expect(studentPage.getByText("The tutor removed you from this call.")).toBeVisible();
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeHidden();
+  await expect(tutorPage.getByText("Mia Novak was removed from the call")).toBeVisible();
+  await tutorPage.screenshot({ path: testInfo.outputPath("removed-tutor.png"), fullPage: true });
+  await studentPage.screenshot({ path: testInfo.outputPath("removed-student.png"), fullPage: true });
+
+  await tutorPage.getByRole("button", { name: "Let back in" }).click();
+  await joinButton(studentPage).click();
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
+
+  const managementPage = await tutorContext.newPage();
+  await managementPage.goto(`/students/${studentCardId}`);
+  await managementPage.getByRole("button", { name: "Disconnect", exact: true }).click();
+  await managementPage.getByRole("alertdialog").getByRole("button", { name: "Disconnect", exact: true }).click();
+  await expect(studentPage.getByRole("alert").filter({ hasText: "There is no such call" })).toBeVisible();
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeHidden();
+});
+
+test("a participant returns by themselves after the connection is lost, and the others stay in the call", async ({
+  browser,
+}, testInfo) => {
+  const { tutor, student, lessonUrl } = await createLesson();
+  const [tutorPage, studentPage] = await Promise.all([browser.newPage(), browser.newPage()]);
+  const sockets: WebSocketRoute[] = [];
+  let isOffline = false;
+  await studentPage.routeWebSocket(/:7880/, (socket) => {
+    if (isOffline) {
+      void socket.close();
+      return;
+    }
+    socket.connectToServer();
+    sockets.push(socket);
+  });
+  await enterCall(tutorPage, tutor.email, lessonUrl);
+  await enterCall(studentPage, student.email, lessonUrl);
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
+  await studentPage.getByRole("button", { name: "Turn off microphone" }).click();
+
+  isOffline = true;
+  await Promise.all(sockets.map((socket) => socket.close()));
+  await expect(studentPage.getByText("Returning you to the call…")).toBeVisible();
+  await studentPage.screenshot({ path: testInfo.outputPath("reconnecting.png"), fullPage: true });
+  await expect(studentPage.getByRole("group", { name: "Call controls" })).toBeHidden({ timeout: 30_000 });
+  await studentPage.screenshot({ path: testInfo.outputPath("rejoining.png"), fullPage: true });
+  await expectPlaying(tutorPage.getByLabel("Camera: Anna Petrova"));
+  isOffline = false;
+
+  await expectPlaying(studentPage.getByLabel("Camera: Anna Petrova"));
+  await expect(studentPage.getByRole("button", { name: "Turn on microphone" })).toBeVisible();
+  await expectPlaying(tutorPage.getByLabel("Camera: Mia Novak"));
+  await expect(findParticipant(tutorPage, "Mia Novak").getByLabel("Microphone is off")).toBeVisible();
 });

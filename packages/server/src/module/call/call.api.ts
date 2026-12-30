@@ -1,32 +1,86 @@
 import { callInputSchema } from "@workspace/contract/call/call.schema";
 import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
-import type { DatabaseType, TransactionType } from "@workspace/database/client";
+import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import { z } from "zod";
+import { CheckParticipantUseCase } from "#src/module/call/application/check-participant.use-case";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
-import type { LessonPortType } from "#src/module/call/application/port/call.port";
+import { LetParticipantBackUseCase } from "#src/module/call/application/let-participant-back.use-case";
+import { ListRemovedParticipantsUseCase } from "#src/module/call/application/list-removed-participants.use-case";
+import { ModerationAccess } from "#src/module/call/application/moderation.access";
+import { MuteParticipantUseCase } from "#src/module/call/application/mute-participant.use-case";
+import type { LessonPortType, UserPortType } from "#src/module/call/application/port/call.port";
+import { RemoveParticipantUseCase } from "#src/module/call/application/remove-participant.use-case";
+import { CallRemovalDrizzleRepository } from "#src/module/call/infrastructure/call-removal.drizzle.repository";
 import { CallSessionDrizzleRepository } from "#src/module/call/infrastructure/call-session.drizzle.repository";
 import { createCallRouter } from "#src/module/call/transport/call.router";
+import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppModuleType } from "#src/shared/module/app.module";
+import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
+import { announceAccessChange } from "#src/shared/realtime/channel.access";
 import type { ServicesType } from "#src/shared/service/service.factory";
 import type { VideoEventType } from "#src/shared/service/video/video.port";
 
 type CallModuleDepsType = {
   db: DatabaseType;
   services: Pick<ServicesType, "video" | "realtime">;
-  modules: () => { lesson: { api: LessonPortType } };
+  outbox: { bindTo: (client: DbClientType) => OutboxPortType };
+  modules: () => {
+    auth: { api: UserPortType };
+    lesson: { api: LessonPortType };
+    student: { api: Pick<StudentApiType, "bindTo"> };
+  };
 };
 
-export function createCallModule({ db, services: { video, realtime }, modules }: CallModuleDepsType) {
+const CHECK_PARTICIPANT_JOB = "call.checkParticipant";
+const checkParticipantDataSchema = z.object({ userId: z.string() });
+
+export function createCallModule({ db, services: { video, realtime }, outbox, modules }: CallModuleDepsType) {
   const sessions = new CallSessionDrizzleRepository(db);
+  const removals = new CallRemovalDrizzleRepository(db);
   const lessons: LessonPortType = { open: (scope, id) => modules().lesson.api.open(scope, id) };
-  const getCall = new GetCallUseCase(sessions, lessons);
-  const joinCall = new JoinCallUseCase({ getCall, sessions, video, realtime });
+  const users: UserPortType = {
+    findUsers: (userIds) => modules().auth.api.findUsers(userIds),
+    isBlocked: (userId) => modules().auth.api.isBlocked(userId),
+  };
+  const getCall = new GetCallUseCase(sessions, removals, lessons);
+  const checkParticipant = new CheckParticipantUseCase({ sessions, removals, lessons, users, video });
+  const moderation = new ModerationAccess(getCall, lessons, users);
+
+  const queueCheck = ({ userId }: { userId: string }, tx: TransactionType): Promise<void> =>
+    outbox.bindTo(tx).add({ kind: CHECK_PARTICIPANT_JOB, data: { userId } });
+  const queueStudentCheck = async ({ studentId }: { studentId: string }, tx: TransactionType): Promise<void> => {
+    const student = await modules().student.api.bindTo(tx).find(studentId);
+    if (student?.userId) {
+      await queueCheck({ userId: student.userId }, tx);
+    }
+  };
 
   return {
-    api: { handleVideoEvent: (_event: VideoEventType) => Promise.resolve() },
-    router: createCallRouter({ getCall, joinCall }),
-    events: {},
-    outbox: {},
+    api: { handleVideoEvent: (event: VideoEventType) => checkParticipant.handleVideoEvent(event) },
+    router: createCallRouter({
+      getCall,
+      joinCall: new JoinCallUseCase({ getCall, sessions, video, realtime }),
+      muteParticipant: new MuteParticipantUseCase(moderation, video),
+      removeParticipant: new RemoveParticipantUseCase({ access: moderation, removals, video, realtime }),
+      letParticipantBack: new LetParticipantBackUseCase(moderation, removals, realtime),
+      listRemovedParticipants: new ListRemovedParticipantsUseCase(moderation, removals, users),
+    }),
+    events: {
+      "student.disconnected": queueStudentCheck,
+      "student.archived": queueStudentCheck,
+      "group.memberRemoved": queueStudentCheck,
+      "user.blocked": queueCheck,
+    },
+    outbox: {
+      [CHECK_PARTICIPANT_JOB]: {
+        run: async ({ data }) => {
+          const { userId } = checkParticipantDataSchema.parse(data);
+          await announceAccessChange(realtime, userId);
+          await checkParticipant.checkAllCalls(userId);
+        },
+      },
+    },
     sweep: [],
     fileAccess: {},
     channels: {

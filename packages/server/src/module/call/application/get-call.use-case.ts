@@ -2,6 +2,7 @@ import type { UserRoleType } from "@workspace/contract/auth/auth.schema";
 import type { CallDtoType, CallInputType } from "@workspace/contract/call/call.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
+  CallRemovalRepositoryType,
   CallSessionRepositoryType,
   CallSessionType,
   LessonPortType,
@@ -18,6 +19,7 @@ type OpenedCallType = CallDtoType & {
 export class GetCallUseCase {
   constructor(
     private readonly sessions: CallSessionRepositoryType,
+    private readonly removals: CallRemovalRepositoryType,
     private readonly lessons: LessonPortType,
   ) {}
 
@@ -28,10 +30,11 @@ export class GetCallUseCase {
     }
 
     const { lesson } = opened;
-    const { role } = scope.actor;
+    const { role, userId } = scope.actor;
     const session = await this.sessions.findActive(lesson.id);
+    const isRemoved = session !== null && (await this.removals.has(session.id, userId));
     return {
-      status: getCallStatus({ lesson, role, isStarted: session !== null, now: new Date() }),
+      status: getCallStatus({ lesson, role, isStarted: session !== null, isRemoved, now: new Date() }),
       topic: lesson.topic,
       startsAt: lesson.startsAt,
       opensAt: getOpensAt(lesson),
