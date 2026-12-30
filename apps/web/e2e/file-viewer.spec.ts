@@ -6,7 +6,7 @@ type SampleFileType = { name: string; mimeType: string; buffer: Buffer };
 
 async function upload(page: Page, files: SampleFileType[]) {
   await page.goto("/dev/upload");
-  await page.locator("input[type=file]").setInputFiles(files);
+  await page.locator("input[type=file][multiple]").setInputFiles(files);
   await expect(page.getByRole("listitem").getByRole("status")).toHaveCount(files.length);
 }
 
