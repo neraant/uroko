@@ -1,5 +1,6 @@
 import { useMutation, useMutationState, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import type { MessageDtoType, SendMessageInputType } from "@workspace/contract/chat/chat.schema";
+import type { FileDtoType } from "@workspace/contract/file/file.schema";
 import { useEffect, useSyncExternalStore } from "react";
 import { messagesQuery } from "@/module/chat/utils/chat.query";
 import { type UnsentMessageType, unsentMessages } from "@/shared/auth/unsent-messages.store";
@@ -26,7 +27,10 @@ export function useUnsentMessages(chatId: string, sentMessages: MessageDtoType[]
       onSuccess: async (message) => {
         addToFeed(message);
         unsentMessages.remove(key, [message.id]);
-        await queryClient.invalidateQueries({ queryKey: orpc.chat.list.key() });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: orpc.chat.list.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.chat.materials.key() }),
+        ]);
       },
       onError: (error, { messageId }) => unsentMessages.setError(key, messageId, toErrorMessage(error)),
     }),
@@ -59,14 +63,14 @@ export function useUnsentMessages(chatId: string, sentMessages: MessageDtoType[]
     outgoing: unsent
       .filter(({ messageId }) => !sentIds.has(messageId))
       .map((message): OutgoingMessageType => ({ ...message, isSending: sendingIds.includes(message.messageId) })),
-    send: (text: string) => {
+    send: (text: string, files: FileDtoType[]) => {
       const messageId = crypto.randomUUID();
-      unsentMessages.save(key, { messageId, text, createdAt: new Date(), errorText: null });
-      mutate({ id: chatId, messageId, text });
+      unsentMessages.save(key, { messageId, text, files, createdAt: new Date(), errorText: null });
+      mutate({ id: chatId, messageId, text, fileIds: files.map(({ id }) => id) });
     },
-    sendAgain: ({ messageId, text }: UnsentMessageType) => {
+    sendAgain: ({ messageId, text, files }: UnsentMessageType) => {
       unsentMessages.setError(key, messageId, null);
-      mutate({ id: chatId, messageId, text });
+      mutate({ id: chatId, messageId, text, fileIds: files.map(({ id }) => id) });
     },
     discard: ({ messageId }: UnsentMessageType) => unsentMessages.remove(key, [messageId]),
   };

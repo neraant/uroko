@@ -27,6 +27,7 @@ export const routes = {
   payments: "/payments",
   settings: "/settings",
   settingsGoogle: "/settings/google",
+  settingsNotifications: "/settings/notifications",
   admin: "/admin",
   adminUsers: "/admin/users",
   adminLog: "/admin/log",

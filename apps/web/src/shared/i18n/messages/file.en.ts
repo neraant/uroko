@@ -31,10 +31,6 @@ export const fileEn = {
     recordings: "Recordings",
     recordingsHint: "Recordings of calls. Each one is kept for 90 days.",
   },
-  devUpload: {
-    title: "Local uploads",
-    description: "Try the uploader. A file that is not attached to anything is deleted after a day.",
-  },
   errors: {
     [FileErrorCode.NotFound]: "This file no longer exists, or you don’t have access to it.",
     [FileErrorCode.Empty]: "This file is empty. Choose another one.",

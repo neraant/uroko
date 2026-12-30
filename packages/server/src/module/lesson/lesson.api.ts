@@ -129,7 +129,7 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
         data: { change: "created", lesson: { ...lesson, topic: null }, series },
         userId,
         studentId,
-        uniqueKey: `lesson-series-created:${series.firstLessons[0].startsAt.toISOString()}:${studentId}`,
+        uniqueKey: `lesson-series-created:${lesson.id}`,
       }),
     publish: (event) => publish(tx, event),
     completeIfEnded: completeIfEndedIn(tx),

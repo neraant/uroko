@@ -5,7 +5,7 @@ import { useChannel } from "@/shared/realtime/use-channel";
 export function useCall(lessonId: string, { keepWhenHidden = false } = {}) {
   const { data: call, refetch } = useSuspenseQuery(callQuery(lessonId));
   useChannel(`lesson:${lessonId}`, {
-    onEvent: ({ type }) => type === "call.started" && void refetch(),
+    onEvent: ({ type }) => type.startsWith("call.") && void refetch(),
     onSync: () => void refetch(),
     keepWhenHidden,
   });

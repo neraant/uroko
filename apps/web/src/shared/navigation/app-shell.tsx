@@ -6,16 +6,18 @@ import { SidebarLayout } from "@workspace/design-system/components/layout/sideba
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, ReactNode } from "react";
 import { useSignOut } from "@/shared/auth/use-sign-out";
 import { LocaleMenu } from "@/shared/i18n/locale-menu";
 import { NAVIGATION_ITEMS } from "@/shared/navigation/navigation-items.const";
 
 type AppShellProps = PropsWithChildren<{
   user: Pick<ActorType, "name" | "role">;
+  footerItem?: ReactNode;
+  phoneAction?: ReactNode;
 }>;
 
-export function AppShell({ user, children }: AppShellProps) {
+export function AppShell({ user, footerItem, phoneAction, children }: AppShellProps) {
   const t = useTranslations("common");
   const pathname = usePathname();
   const signOut = useSignOut();
@@ -30,6 +32,8 @@ export function AppShell({ user, children }: AppShellProps) {
       pathname={pathname}
       user={user}
       accountMenu={<LocaleMenu />}
+      footerItem={footerItem}
+      phoneAction={phoneAction}
       signOutLabel={t("signOut")}
       onSignOut={signOut}
       linkAs={Link}

@@ -42,6 +42,9 @@ export function ChatList() {
   );
 }
 
+const toPreview = ({ text, fileNames }: NonNullable<ChatListItemDtoType["lastMessage"]>) =>
+  text === "" ? fileNames.join(", ") : text;
+
 function ChatListItem({ chat: { id, kind, title, lastMessage, unreadCount } }: { chat: ChatListItemDtoType }) {
   const t = useTranslations("chat.list");
   const format = useFormatter();
@@ -77,8 +80,8 @@ function ChatListItem({ chat: { id, kind, title, lastMessage, unreadCount } }: {
                 <Typography as="span" variant="text-sm" color="muted" truncate>
                   {lastMessage
                     ? lastMessage.isOwn
-                      ? t("you", { text: lastMessage.text })
-                      : lastMessage.text
+                      ? t("you", { text: toPreview(lastMessage) })
+                      : toPreview(lastMessage)
                     : t("noMessages")}
                 </Typography>
                 {unreadCount > 0 && (
