@@ -24,3 +24,10 @@ export function withReturnPath(path: string, returnPath: string | null | undefin
 export function createConfirmedPath(returnPath: string | null | undefined): string {
   return withReturnPath(`${SIGN_IN_PATH}?confirmed=1`, returnPath);
 }
+
+export const GOOGLE_PROVIDER = "google";
+export const PROVIDER_PARAM = "provider";
+
+export function createGoogleFailurePath(path: string, returnPath: string | null | undefined): string {
+  return withReturnPath(`${path}?${PROVIDER_PARAM}=${GOOGLE_PROVIDER}`, returnPath);
+}

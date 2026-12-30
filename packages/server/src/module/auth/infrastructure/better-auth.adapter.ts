@@ -1,8 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
+import { AuthErrorCode } from "@workspace/contract/auth/auth.error-code";
 import {
   createConfirmedPath,
+  createGoogleFailurePath,
+  GOOGLE_PROVIDER,
   RETURN_PATH_PARAM,
+  SIGN_IN_PATH,
   toReturnPath,
   withReturnPath,
 } from "@workspace/contract/auth/auth.return-path";
@@ -20,26 +24,34 @@ import {
 } from "@workspace/database/schema/auth.schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { parseCookies } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { and, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { AttemptLimiter } from "#src/module/auth/infrastructure/attempt.limiter";
+import { createGooglePlugin } from "#src/module/auth/infrastructure/google.provider";
 import { SignInGuard } from "#src/module/auth/infrastructure/sign-in.guard";
+import { AppError } from "#src/shared/error/app.error";
 import type { LoggerType } from "#src/shared/log/app.logger";
 import { announceAccessChange } from "#src/shared/realtime/channel.access";
 import type { EmailContentType, EmailPortType } from "#src/shared/service/email/email.port";
 import { createAccountExistsEmail } from "#src/shared/service/email/template/account-exists.template";
 import { createConfirmEmail } from "#src/shared/service/email/template/confirm-email.template";
 import { createResetPasswordEmail } from "#src/shared/service/email/template/reset-password.template";
+import type { GooglePortType } from "#src/shared/service/google/google.port";
 import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 
 export type BetterAuthAdapterDepsType = {
   db: DatabaseType;
   logger: LoggerType;
-  services: { email: EmailPortType; realtime: Pick<RealtimePortType, "publish"> };
+  services: {
+    email: EmailPortType;
+    realtime: Pick<RealtimePortType, "publish">;
+    google: Pick<GooglePortType, "createAuthorizationUrl" | "exchangeCode">;
+  };
   config: { secret: string; baseUrl: string; trustedOrigins: string[]; rateLimit: boolean };
+  getInvitedRole: (path: string) => Promise<UserRoleType | null>;
 };
 
 type DeferType = (task: Promise<void>) => void;
@@ -64,6 +76,9 @@ type AuthEventsType = {
   repeatSignUp: (email: string) => Promise<void>;
   completePasswordReset: (user: { id: string; email: string }) => Promise<void>;
   endSession: (userId: string) => Promise<void>;
+  claimEmail: (email: string) => Promise<void>;
+  isAdmin: (userId: string) => Promise<boolean>;
+  getNewUserRole: () => Promise<UserRoleType>;
 };
 
 const LAST_SEEN_STEP_MS = 60 * 60 * 1000;
@@ -79,7 +94,7 @@ const signInBodySchema = z.object({ email: z.string() });
 const requestState = new AsyncLocalStorage<RequestStateType>();
 
 function createBetterAuth(
-  { db, logger, config }: BetterAuthAdapterDepsType,
+  { db, logger, config, services }: BetterAuthAdapterDepsType,
   signInGuard: SignInGuard,
   events: AuthEventsType,
 ) {
@@ -87,7 +102,7 @@ function createBetterAuth(
     secret: config.secret,
     baseURL: config.baseUrl,
     trustedOrigins: config.trustedOrigins,
-    disabledPaths: ["/update-user"],
+    disabledPaths: ["/update-user", "/link-social", "/unlink-account"],
     rateLimit: { storage: "database", ...(config.rateLimit ? {} : { enabled: false }) },
     database: drizzleAdapter(db, {
       provider: "pg",
@@ -125,10 +140,7 @@ function createBetterAuth(
     databaseHooks: {
       user: {
         create: {
-          before: (user) => {
-            const role = requestState.getStore()?.newUserRole;
-            return Promise.resolve({ data: role ? { ...user, role } : user });
-          },
+          before: async (user) => ({ data: { ...user, role: await events.getNewUserRole() } }),
         },
       },
       session: {
@@ -152,13 +164,22 @@ function createBetterAuth(
       }),
     },
     user: {
+      validateUserInfo: async ({ user, source }) => {
+        if (source.oauth?.providerId !== GOOGLE_PROVIDER) {
+          return;
+        }
+        if (!user.emailVerified) {
+          return { error: AuthErrorCode.GoogleEmailNotVerified };
+        }
+        return user.id && (await events.isAdmin(user.id)) ? { error: AuthErrorCode.GoogleNotForAdmin } : undefined;
+      },
       additionalFields: {
         role: { type: "string", required: true, defaultValue: UserRole.Tutor, input: false },
         lastSeenAt: { type: "date", required: false, input: false },
       },
     },
     // Otherwise Better Auth prints the original error, with query parameters, to the console.
-    onAPIError: { throw: true },
+    onAPIError: { throw: true, errorURL: `${config.baseUrl}${createGoogleFailurePath(SIGN_IN_PATH, null)}` },
     logger: {
       // Better Auth can pass an error as the message, and pino would print all its fields.
       log: (level, message: unknown, ...args: unknown[]) =>
@@ -167,7 +188,7 @@ function createBetterAuth(
           typeof message === "string" ? message : "auth error",
         ),
     },
-    plugins: [nextCookies()],
+    plugins: [createGooglePlugin({ google: services.google, claimEmail: events.claimEmail }), nextCookies()],
   });
 }
 
@@ -179,6 +200,7 @@ export class BetterAuthAdapter {
   private readonly realtime: BetterAuthAdapterDepsType["services"]["realtime"];
   private readonly limiter: AttemptLimiter;
   private readonly isRateLimited: boolean;
+  private readonly getInvitedRole: BetterAuthAdapterDepsType["getInvitedRole"];
 
   constructor(deps: BetterAuthAdapterDepsType) {
     this.db = deps.db;
@@ -187,6 +209,7 @@ export class BetterAuthAdapter {
     this.realtime = deps.services.realtime;
     this.limiter = new AttemptLimiter(deps.db, deps.config.secret);
     this.isRateLimited = deps.config.rateLimit;
+    this.getInvitedRole = deps.getInvitedRole;
     this.auth = createBetterAuth(deps, new SignInGuard(this.limiter), {
       sendConfirmEmail: ({ email, url }) =>
         this.sendEmail("confirm", email, createConfirmEmail({ locale: this.getLocale(), url })),
@@ -197,6 +220,9 @@ export class BetterAuthAdapter {
       repeatSignUp: (email) => this.repeatSignUp(email),
       completePasswordReset: (user) => this.completePasswordReset(user),
       endSession: (userId) => this.endSession(userId),
+      claimEmail: (email) => this.claimEmail(email),
+      isAdmin: (userId) => this.isAdmin(userId),
+      getNewUserRole: () => this.getNewUserRole(),
     });
   }
 
@@ -318,6 +344,37 @@ export class BetterAuthAdapter {
     const state = requestState.getStore();
     if (state) {
       state.passwordResetEmail = email;
+    }
+  }
+
+  /** Google proved who owns the address. An account that was never confirmed may be a stranger's, with their password. */
+  private async claimEmail(email: string): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      const [unconfirmed] = await tx
+        .delete(userTable)
+        .where(and(eq(userTable.email, email), eq(userTable.emailVerified, false)))
+        .returning({ id: userTable.id });
+      if (unconfirmed) {
+        await tx.delete(verificationTable).where(eq(verificationTable.value, unconfirmed.id));
+      }
+    });
+  }
+
+  private async isAdmin(userId: string): Promise<boolean> {
+    const [user] = await this.db.select({ role: userTable.role }).from(userTable).where(eq(userTable.id, userId));
+    return user?.role === UserRole.Admin;
+  }
+
+  private async getNewUserRole(): Promise<UserRoleType> {
+    const role = requestState.getStore()?.newUserRole;
+    if (role) {
+      return role;
+    }
+    const returnPath = toReturnPath((await getOAuthState())?.callbackURL);
+    try {
+      return (returnPath && (await this.getInvitedRole(returnPath))) || UserRole.Tutor;
+    } catch (err) {
+      throw err instanceof AppError ? new APIError("FORBIDDEN", { code: err.code, message: err.message }) : err;
     }
   }
 

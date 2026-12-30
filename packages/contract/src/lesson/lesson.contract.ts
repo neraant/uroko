@@ -12,6 +12,7 @@ import {
   createSeriesInputSchema,
   moveLessonInputSchema,
 } from "#src/lesson/lesson-series.schema";
+import { lessonMaterialsDtoSchema, saveLessonMaterialsInputSchema } from "#src/lesson/lesson-materials.schema";
 import {
   correctLessonStatusInputSchema,
   markAttendanceInputSchema,
@@ -63,6 +64,24 @@ export const lessonContract = {
     .route({ method: "GET", path: "/lessons/{id}", summary: "Read a lesson", tags })
     .input(z.object({ id: z.uuid() }))
     .output(lessonDtoSchema),
+  materials: oc
+    .route({
+      method: "GET",
+      path: "/lessons/{id}/materials",
+      summary: "Read the topic, plan and files of a lesson",
+      tags,
+    })
+    .input(z.object({ id: z.uuid() }))
+    .output(lessonMaterialsDtoSchema),
+  saveMaterials: oc
+    .route({
+      method: "PUT",
+      path: "/lessons/{id}/materials",
+      summary: "Save the topic, plan and files of a lesson",
+      tags,
+    })
+    .input(saveLessonMaterialsInputSchema)
+    .output(z.void()),
   move: oc
     .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson or its series", tags })
     .input(moveLessonInputSchema)

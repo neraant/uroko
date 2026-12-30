@@ -1,6 +1,7 @@
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { AcceptInvitationUseCase } from "#src/module/invitation/application/accept-invitation.use-case";
 import { DisconnectStudentUseCase } from "#src/module/invitation/application/disconnect-student.use-case";
+import { GetInvitedRoleUseCase } from "#src/module/invitation/application/get-invited-role.use-case";
 import { GetStudentAccessUseCase } from "#src/module/invitation/application/get-student-access.use-case";
 import { InviteStudentUseCase } from "#src/module/invitation/application/invite-student.use-case";
 import type {
@@ -47,6 +48,7 @@ export function createInvitationModule({ db, services, config, outbox, publish, 
   const students: Pick<StudentPortType, "findCard"> = {
     findCard: (id) => modules().student.api.links().findCard(id),
   };
+  const getInvitedRole = new GetInvitedRoleUseCase(invitations, link);
   const access = new StudentAccessReader(users, link);
 
   const transaction: InvitationTransactionType = (work) =>
@@ -60,7 +62,7 @@ export function createInvitationModule({ db, services, config, outbox, publish, 
     );
 
   return {
-    api: {},
+    api: { getInvitedRole: (path: string) => getInvitedRole.execute(path) },
     router: createInvitationRouter({
       getAccess: new GetStudentAccessUseCase(students, invitations, access),
       invite: new InviteStudentUseCase(transaction, link, access),

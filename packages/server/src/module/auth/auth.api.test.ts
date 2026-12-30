@@ -6,6 +6,7 @@ import { createAuthModule } from "#src/module/auth/auth.api";
 import { toAccessChannel } from "#src/shared/realtime/channel.access";
 import { createLogger } from "#src/shared/log/app.logger";
 import type { EmailMessageType } from "#src/shared/service/email/email.port";
+import { createDevGoogle } from "#src/shared/service/google/google.dev.adapter";
 
 const BASE_URL = "http://localhost:3000";
 const EMAIL = "ada@example.com";
@@ -33,6 +34,7 @@ describe("password accounts", () => {
             isEmailDown ? Promise.reject(new Error("down")) : Promise.resolve(void emails.push(message)),
         },
         realtime: { publish: (channel) => Promise.resolve(void announcements.push(channel)) },
+        google: createDevGoogle({ dataDir: "unused", baseUrl: BASE_URL }),
       },
       config: {
         secret: "test-secret-test-secret-test-secret",
@@ -40,6 +42,7 @@ describe("password accounts", () => {
         trustedOrigins: [BASE_URL],
         rateLimit: true,
       },
+      modules: () => ({ invitation: { api: { getInvitedRole: () => Promise.resolve(null) } } }),
     }).api;
   });
 

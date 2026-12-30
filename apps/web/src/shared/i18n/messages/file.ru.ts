@@ -6,11 +6,15 @@ export const fileRu: TranslationType<typeof fileEn> = {
   upload: {
     title: "Выберите файлы или перетащите их сюда",
     hint: "Изображения, PDF, документы, аудио, видео и архивы, до 50 МБ каждый",
+    takePhoto: "Сделать фото",
     list: "Файлы",
     progress: "Загружается {name}",
     ready: "Загружен",
     retry: "Повторить",
     remove: "Убрать {name}",
+    attached: "Прикреплённые файлы",
+    max: "Можно прикрепить не больше {max, number} файлов.",
+    unfinished: "Некоторые файлы не загрузились. Повторите загрузку или уберите их.",
   },
   viewer: {
     zoomIn: "Увеличить",

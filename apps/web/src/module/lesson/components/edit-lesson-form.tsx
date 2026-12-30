@@ -64,6 +64,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
   });
   const { handleSubmit, setError, formState, control } = form;
   const isTimeChanged = Number(useWatch({ control, name: "durationMinutes" })) !== durationMinutes;
+  const isTopicChanged = Boolean(formState.dirtyFields.topic);
 
   const { mutate, isPending } = useMutation(
     orpc.lesson.change.mutationOptions({
@@ -95,7 +96,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
               durationMinutes: values.durationMinutes,
               format: values.format,
               price: { price: values.price, currency: lesson.currency },
-              topic: values.topic.trim() === "" ? null : values.topic.trim(),
+              ...(isTopicChanged && { topic: values.topic.trim() || null }),
             },
             rescheduleReason: values.reason,
           }),

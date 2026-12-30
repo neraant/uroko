@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { authClient } from "@/shared/auth/auth.client";
 import { beginSessionChange, endSessionChange } from "@/shared/auth/session-change";
-import { unsentMessages } from "@/shared/auth/unsent-messages.store";
+import { clearUnsent } from "@/shared/auth/clear-unsent";
 import { useSessionChange } from "@/shared/auth/use-session-change";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { routes } from "@/shared/routes.const";
@@ -39,7 +39,7 @@ export function DevicesCard() {
         setErrorMessage(toErrorMessage(error));
         return;
       }
-      unsentMessages.clear();
+      clearUnsent();
       changeSession(routes.signIn);
     });
   }

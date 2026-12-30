@@ -24,7 +24,6 @@ import { useNow, useTimeZone, useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AudienceFields } from "@/module/homework/components/audience-fields";
-import { FilesField } from "@/module/homework/components/files-field";
 import { LessonField } from "@/module/homework/components/lesson-field";
 import { LinksField } from "@/module/homework/components/links-field";
 import {
@@ -34,6 +33,7 @@ import {
 } from "@/module/homework/schema/homework-form.schema";
 import { getErrorField } from "@/module/homework/utils/homework-form.error";
 import { useErrorMessage } from "@/shared/error/use-error-message";
+import { FilesField } from "@/shared/file/files-field";
 import { useFileUploads } from "@/shared/file/use-file-uploads";
 import { toLocalTime } from "@/shared/format/zoned-time.format";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
@@ -47,6 +47,7 @@ type HomeworkFormProps = {
 
 export function HomeworkForm({ defaultValues, homework, cancelHref, onSubmit }: HomeworkFormProps) {
   const t = useTranslations("homework.form");
+  const tFile = useTranslations("file.upload");
   const timeZone = useTimeZone() ?? "UTC";
   const now = useNow();
   const toErrorMessage = useErrorMessage();
@@ -56,7 +57,10 @@ export function HomeworkForm({ defaultValues, homework, cancelHref, onSubmit }: 
     resolver: zodResolver(homeworkFormSchema, { error: toIssueText }),
     defaultValues,
   });
-  const { control, formState, handleSubmit, setError } = form;
+  const { control, formState, handleSubmit, setError, clearErrors, setValue } = form;
+  const attachedIds = useWatch({ control, name: "fileIds" });
+  const setFilesError = (message: string | null) =>
+    message === null ? clearErrors("fileIds") : setError("fileIds", { message });
   const dueDate = useWatch({ control, name: "dueDate" });
   const view = homework?.view ?? HomeworkView.Draft;
   const attached: FileDtoType[] = homework?.files ?? [];
@@ -67,7 +71,7 @@ export function HomeworkForm({ defaultValues, homework, cancelHref, onSubmit }: 
       const uploadedIds = uploads.files.map(({ id }) => id);
       const fileIds = [...values.fileIds, ...uploadedIds];
       if (fileIds.length > HOMEWORK_FILES_MAX) {
-        setError("fileIds", { message: t("filesMax", { max: HOMEWORK_FILES_MAX }) });
+        setFilesError(tFile("max", { max: HOMEWORK_FILES_MAX }));
         return;
       }
       return onSubmit(toHomeworkInput({ ...values, fileIds }, isAssigned, timeZone)).catch((error: unknown) =>
@@ -82,7 +86,15 @@ export function HomeworkForm({ defaultValues, homework, cancelHref, onSubmit }: 
           <FormError>{formState.errors.root?.message}</FormError>
           <TextField control={control} name="title" label={t("title")} autoComplete="off" />
           <TextareaField control={control} name="description" label={t("description")} rows={6} />
-          <FilesField form={form} attached={attached} uploads={uploads} />
+          <FilesField
+            attached={attached}
+            fileIds={attachedIds}
+            onFileIdsChange={(ids) => setValue("fileIds", ids, { shouldDirty: true })}
+            uploads={uploads}
+            max={HOMEWORK_FILES_MAX}
+            error={formState.errors.fileIds?.message}
+            onErrorChange={setFilesError}
+          />
           <LinksField form={form} />
           {view !== HomeworkView.Template && (
             <>
