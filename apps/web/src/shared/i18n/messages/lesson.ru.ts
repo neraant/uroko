@@ -124,7 +124,7 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
   attendance: {
     title: "Посещаемость",
     empty: "После урока здесь будет видно, кто на нём был.",
-    attended: "Был на уроке",
+    attended: "Присутствие на уроке",
     charged: "Начислить оплату за урок",
     present: "Вы были на этом уроке.",
     absent: "Вы пропустили этот урок.",
