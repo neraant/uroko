@@ -22,13 +22,13 @@ export class LessonAccessQuery {
   }
 
   /** `null` if there is no such lesson or it is closed for the workspace. */
-  async open(scope: ScopeType, id: string): Promise<OpenedLessonType | null> {
+  async open(scope: Pick<ScopeType, "workspace">, id: string): Promise<OpenedLessonType | null> {
     const [opened] = await this.openMany(scope, [id]);
     return opened ?? null;
   }
 
   /** Lessons that do not exist or are closed for the workspace are left out. */
-  async openMany({ workspace }: ScopeType, ids: string[]): Promise<OpenedLessonType[]> {
+  async openMany({ workspace }: Pick<ScopeType, "workspace">, ids: string[]): Promise<OpenedLessonType[]> {
     const lessons = await this.lessons.list(ids);
     const opened: OpenedLessonType[] = [];
     let memberships: MembershipType[] | undefined;

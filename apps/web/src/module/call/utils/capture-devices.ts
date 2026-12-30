@@ -43,9 +43,13 @@ export async function captureDevices(
     if (error instanceof OverconstrainedError && kinds.some((kind) => chosen[kind])) {
       return captureDevices(kinds, {});
     }
-    const problem = (error instanceof DOMException && PROBLEM_BY_ERROR_NAME[error.name]) || "unknown";
+    const problem = toDeviceProblem(error);
     return kinds.length === 1 ? fail(kinds, problem) : captureSeparately(kinds, chosen, problem);
   }
+}
+
+export function toDeviceProblem(error: unknown): DeviceProblemType {
+  return (error instanceof DOMException && PROBLEM_BY_ERROR_NAME[error.name]) || "unknown";
 }
 
 function exactly(deviceId: string | undefined): ConstrainDOMString | undefined {
