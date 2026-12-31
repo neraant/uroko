@@ -1,6 +1,7 @@
 "use client";
 
 import { PageContainer } from "@workspace/design-system/components/layout/page";
+import { ListChecksIcon, MessageCircleIcon, PaperclipIcon, PresentationIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense, use } from "react";
 import { BoardPanel } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/board";
@@ -11,17 +12,40 @@ import { CallScreen } from "@/module/call/components/call-screen";
 
 export default function Page({ params }: PageProps<"/lessons/[id]/call">) {
   const { id } = use(params);
-  const t = useTranslations("call.page");
+  const t = useTranslations();
 
   return (
-    <PageContainer title={t("title")}>
+    <PageContainer title={t("call.page.title")}>
       <Suspense fallback={<CallScreen.Skeleton />}>
-        <CallScreen lessonId={id}>
-          <BoardPanel lessonId={id} />
-          <MaterialsPanel lessonId={id} />
-          <PlanPanel lessonId={id} />
-          <ChatPanel lessonId={id} />
-        </CallScreen>
+        <CallScreen
+          lessonId={id}
+          panels={[
+            {
+              id: "board",
+              title: t("board.lesson.title"),
+              icon: PresentationIcon,
+              content: <BoardPanel lessonId={id} />,
+            },
+            {
+              id: "materials",
+              title: t("lesson.materials.title"),
+              icon: PaperclipIcon,
+              content: <MaterialsPanel lessonId={id} />,
+            },
+            {
+              id: "plan",
+              title: t("lesson.plan.title"),
+              icon: ListChecksIcon,
+              content: <PlanPanel lessonId={id} />,
+            },
+            {
+              id: "chat",
+              title: t("chat.lesson.title"),
+              icon: MessageCircleIcon,
+              content: <ChatPanel lessonId={id} />,
+            },
+          ]}
+        />
       </Suspense>
     </PageContainer>
   );

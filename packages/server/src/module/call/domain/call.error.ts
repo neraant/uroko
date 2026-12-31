@@ -4,6 +4,7 @@ import { ConflictError, ForbiddenError, NotFoundError, UnavailableError } from "
 export const CallErrors = {
   notFound: () => new NotFoundError(CallErrorCode.NotFound, "Call not found"),
   notModerator: () => new ForbiddenError(CallErrorCode.NotModerator, "Only the tutor and an admin moderate the call"),
+  notStudent: () => new ForbiddenError(CallErrorCode.NotStudent, "Only a student raises a hand"),
   participantNotFound: () => new NotFoundError(CallErrorCode.ParticipantNotFound, "The lesson has no such student"),
   notOpen: () => new ConflictError(CallErrorCode.NotOpen, "The call cannot be joined now"),
   videoUnavailable: (cause: unknown) =>

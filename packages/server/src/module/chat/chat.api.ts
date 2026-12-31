@@ -15,9 +15,11 @@ import type {
   ChatStudentRelationType,
 } from "#src/module/chat/application/port/chat.port";
 import { SendMessageUseCase } from "#src/module/chat/application/send-message.use-case";
+import { UnreadQuery } from "#src/module/chat/application/unread.query";
 import { ChatDrizzleRepository, createChatTransaction } from "#src/module/chat/infrastructure/chat.drizzle.repository";
 import { ChatMembershipDrizzleRepository } from "#src/module/chat/infrastructure/chat-membership.drizzle.repository";
 import { MessageDrizzleRepository } from "#src/module/chat/infrastructure/message.drizzle.repository";
+import { UnreadDrizzleRepository } from "#src/module/chat/infrastructure/unread.drizzle.repository";
 import { createChatRouter } from "#src/module/chat/transport/chat.router";
 import type { GroupApiType } from "#src/module/group/group.api";
 import type { StudentApiType } from "#src/module/student/student.api";
@@ -26,6 +28,8 @@ import type { FilePortType } from "#src/shared/file/file.port";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { ServicesType } from "#src/shared/service/service.factory";
+
+export type ChatApiType = { unread: Pick<UnreadQuery, "listUncheckedMessages" | "keepVisible" | "listChats"> };
 
 type ChatModuleDepsType = {
   db: DatabaseType;
@@ -54,6 +58,8 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
     findStudentRelation: (relation) => findStudentRelation(modules().student.api, relation),
     isGroupMember: (groupId, studentId) => modules().group.api.isMember(groupId, studentId),
   };
+
+  const api: ChatApiType = { unread: new UnreadQuery(chats, new UnreadDrizzleRepository(db), directory) };
 
   const files: ChatFilesType = {
     listFiles: (type, ids) => db.transaction((tx) => modules().file.api.bindTo(tx).listFiles(type, ids)),
@@ -112,13 +118,18 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
     {
       studentId,
     }: AppEventType<
-      "student.connected" | "student.disconnected" | "student.archived" | "group.memberAdded" | "group.memberRemoved"
+      | "student.connected"
+      | "student.disconnected"
+      | "student.archived"
+      | "student.restored"
+      | "group.memberAdded"
+      | "group.memberRemoved"
     >,
     tx: TransactionType,
   ) => createMembership(tx).syncStudent(studentId);
 
   return {
-    api: {},
+    api,
     router: createChatRouter({
       listChats: new ListChatsUseCase(chats, directory, files),
       getChat: new GetChatUseCase(chats, directory),
@@ -131,6 +142,7 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
       "student.connected": syncStudent,
       "student.disconnected": syncStudent,
       "student.archived": syncStudent,
+      "student.restored": syncStudent,
       "group.created": ({ groupId }: AppEventType<"group.created">, tx) => createMembership(tx).syncGroup(groupId),
       "group.memberAdded": syncStudent,
       "group.memberRemoved": syncStudent,

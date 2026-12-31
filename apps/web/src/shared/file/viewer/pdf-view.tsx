@@ -1,11 +1,18 @@
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { openPdf } from "@/shared/file/viewer/open-pdf";
 import { PdfPage } from "@/shared/file/viewer/pdf-page";
 import type { ViewProps } from "@/shared/file/viewer/view-props.type";
 import { ZoomArea } from "@/shared/file/viewer/zoom-area";
 
-type OpenedPdfType = { document: PDFDocumentProxy; firstPageRatio: number; attempt: number };
+type OpenedPdfType = {
+  document: PDFDocumentProxy | undefined;
+  pageCount: number;
+  firstPageRatio: number;
+  attempt: number;
+};
+
+const keepEmptyPages = (pdf: OpenedPdfType | undefined) => pdf && { ...pdf, document: undefined };
 
 export function PdfView({ name, url, zoom, onReady, onError }: ViewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -23,7 +30,7 @@ export function PdfView({ name, url, zoom, onReady, onError }: ViewProps) {
         const document = await openPdf(url, abort.signal);
         const { width, height } = (await document.getPage(1)).getViewport({ scale: 1 });
         if (!abort.signal.aborted) {
-          setPdf({ document, firstPageRatio: width / height, attempt });
+          setPdf({ document, pageCount: document.numPages, firstPageRatio: width / height, attempt });
           reportReady();
         }
       } catch {
@@ -37,6 +44,8 @@ export function PdfView({ name, url, zoom, onReady, onError }: ViewProps) {
     return () => abort.abort();
   }, [url, attempt]);
 
+  useLayoutEffect(() => () => setPdf(keepEmptyPages), []);
+
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
     if (contentRef.current) {
@@ -49,9 +58,9 @@ export function PdfView({ name, url, zoom, onReady, onError }: ViewProps) {
     <ZoomArea label={name} zoom={zoom} startsAt="top" contentRef={contentRef} className="flex flex-col gap-3">
       {pdf &&
         width > 0 &&
-        Array.from({ length: pdf.document.numPages }, (_, index) => (
+        Array.from({ length: pdf.pageCount }, (_, index) => (
           <PdfPage
-            key={`${pdf.attempt}-${index}`}
+            key={`${pdf.document?.loadingTask.docId}-${index}`}
             document={pdf.document}
             pageNumber={index + 1}
             width={width}

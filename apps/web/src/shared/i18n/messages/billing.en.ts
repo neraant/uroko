@@ -14,6 +14,8 @@ export const billingEn = {
   debts: {
     title: "Debts",
     empty: "Nobody owes you anything.",
+    more: "And {count, plural, one {# more student} other {# more students}}.",
+    openPayments: "Open payments",
     total: "Total",
     remind: "Send a reminder",
     remindName: "Send a payment reminder to {name}",
@@ -50,6 +52,7 @@ export const billingEn = {
     prepayment: "Prepayment",
     settled: "Balance",
     withTutor: "Tutor: {name}",
+    empty: "Your balance with each tutor will appear here.",
   },
   account: {
     charges: "Charges",

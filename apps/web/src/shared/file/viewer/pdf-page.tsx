@@ -8,7 +8,7 @@ import "@/shared/file/viewer/pdf-text.css";
 const MAX_CANVAS_PIXELS = 4096 * 4096;
 
 type PdfPageProps = {
-  document: PDFDocumentProxy;
+  document: PDFDocumentProxy | undefined;
   pageNumber: number;
   width: number;
   expectedRatio: number;
@@ -40,7 +40,7 @@ export function PdfPage({ document: pdf, pageNumber, width, expectedRatio, onRet
   }, []);
 
   useEffect(() => {
-    if (!isNear || hasFailed) {
+    if (!pdf || !isNear || hasFailed) {
       return;
     }
     let isStale = false;

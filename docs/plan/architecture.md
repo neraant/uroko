@@ -78,7 +78,7 @@ Routes in `apps/web` reach a module through `getApp().modules.<name>.api`.
 - **The other module must change together with ours**: an event of the transactional bus. The handler works in the same transaction, and a failure rolls everything back. This is how a lesson creates a charge and a group changes future lessons.
 - **Email, Google and everything external**: a row in `outbox` in the same transaction, executed after the commit.
 
-Bus events: `student.connected`, `student.disconnected`, `student.archived`, `group.created`, `group.memberAdded`, `group.memberRemoved`, `lesson.changed`, `lesson.cancelled`, `lesson.completed`, `lesson.corrected`, `user.blocked`.
+Bus events: `student.connected`, `student.disconnected`, `student.archived`, `student.restored`, `group.created`, `group.memberAdded`, `group.memberRemoved`, `lesson.changed`, `lesson.cancelled`, `lesson.completed`, `lesson.corrected`, `user.blocked`.
 
 ## Access and the admin role
 
@@ -151,7 +151,7 @@ All money is an integer in minor units and a currency code. All moments are `tim
 | `/groups`, `/groups/[id]`                                                                                                          | tutor                          |
 | `/calendar`, `/lessons/[id]`, `/lessons/[id]/call`                                                                                 | tutor and student              |
 | `/chats`, `/chats/[id]`                                                                                                            | tutor and student              |
-| `/boards`, `/boards/[id]`                                                                                                          | library: tutor                 |
+| `/boards`, `/boards/templates`, `/boards/[id]`                                                                                     | library: tutor                 |
 | `/homework`, `/homework/new`, `/homework/[id]`, `/homework/[id]/edit`, `/homework/drafts`, `/homework/library`, `/homework/review` | review: tutor                  |
 | `/payments`                                                                                                                        | overview or own balance        |
 | `/settings/{profile,teaching,notifications,google,storage,account}`                                                                | by role                        |

@@ -62,7 +62,7 @@ export const notificationEn = {
     declined: "The lesson stays at the same time.",
   },
   homeworkAssigned: { title: "New homework" },
-  homeworkDueSoon: { title: "Homework due soon", text: "You have not submitted this homework yet." },
+  homeworkDueSoon: { title: "Homework due soon", text: "Submit your work before this time." },
   homeworkSubmitted: { title: "Homework submitted", late: "The work was submitted after the due date." },
   homeworkReviewed: {
     title: { accepted: "Homework accepted", needs_changes: "Homework needs changes" },

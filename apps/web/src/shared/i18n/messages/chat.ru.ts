@@ -15,6 +15,13 @@ export const chatRu: TranslationType<typeof chatEn> = {
       description: "Здесь появятся ваши переписки.",
     },
   },
+  unread: {
+    tutor: "Репетитор: {name}",
+    title: "Непрочитанные сообщения",
+    empty: "Всё прочитано.",
+    more: "И ещё {count, plural, one {# чат} few {# чата} many {# чатов} other {# чата}}.",
+    openChats: "Открыть чаты",
+  },
   card: {
     title: "Чат",
     back: "Назад к чатам",

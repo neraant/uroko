@@ -9,9 +9,10 @@ import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { type PropsWithChildren, use, useState } from "react";
+import { use, useState } from "react";
 import { browser } from "react-dom";
 import { CallRoom } from "@/module/call/components/call-room";
+import type { CallPanelContentType } from "@/module/call/components/call-workspace";
 import { DeviceTest } from "@/module/call/components/device-test";
 import { useCall } from "@/module/call/hooks/use-call";
 import { useCallStatusText } from "@/module/call/hooks/use-call-status-text";
@@ -20,9 +21,9 @@ import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { isJoinable } from "@/module/call/utils/call.query";
 import { routes } from "@/shared/routes.const";
 
-type CallScreenProps = PropsWithChildren<{ lessonId: string }>;
+type CallScreenProps = { lessonId: string; panels: CallPanelContentType[] };
 
-export function CallScreen({ lessonId, children }: CallScreenProps) {
+export function CallScreen({ lessonId, panels }: CallScreenProps) {
   use(browser());
   const { call, refetch } = useCall(lessonId, { keepWhenHidden: true });
   const [devices, setDevices] = useState<CallDevicesType | null>(null);
@@ -52,14 +53,14 @@ export function CallScreen({ lessonId, children }: CallScreenProps) {
       <CallRoom
         lessonId={lessonId}
         devices={devices}
+        panels={panels}
+        closesWithoutTutorAt={call.closesWithoutTutorAt}
         onLeave={() => {
           leave();
           void refetch();
         }}
         onEndedByServer={() => void leaveEndedCall()}
-      >
-        {children}
-      </CallRoom>
+      />
     );
   }
   if (devices && call.status === CallStatus.Waiting) {
@@ -112,6 +113,9 @@ function Lobby({ lessonId, call, onJoin }: LobbyProps) {
             {t("status.startsAt", { time: format.dateTime(call.startsAt, "dateTime") })}
           </Typography>
           <div role="status">{toStatusText(call)}</div>
+          {call.closesWithoutTutorAt && (
+            <Typography>{t("room.closesAt", { time: format.dateTime(call.closesWithoutTutorAt, "time") })}</Typography>
+          )}
         </Column>
         <Row>
           <BackToLesson lessonId={lessonId} />

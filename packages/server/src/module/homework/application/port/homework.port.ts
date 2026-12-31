@@ -20,7 +20,26 @@ export type ListHomeworkQueryType = {
   limit: number;
 };
 
+export const LAST_DUE_DATE = new Date("9999-12-31T00:00:00Z");
+
 export type GivenHomeworkType = { homework: HomeworkType; work: HomeworkWorkType };
+
+export type UnsubmittedWorkType = {
+  homeworkId: string;
+  title: string;
+  tutorId: string;
+  studentId: string;
+  dueAt: Date;
+  givenAt: Date;
+};
+
+export type DueRangeType = { after: Date; until: Date };
+
+export type HomeworkDeadlineRepositoryType = {
+  listUnsubmitted(range: DueRangeType): Promise<UnsubmittedWorkType[]>;
+  findUnsubmitted(work: { homeworkId: string; studentId: string }): Promise<UnsubmittedWorkType | null>;
+  findNextDueAt(range: DueRangeType): Promise<Date | null>;
+};
 
 export type HomeworkRepositoryType = {
   insert(homework: HomeworkType): Promise<void>;
@@ -36,6 +55,7 @@ export type HomeworkRepositoryType = {
     after?: KeysetType;
     limit: number;
   }): Promise<GivenHomeworkType[]>;
+  listUnfinished(query: { studentIds: string[]; after?: KeysetType; limit: number }): Promise<GivenHomeworkType[]>;
   findGiven(id: string, studentIds: string[]): Promise<GivenHomeworkType | null>;
   listWorks(homeworkIds: string[]): Promise<HomeworkWorkType[]>;
   lock(id: string): Promise<void>;

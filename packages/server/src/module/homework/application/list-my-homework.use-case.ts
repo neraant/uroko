@@ -5,6 +5,7 @@ import type {
   HomeworkModulesPortType,
   HomeworkRepositoryType,
 } from "#src/module/homework/application/port/homework.port";
+import { readTutorNames } from "#src/module/homework/application/read-tutor-names";
 import { decodeCursor, toPage } from "#src/shared/pagination/keyset.cursor";
 
 export class ListMyHomeworkUseCase {
@@ -30,10 +31,7 @@ export class ListMyHomeworkUseCase {
       limit,
     );
 
-    const tutorIds = [...new Set(items.map(({ homework }) => homework.tutorId))];
-    const names = new Map(
-      await Promise.all(tutorIds.map(async (id) => [id, (await tutors.findWorkspace(id))?.name ?? ""] as const)),
-    );
+    const names = await readTutorNames(tutors, items);
     return {
       items: items.map((item) => toGivenListItem(item, names.get(item.homework.tutorId) ?? "")),
       nextCursor,

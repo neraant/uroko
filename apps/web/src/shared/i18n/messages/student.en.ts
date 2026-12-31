@@ -45,6 +45,24 @@ export const studentEn = {
     title: "Edit student",
     submit: "Save",
   },
+  archive: {
+    open: "Archive",
+    title: "Archive {name}?",
+    description:
+      "The student leaves the active list. Their history and debt stay, and you can bring them back at any time.",
+    cancelLessons: "Cancel {count, plural, one {# upcoming lesson} other {# upcoming lessons}}",
+    cancelHint: "Without a charge. Otherwise the lessons stay in the schedule.",
+    groupHint:
+      "Without a charge. Group lessons still take place for the others. Otherwise everything stays in the schedule.",
+    back: "Back",
+    submit: "Move to archive",
+    bannerTitle: "In the archive since {date}",
+    bannerDescription: "Restore the student to plan lessons and assign homework. Cancelled lessons stay cancelled.",
+    restore: "Restore",
+    restored: "The student is active again",
+    callFull:
+      "The student’s group has upcoming calls in Uroko, and a call fits up to 9 students. Make room in the group first.",
+  },
   form: {
     name: "Name",
     subject: "Subject",

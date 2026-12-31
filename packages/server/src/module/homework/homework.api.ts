@@ -5,6 +5,7 @@ import { GetHomeworkUseCase } from "#src/module/homework/application/get-homewor
 import { GetMyHomeworkUseCase } from "#src/module/homework/application/get-my-homework.use-case";
 import { GetWorkUseCase } from "#src/module/homework/application/get-work.use-case";
 import { ListToReviewUseCase } from "#src/module/homework/application/list-to-review.use-case";
+import { ListUnfinishedUseCase } from "#src/module/homework/application/list-unfinished.use-case";
 import { SaveReviewUseCase } from "#src/module/homework/application/save-review.use-case";
 import { StartReviewUseCase } from "#src/module/homework/application/start-review.use-case";
 import { HomeworkAccessQuery } from "#src/module/homework/application/homework-access.query";
@@ -18,10 +19,12 @@ import { SubmitHomeworkUseCase } from "#src/module/homework/application/submit-h
 import { UndoMarkUseCase } from "#src/module/homework/application/undo-mark.use-case";
 import { WithdrawHomeworkUseCase } from "#src/module/homework/application/withdraw-homework.use-case";
 import type {
+  HomeworkDeadlineRepositoryType,
   HomeworkModulesPortType,
   HomeworkTransactionType,
 } from "#src/module/homework/application/port/homework.port";
 import { HomeworkDrizzleRepository } from "#src/module/homework/infrastructure/homework.drizzle.repository";
+import { HomeworkDeadlineDrizzleRepository } from "#src/module/homework/infrastructure/homework-deadline.drizzle.repository";
 import { createHomeworkRouter } from "#src/module/homework/transport/homework.router";
 import type { GroupApiType } from "#src/module/group/group.api";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
@@ -30,6 +33,8 @@ import type { StudentApiType } from "#src/module/student/student.api";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
+
+export type HomeworkApiType = { deadlines: HomeworkDeadlineRepositoryType };
 
 type HomeworkModuleDepsType = {
   db: DatabaseType;
@@ -82,6 +87,7 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
     saveToLibrary: new SaveToLibraryUseCase(transaction),
     deleteHomework: new DeleteHomeworkUseCase(transaction),
     listMyHomework: new ListMyHomeworkUseCase(homework, getModules),
+    listUnfinished: new ListUnfinishedUseCase(homework, getModules),
     getMyHomework: new GetMyHomeworkUseCase(homework, getModules),
     saveDraft: new SaveDraftUseCase(transaction),
     submitHomework: new SubmitHomeworkUseCase(transaction, () => modules().auth.api),
@@ -96,12 +102,13 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
 }
 
 export function createHomeworkModule(deps: HomeworkModuleDepsType) {
-  const { modules } = deps;
+  const { db, modules } = deps;
+  const api: HomeworkApiType = { deadlines: new HomeworkDeadlineDrizzleRepository(db) };
   const accessOn = (client: DbClientType) =>
     new HomeworkAccessQuery(new HomeworkDrizzleRepository(client), () => modules().student.api.bindTo(client));
 
   return {
-    api: {},
+    api,
     router: createHomeworkRouter(createHomeworkUseCases(deps)),
     events: {},
     outbox: {},

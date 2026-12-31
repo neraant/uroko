@@ -32,6 +32,18 @@ export const lessonEn = {
       description: "Planned lessons will swim in here.",
     },
   },
+  upcoming: {
+    today: {
+      title: "Today",
+      empty: "No lessons today. Calm water.",
+    },
+    nextDays: {
+      title: "Next 7 days",
+      empty: "No lessons planned for the next 7 days.",
+    },
+    tomorrow: "Tomorrow",
+    openCalendar: "Open the calendar",
+  },
   busySlot: {
     createTitle: "Busy time",
     editTitle: "Change busy time",
@@ -55,6 +67,10 @@ export const lessonEn = {
     change: "Change",
     series: "This lesson is part of a series.",
     cancelReason: "Why it was cancelled: {reason}",
+  },
+  next: {
+    tutor: "Tutor: {name}",
+    empty: "No lessons ahead. When a tutor plans one, it will surface here.",
   },
   move: {
     open: "Move",
@@ -143,6 +159,7 @@ export const lessonEn = {
     empty: "The plan and files of the lesson will appear here.",
     emptyTutor: "Add a plan and files, and everyone in the lesson will see them here and in the call.",
     noFiles: "The files of the lesson will appear here.",
+    backToFiles: "Back to the files",
     edit: "Edit materials",
     topic: "Topic",
     plan: "Plan",

@@ -7,10 +7,11 @@ import {
   homeworkWorkTable,
 } from "@workspace/database/schema/homework.schema";
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, not, sql } from "drizzle-orm";
-import type {
-  GivenHomeworkType,
-  HomeworkRepositoryType,
-  ListHomeworkQueryType,
+import {
+  type GivenHomeworkType,
+  type HomeworkRepositoryType,
+  type ListHomeworkQueryType,
+  LAST_DUE_DATE,
 } from "#src/module/homework/application/port/homework.port";
 import type {
   HomeworkType,
@@ -54,6 +55,10 @@ const isAfter = (after?: KeysetType) =>
 const { submittedAt: queuedAt, id: queuedId } = homeworkWorkTable;
 const isQueuedAfter = (after?: KeysetType) =>
   after && sql`(${queuedAt}, ${queuedId}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
+
+const dueOrder = sql`coalesce(${homeworkTable.dueAt}, ${LAST_DUE_DATE.toISOString()}::timestamptz)`;
+const isDueAfter = (after?: KeysetType) =>
+  after && sql`(${dueOrder}, ${id}) > (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`;
 
 const toReview = (row: typeof homeworkReviewTable.$inferSelect): WorkReviewType => ({
   id: row.id,
@@ -160,6 +165,25 @@ export class HomeworkDrizzleRepository implements HomeworkRepositoryType {
       )
       .orderBy(desc(createdAt), desc(id))
       .limit(limit);
+    return rows.map(({ homework, work }) => ({ homework: toHomework(homework), work }));
+  }
+
+  async listUnfinished(query: {
+    studentIds: string[];
+    after?: KeysetType;
+    limit: number;
+  }): Promise<GivenHomeworkType[]> {
+    const rows = await this.selectGiven()
+      .where(
+        and(
+          isNotNull(assignedAt),
+          inArray(homeworkWorkTable.studentId, query.studentIds),
+          inArray(homeworkWorkTable.status, [HomeworkWorkStatus.Assigned, HomeworkWorkStatus.NeedsChanges]),
+          isDueAfter(query.after),
+        ),
+      )
+      .orderBy(asc(dueOrder), asc(id))
+      .limit(query.limit);
     return rows.map(({ homework, work }) => ({ homework: toHomework(homework), work }));
   }
 

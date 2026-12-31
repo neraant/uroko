@@ -1,10 +1,14 @@
-import { LessonAccess, type LessonAccessType } from "@workspace/contract/lesson/lesson.schema";
+import { LessonAccess, type LessonAccessType, type LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   LessonAccessRepositoryType,
   LessonModulesPortType,
   NextLessonType,
+  UpcomingCountType,
+  StartingLessonType,
+  StartRangeType,
 } from "#src/module/lesson/application/port/lesson-access.port";
+import type { LessonSummaryType } from "#src/module/lesson/application/port/lesson.port";
 import type { LessonDetailsType, OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
 
 type MembershipType = { id: string; isArchived: boolean; groupIds: string[] };
@@ -47,13 +51,38 @@ export class LessonAccessQuery {
     return opened;
   }
 
+  async listStarting(range: StartRangeType): Promise<StartingLessonType[]> {
+    return this.lessons.listStarting(range);
+  }
+
+  async findNextStart(range: StartRangeType): Promise<Date | null> {
+    return this.lessons.findNextStart(range);
+  }
+
   async listNotEndedIds(tutorId: string): Promise<string[]> {
     return this.lessons.listNotEndedIds(tutorId, new Date());
+  }
+
+  async listStatuses(tutorId: string): Promise<LessonStatusType[]> {
+    return this.lessons.listStatuses(tutorId);
   }
 
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));
+  }
+
+  async countUpcoming(studentId: string): Promise<UpcomingCountType> {
+    return this.lessons.countUpcoming(studentId, new Date());
+  }
+
+  async findNextAsStudent({ workspace }: Pick<ScopeType, "workspace">): Promise<LessonSummaryType | null> {
+    const active = (await this.listMemberships(workspace.userId)).filter(({ isArchived }) => !isArchived);
+    return this.lessons.findNextScheduled({
+      studentIds: active.map(({ id }) => id),
+      groupIds: active.flatMap(({ groupIds }) => groupIds),
+      now: new Date(),
+    });
   }
 
   private async listMemberships(userId: string): Promise<MembershipType[]> {

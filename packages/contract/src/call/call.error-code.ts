@@ -1,6 +1,7 @@
 export const CallErrorCode = {
   NotFound: "CALL_NOT_FOUND",
   NotModerator: "CALL_NOT_MODERATOR",
+  NotStudent: "CALL_NOT_STUDENT",
   NotOpen: "CALL_NOT_OPEN",
   ParticipantNotFound: "CALL_PARTICIPANT_NOT_FOUND",
   VideoUnavailable: "CALL_VIDEO_UNAVAILABLE",

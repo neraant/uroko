@@ -22,6 +22,7 @@ const toScope = (actor: ActorType, workspace = actor): ScopeType => ({ actor, wo
 
 describe("lesson for other modules", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
+  let app: ReturnType<typeof createTestApp>;
   let lessons: LessonApiType;
   let miaId: string;
   let leoId: string;
@@ -30,7 +31,8 @@ describe("lesson for other modules", () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const { db } = database;
-    lessons = createTestApp(db).modules.lesson.api;
+    app = createTestApp(db);
+    lessons = app.modules.lesson.api;
     await db.insert(userTable).values(
       [tutor, otherTutor, mia, leo, admin].map(({ userId, email, name, role }) => ({
         id: userId,
@@ -65,13 +67,17 @@ describe("lesson for other modules", () => {
 
   async function addLesson(
     audience: { studentId: string } | { groupId: string },
-    { startsInHours = 1, status }: { startsInHours?: number; status?: "completed" | "cancelled" } = {},
+    {
+      startsInHours = 1,
+      status,
+      tutorId = tutor.userId,
+    }: { startsInHours?: number; status?: "completed" | "cancelled"; tutorId?: string } = {},
   ): Promise<string> {
     const id = randomUUID();
     const startsAt = new Date(Date.now() + startsInHours * HOUR_MS);
     await database.db.insert(lessonTable).values({
       id,
-      tutorId: tutor.userId,
+      tutorId,
       ...audience,
       startsAt,
       endsAt: new Date(startsAt.getTime() + HOUR_MS),
@@ -147,5 +153,62 @@ describe("lesson for other modules", () => {
     expect(next.get(miaId)?.id).toBe(nearest);
     expect(next.get(leoId)?.id).toBe(running);
     expect(await lessons.listNext([])).toEqual(new Map());
+  });
+
+  describe("the next lesson of a student", () => {
+    const readNextId = async (actor = mia, workspace = actor) =>
+      (await app.lessonsAs(actor, workspace).next()).lesson?.id;
+
+    it("is the nearest scheduled one, or the one that is going on, with its group and tutor", async () => {
+      await addLesson({ studentId: miaId }, { startsInHours: -3 });
+      await addLesson({ studentId: miaId }, { startsInHours: 1, status: "cancelled" });
+      await addLesson({ studentId: leoId }, { startsInHours: 1 });
+      const own = await addLesson({ studentId: miaId }, { startsInHours: 5 });
+      expect(await app.lessonsAs(mia).next()).toMatchObject({
+        lesson: { id: own, groupName: null, tutorName: tutor.name, format: "uroko" },
+      });
+
+      const nearest = await addLesson({ groupId }, { startsInHours: 2 });
+      expect(await app.lessonsAs(mia).next()).toMatchObject({
+        lesson: { id: nearest, groupName: "A2", tutorName: tutor.name },
+      });
+
+      const running = await addLesson({ studentId: miaId }, { startsInHours: -0.5 });
+      expect(await readNextId()).toBe(running);
+    });
+
+    it("comes from any tutor of the student", async () => {
+      await addLesson({ studentId: miaId }, { startsInHours: 5 });
+      const otherCard = randomUUID();
+      await database.db
+        .insert(studentTable)
+        .values({ id: otherCard, tutorId: otherTutor.userId, userId: mia.userId, name: "Mia", currency: "EUR" });
+      const id = await addLesson({ studentId: otherCard }, { startsInHours: 2, tutorId: otherTutor.userId });
+
+      expect(await app.lessonsAs(mia).next()).toMatchObject({ lesson: { id, tutorName: otherTutor.name } });
+    });
+
+    it("is never one the student can't join: of a group they left or of a tutor who archived them", async () => {
+      await addLesson({ groupId }, { startsInHours: -0.5 });
+      const own = await addLesson({ studentId: miaId }, { startsInHours: 5 });
+      await database.db.delete(groupMemberTable);
+      expect(await readNextId()).toBe(own);
+
+      await updateMia({ archivedAt: new Date() });
+      expect(await app.lessonsAs(mia).next()).toEqual({ lesson: null });
+
+      await updateMia({ archivedAt: null, disconnectedAt: new Date() });
+      expect(await app.lessonsAs(mia).next()).toEqual({ lesson: null });
+    });
+
+    it("is open to an admin in the student's workspace, not to others", async () => {
+      const id = await addLesson({ studentId: miaId });
+
+      expect(await readNextId(admin, mia)).toBe(id);
+      expect(await app.lessonsAs(leo).next()).toEqual({ lesson: null });
+      for (const actor of [tutor, admin]) {
+        await expect(app.lessonsAs(actor).next()).rejects.toMatchObject({ code: "FORBIDDEN" });
+      }
+    });
   });
 });

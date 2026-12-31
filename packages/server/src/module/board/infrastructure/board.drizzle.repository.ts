@@ -1,3 +1,4 @@
+import { BoardKind, type BoardListItemType } from "@workspace/contract/board/board.schema";
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import {
   boardPermissionTable,
@@ -5,13 +6,17 @@ import {
   boardUpdateTable,
   lessonBoardTable,
 } from "@workspace/database/schema/board.schema";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import type {
   BoardCompactionRepositoryType,
+  BoardCopyTransactionType,
   BoardImageTransactionType,
+  BoardLibraryRepositoryType,
   BoardRepositoryType,
   BoardTransactionType,
+  ListBoardsQueryType,
+  NewBoardType,
 } from "#src/module/board/application/port/board.port";
 import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
@@ -19,20 +24,71 @@ import { BoardErrors } from "#src/module/board/domain/board.error";
 import { isForeignKeyViolation } from "#src/shared/database/query-error";
 import type { FilePortType } from "#src/shared/file/file.port";
 
-export class BoardDrizzleRepository implements BoardRepositoryType, BoardCompactionRepositoryType {
+type OwnBoardType = Pick<BoardType, "id" | "tutorId">;
+
+const isInLibrary = (tutorId: string) => and(eq(boardTable.tutorId, tutorId), isNull(boardTable.workId));
+const isOwn = ({ id, tutorId }: OwnBoardType) => and(eq(boardTable.id, id), isInLibrary(tutorId));
+
+export class BoardDrizzleRepository
+  implements BoardRepositoryType, BoardCompactionRepositoryType, BoardLibraryRepositoryType
+{
   constructor(private readonly db: DbClientType) {}
 
-  async insert(board: Pick<BoardType, "id" | "tutorId" | "name">): Promise<void> {
-    await this.db.insert(boardTable).values(board);
+  async insert({ kind, ...board }: NewBoardType): Promise<void> {
+    await this.db.insert(boardTable).values({ ...board, isTemplate: kind === BoardKind.Template });
+  }
+
+  async listByTutor({ tutorId, kind, after, limit }: ListBoardsQueryType): Promise<BoardListItemType[]> {
+    const { id, name, updatedAt } = boardTable;
+    const lastChange = this.db
+      .select({ createdAt: boardUpdateTable.createdAt })
+      .from(boardUpdateTable)
+      .where(eq(boardUpdateTable.boardId, id))
+      .orderBy(desc(boardUpdateTable.id))
+      .limit(1);
+    const changedAt = sql`greatest(${updatedAt}, (${lastChange}))`.mapWith(updatedAt);
+
+    const rows = await this.db
+      .select({ id, name, changedAt })
+      .from(boardTable)
+      .where(
+        and(
+          isInLibrary(tutorId),
+          eq(boardTable.isTemplate, kind === BoardKind.Template),
+          after && sql`(${changedAt}, ${id}) < (${after.createdAt.toISOString()}::timestamptz, ${after.id}::uuid)`,
+        ),
+      )
+      .orderBy(desc(changedAt), desc(id))
+      .limit(limit);
+    return rows.map((row) => ({ ...row, kind }));
+  }
+
+  async rename({ name, ...board }: OwnBoardType & Pick<BoardType, "name">): Promise<boolean> {
+    const rows = await this.db.update(boardTable).set({ name }).where(isOwn(board)).returning({ id: boardTable.id });
+    return rows.length > 0;
+  }
+
+  async delete(board: OwnBoardType): Promise<boolean> {
+    const rows = await this.db.delete(boardTable).where(isOwn(board)).returning({ id: boardTable.id });
+    return rows.length > 0;
+  }
+
+  async lockOfTutor(board: OwnBoardType): Promise<boolean> {
+    const rows = await this.db.select({ id: boardTable.id }).from(boardTable).where(isOwn(board)).for("no key update");
+    return rows.length > 0;
   }
 
   async findById(id: string): Promise<BoardType | null> {
     const { tutorId, workId, name, isDrawingEnabled } = boardTable;
-    const [board] = await this.db
-      .select({ id: boardTable.id, tutorId, workId, name, isDrawingEnabled })
+    const [row] = await this.db
+      .select({ id: boardTable.id, tutorId, workId, name, isDrawingEnabled, isTemplate: boardTable.isTemplate })
       .from(boardTable)
       .where(eq(boardTable.id, id));
-    return board ?? null;
+    if (!row) {
+      return null;
+    }
+    const { isTemplate, ...board } = row;
+    return { ...board, kind: isTemplate ? BoardKind.Template : BoardKind.Board };
   }
 
   async listOpenInLessons(id: string): Promise<BoardInLessonType[]> {
@@ -125,5 +181,10 @@ export const createBoardTransaction =
 
 export const createBoardImageTransaction =
   (db: DatabaseType, bindFiles: (tx: TransactionType) => FilePortType): BoardImageTransactionType =>
+  (work) =>
+    db.transaction((tx) => work({ boards: new BoardDrizzleRepository(tx), files: bindFiles(tx) }));
+
+export const createBoardCopyTransaction =
+  (db: DatabaseType, bindFiles: (tx: TransactionType) => FilePortType): BoardCopyTransactionType =>
   (work) =>
     db.transaction((tx) => work({ boards: new BoardDrizzleRepository(tx), files: bindFiles(tx) }));

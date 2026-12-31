@@ -38,6 +38,12 @@ export type CreateStudentInputType = z.infer<typeof createStudentInputSchema>;
 export const updateStudentInputSchema = studentFieldsSchema.partial().extend({ id: z.uuid() });
 export type UpdateStudentInputType = z.infer<typeof updateStudentInputSchema>;
 
+export const archiveStudentInputSchema = z.object({ id: z.uuid(), cancelLessons: z.boolean() });
+export type ArchiveStudentInputType = z.infer<typeof archiveStudentInputSchema>;
+
+export const upcomingLessonsDtoSchema = z.object({ individual: z.int(), group: z.int() });
+export type UpcomingLessonsDtoType = z.infer<typeof upcomingLessonsDtoSchema>;
+
 export const studentDtoSchema = z.object({
   id: z.uuid(),
   name: z.string(),

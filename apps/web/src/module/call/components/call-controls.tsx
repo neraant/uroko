@@ -3,18 +3,20 @@ import { Button } from "@workspace/design-system/components/ui/button";
 import { toast } from "@workspace/design-system/components/ui/toast";
 import { PhoneOffIcon, ScreenShareIcon, ScreenShareOffIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { DeviceToggle } from "@/module/call/components/device-toggle";
 import type { CallConnection, CallParticipantType } from "@/module/call/utils/call.connection";
 import type { DeviceKindType } from "@/module/call/utils/capture-devices";
 
 type CallControlsProps = {
+  canEnd: boolean;
   you: CallParticipantType | undefined;
   connection: CallConnection;
   onLeave: () => void;
+  children: ReactNode;
 };
 
-export function CallControls({ you, connection, onLeave }: CallControlsProps) {
+export function CallControls({ canEnd, you, connection, onLeave, children }: CallControlsProps) {
   const t = useTranslations("call.room");
   const [pending, setPending] = useState<readonly (DeviceKindType | "screen")[]>([]);
   const isSharing = Boolean(you?.screen);
@@ -44,12 +46,7 @@ export function CallControls({ you, connection, onLeave }: CallControlsProps) {
   );
 
   return (
-    <Row
-      role="group"
-      aria-label={t("controls")}
-      justify="center"
-      className="sticky bottom-4 z-10 mx-auto rounded-2xl border border-border bg-card p-3 shadow-popup"
-    >
+    <Row role="group" aria-label={t("controls")} justify="center" gap="sm">
       {renderToggle("microphone", you?.isMicrophoneOn ?? false)}
       {renderToggle("camera", Boolean(you?.camera))}
       {canShare && (
@@ -63,7 +60,8 @@ export function CallControls({ you, connection, onLeave }: CallControlsProps) {
           <span className="hidden sm:inline">{screenLabel}</span>
         </Button>
       )}
-      <Button variant="destructive" aria-label={t("leave")} onClick={onLeave}>
+      {children}
+      <Button variant={canEnd ? "outline" : "destructive"} aria-label={t("leave")} onClick={onLeave}>
         <PhoneOffIcon aria-hidden />
         <span className="hidden sm:inline">{t("leave")}</span>
       </Button>

@@ -25,6 +25,7 @@ import {
   lessonDtoSchema,
   lessonPageSchema,
   listLessonsInputSchema,
+  nextLessonDtoSchema,
   overlapDtoSchema,
 } from "#src/lesson/lesson.schema";
 import { oc } from "#src/shared/base.contract";
@@ -48,6 +49,9 @@ export const lessonContract = {
     .route({ method: "GET", path: "/lessons", summary: "List your upcoming or past lessons", tags })
     .input(listLessonsInputSchema)
     .output(lessonPageSchema),
+  next: oc
+    .route({ method: "GET", path: "/lessons/next", summary: "Read your nearest lesson as a student", tags })
+    .output(nextLessonDtoSchema),
   defaults: oc
     .route({ method: "GET", path: "/lessons/defaults", summary: "Read what a new lesson is filled in with", tags })
     .output(lessonDefaultsDtoSchema),

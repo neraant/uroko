@@ -28,6 +28,18 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
       description: "Запланированные уроки приплывут сюда.",
     },
   },
+  upcoming: {
+    today: {
+      title: "Сегодня",
+      empty: "Сегодня уроков нет. Полный штиль.",
+    },
+    nextDays: {
+      title: "Ближайшие 7 дней",
+      empty: "На ближайшие 7 дней уроков не запланировано.",
+    },
+    tomorrow: "Завтра",
+    openCalendar: "Открыть календарь",
+  },
   busySlot: {
     createTitle: "Личная занятость",
     editTitle: "Изменить занятость",
@@ -51,6 +63,10 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     change: "Изменить",
     series: "Этот урок входит в серию.",
     cancelReason: "Причина отмены: {reason}",
+  },
+  next: {
+    tutor: "Репетитор: {name}",
+    empty: "Впереди уроков нет. Когда репетитор назначит урок, он всплывёт здесь.",
   },
   move: {
     open: "Перенести",
@@ -139,6 +155,7 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     empty: "Здесь появятся план и файлы урока.",
     emptyTutor: "Добавьте план и файлы: участники увидят их здесь и во время звонка.",
     noFiles: "Здесь появятся файлы урока.",
+    backToFiles: "К списку файлов",
     edit: "Изменить материалы",
     topic: "Тема",
     plan: "План",
