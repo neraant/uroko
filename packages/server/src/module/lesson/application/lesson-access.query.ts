@@ -1,4 +1,4 @@
-import { LessonAccess, type LessonAccessType } from "@workspace/contract/lesson/lesson.schema";
+import { LessonAccess, type LessonAccessType, type LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   LessonAccessRepositoryType,
@@ -59,6 +59,10 @@ export class LessonAccessQuery {
 
   async listNotEndedIds(tutorId: string): Promise<string[]> {
     return this.lessons.listNotEndedIds(tutorId, new Date());
+  }
+
+  async listStatuses(tutorId: string): Promise<LessonStatusType[]> {
+    return this.lessons.listStatuses(tutorId);
   }
 
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {

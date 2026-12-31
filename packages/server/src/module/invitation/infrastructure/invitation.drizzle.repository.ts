@@ -33,6 +33,16 @@ export class InvitationDrizzleRepository implements InvitationRepositoryType {
     return invitation ?? null;
   }
 
+  async existsForTutor(tutorId: string): Promise<boolean> {
+    const rows = await this.db
+      .select({ id: invitationTable.id })
+      .from(invitationTable)
+      .innerJoin(studentTable, eq(studentTable.id, invitationTable.studentId))
+      .where(eq(studentTable.tutorId, tutorId))
+      .limit(1);
+    return rows.length > 0;
+  }
+
   async countEmailsSince(since: Date, sender: { tutorId: string; studentId?: string }): Promise<number> {
     const [result] = await this.db
       .select({ emails: count() })
