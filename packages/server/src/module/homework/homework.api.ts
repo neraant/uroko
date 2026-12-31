@@ -5,6 +5,7 @@ import { GetHomeworkUseCase } from "#src/module/homework/application/get-homewor
 import { GetMyHomeworkUseCase } from "#src/module/homework/application/get-my-homework.use-case";
 import { GetWorkUseCase } from "#src/module/homework/application/get-work.use-case";
 import { ListToReviewUseCase } from "#src/module/homework/application/list-to-review.use-case";
+import { ListUnfinishedUseCase } from "#src/module/homework/application/list-unfinished.use-case";
 import { SaveReviewUseCase } from "#src/module/homework/application/save-review.use-case";
 import { StartReviewUseCase } from "#src/module/homework/application/start-review.use-case";
 import { HomeworkAccessQuery } from "#src/module/homework/application/homework-access.query";
@@ -86,6 +87,7 @@ export function createHomeworkUseCases({ db, outbox, modules }: HomeworkModuleDe
     saveToLibrary: new SaveToLibraryUseCase(transaction),
     deleteHomework: new DeleteHomeworkUseCase(transaction),
     listMyHomework: new ListMyHomeworkUseCase(homework, getModules),
+    listUnfinished: new ListUnfinishedUseCase(homework, getModules),
     getMyHomework: new GetMyHomeworkUseCase(homework, getModules),
     saveDraft: new SaveDraftUseCase(transaction),
     submitHomework: new SubmitHomeworkUseCase(transaction, () => modules().auth.api),

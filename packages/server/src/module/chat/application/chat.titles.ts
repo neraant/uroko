@@ -1,10 +1,12 @@
 import type { ChatDirectoryType } from "#src/module/chat/application/port/chat.port";
 import type { ChatType } from "#src/module/chat/domain/chat.entity";
 
+type ChatTitleType = { title: string; tutorName: string | null };
+
 export async function readChatTitles(
   directory: ChatDirectoryType,
   { chats, viewerId }: { chats: ChatType[]; viewerId: string },
-): Promise<Map<string, string>> {
+): Promise<Map<string, ChatTitleType>> {
   const isTaught = ({ tutorId }: ChatType) => tutorId !== viewerId;
   const [students, groups, tutors] = await Promise.all([
     directory.findStudentNames(
@@ -18,11 +20,9 @@ export async function readChatTitles(
   return new Map(
     chats.map((chat) => {
       const { id, groupId, studentId, tutorId } = chat;
-      if (groupId !== null) {
-        return [id, groups.get(groupId) ?? ""];
-      }
-      const tutor = tutors.find(({ userId }) => userId === tutorId);
-      return [id, (isTaught(chat) ? tutor?.name : students.get(studentId ?? "")) ?? ""];
+      const tutorName = isTaught(chat) ? (tutors.find(({ userId }) => userId === tutorId)?.name ?? "") : null;
+      const title = groupId === null ? (tutorName ?? students.get(studentId ?? "")) : groups.get(groupId);
+      return [id, { title: title ?? "", tutorName }];
     }),
   );
 }

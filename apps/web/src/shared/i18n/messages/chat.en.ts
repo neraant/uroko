@@ -13,6 +13,7 @@ export const chatEn = {
     },
   },
   unread: {
+    tutor: "Tutor: {name}",
     title: "Unread messages",
     empty: "You’ve read everything.",
     more: "And {count, plural, one {# more chat} other {# more chats}}.",

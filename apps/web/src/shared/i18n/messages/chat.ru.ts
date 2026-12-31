@@ -16,6 +16,7 @@ export const chatRu: TranslationType<typeof chatEn> = {
     },
   },
   unread: {
+    tutor: "Репетитор: {name}",
     title: "Непрочитанные сообщения",
     empty: "Всё прочитано.",
     more: "И ещё {count, plural, one {# чат} few {# чата} many {# чатов} other {# чата}}.",

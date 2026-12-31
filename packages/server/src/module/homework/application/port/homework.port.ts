@@ -20,6 +20,8 @@ export type ListHomeworkQueryType = {
   limit: number;
 };
 
+export const LAST_DUE_DATE = new Date("9999-12-31T00:00:00Z");
+
 export type GivenHomeworkType = { homework: HomeworkType; work: HomeworkWorkType };
 
 export type UnsubmittedWorkType = {
@@ -53,6 +55,7 @@ export type HomeworkRepositoryType = {
     after?: KeysetType;
     limit: number;
   }): Promise<GivenHomeworkType[]>;
+  listUnfinished(query: { studentIds: string[]; after?: KeysetType; limit: number }): Promise<GivenHomeworkType[]>;
   findGiven(id: string, studentIds: string[]): Promise<GivenHomeworkType | null>;
   listWorks(homeworkIds: string[]): Promise<HomeworkWorkType[]>;
   lock(id: string): Promise<void>;

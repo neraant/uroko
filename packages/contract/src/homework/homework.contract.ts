@@ -11,6 +11,7 @@ import {
   reviewedWorkDtoSchema,
   reviewQueuePageSchema,
   saveReviewInputSchema,
+  unfinishedHomeworkPageSchema,
   updateHomeworkInputSchema,
   workContentInputSchema,
 } from "#src/homework/homework.schema";
@@ -59,6 +60,15 @@ export const homeworkContract = {
     .route({ method: "GET", path: "/my-homework", summary: "List the homework given to you", tags })
     .input(listMyHomeworkInputSchema)
     .output(givenHomeworkPageSchema),
+  listUnfinished: oc
+    .route({
+      method: "GET",
+      path: "/my-homework/unfinished",
+      summary: "List the homework you still have to submit, nearest due date first",
+      tags,
+    })
+    .input(paginationInputSchema)
+    .output(unfinishedHomeworkPageSchema),
   getMine: oc
     .route({ method: "GET", path: "/my-homework/{id}", summary: "Get homework given to you", tags })
     .input(homeworkIdSchema)

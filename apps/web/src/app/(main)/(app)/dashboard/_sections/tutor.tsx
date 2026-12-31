@@ -2,14 +2,14 @@
 
 import { Column } from "@workspace/design-system/components/layout/column";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
+import { Block } from "@/app/(main)/(app)/dashboard/_sections/block";
 import { DebtSummary } from "@/module/billing/components/debt-summary";
 import { UnreadChats } from "@/module/chat/components/unread-chats";
 import { FirstSteps } from "@/module/dashboard/components/first-steps";
 import { ReviewSummary } from "@/module/homework/components/review-summary";
 import { NextDaysLessons, TodayLessons } from "@/module/lesson/components/upcoming-lessons";
 import { SectionErrorBoundary } from "@/shared/error/section-error";
-import { SectionCard } from "@/shared/layout/section-card";
 import { routes } from "@/shared/routes.const";
 
 export function TutorSection() {
@@ -55,17 +55,5 @@ export function TutorSection() {
         </Block>
       </div>
     </Column>
-  );
-}
-
-type BlockProps = ComponentProps<typeof SectionCard> & { fallback: ReactNode };
-
-function Block({ title, link, fallback, children }: BlockProps) {
-  return (
-    <SectionErrorBoundary title={title}>
-      <SectionCard title={title} link={link}>
-        <Suspense fallback={fallback}>{children}</Suspense>
-      </SectionCard>
-    </SectionErrorBoundary>
   );
 }

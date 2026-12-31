@@ -100,6 +100,11 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     accepted: "Принято",
     late: "С опозданием",
   },
+  unfinished: {
+    openAll: "Все задания",
+    empty: "Всё сделано. Можно плыть куда хочется.",
+    overdue: "Просрочено",
+  },
   mine: {
     from: "Репетитор: {name}",
     changed: "Репетитор изменил задание {date}",

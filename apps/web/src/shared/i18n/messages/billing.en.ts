@@ -52,6 +52,7 @@ export const billingEn = {
     prepayment: "Prepayment",
     settled: "Balance",
     withTutor: "Tutor: {name}",
+    empty: "Your balance with each tutor will appear here.",
   },
   account: {
     charges: "Charges",

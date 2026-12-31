@@ -64,6 +64,10 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     series: "Этот урок входит в серию.",
     cancelReason: "Причина отмены: {reason}",
   },
+  next: {
+    tutor: "Репетитор: {name}",
+    empty: "Впереди уроков нет. Когда репетитор назначит урок, он всплывёт здесь.",
+  },
   move: {
     open: "Перенести",
     title: "Перенести урок",
