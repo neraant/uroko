@@ -1,3 +1,4 @@
+import { accountDeletionDtoSchema, confirmDeletionInputSchema } from "#src/profile/account-deletion.schema";
 import {
   profileDtoSchema,
   profilePreferencesSchema,
@@ -36,4 +37,26 @@ export const profileContract = {
     })
     .input(teachingSettingsSchema)
     .output(teachingSettingsSchema),
+  getDeletion: oc
+    .route({
+      method: "GET",
+      path: "/profile/deletion",
+      summary: "See what account deletion removes",
+      tags: ["Profile"],
+    })
+    .output(accountDeletionDtoSchema),
+  requestDeletion: oc.route({
+    method: "POST",
+    path: "/profile/deletion",
+    summary: "Send an email with a link that confirms account deletion",
+    tags: ["Profile"],
+  }),
+  confirmDeletion: oc
+    .route({
+      method: "POST",
+      path: "/profile/deletion/confirm",
+      summary: "Delete the account with the token from the email",
+      tags: ["Profile"],
+    })
+    .input(confirmDeletionInputSchema),
 };

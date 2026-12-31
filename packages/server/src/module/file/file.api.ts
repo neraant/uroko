@@ -21,6 +21,8 @@ import { createOpenFileHandler } from "#src/module/file/transport/open-file.hand
 import type { FileAccessPortType } from "#src/module/file/application/port/file.port";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
+import { queueFilesDeletion } from "#src/module/file/application/queue-files-deletion";
+import { countAttachedFiles, lockOwnedFiles } from "#src/module/file/infrastructure/owned-file.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { StoragePortType } from "#src/shared/service/storage/storage.port";
@@ -62,7 +64,13 @@ export function createFileModule({ db, logger, services: { storage }, outbox, mo
     sweep: [{ name: DELETE_OBJECTS_JOB, run: (now) => deleteAbandoned.execute(now) }],
     fileAccess: {},
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => ({ files: await countAttachedFiles(db, userId) }),
+        beforeDelete: async (userId, tx) =>
+          queueFilesDeletion(await lockOwnedFiles(tx, userId), outbox.bindTo(tx), new Date()),
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }
 

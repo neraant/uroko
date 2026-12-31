@@ -16,6 +16,7 @@ import {
 } from "#src/module/group/infrastructure/group.drizzle.repository";
 import { createGroupRouter } from "#src/module/group/transport/group.router";
 import type { StudentPortType } from "#src/module/group/application/port/group.port";
+import { countGroupsOfTutor } from "#src/module/group/infrastructure/group-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
 type GroupReadsType = Pick<GroupDetailsQuery, "find" | "findOfTutor" | "isMember" | "listGroupIds" | "listNames">;
@@ -55,6 +56,10 @@ export function createGroupModule({ db, publish, modules }: GroupModuleDepsType)
     sweep: [],
     fileAccess: {},
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => ({ groups: await countGroupsOfTutor(db, userId) }),
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

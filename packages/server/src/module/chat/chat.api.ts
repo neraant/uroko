@@ -27,6 +27,7 @@ import type { GroupApiType } from "#src/module/group/group.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import type { FilePortType } from "#src/shared/file/file.port";
+import { countMessagesOfTutor } from "#src/module/chat/infrastructure/chat-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { ServicesType } from "#src/shared/service/service.factory";
@@ -166,7 +167,11 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
         ),
     },
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => ({ messages: await countMessagesOfTutor(db, userId) }),
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }
 

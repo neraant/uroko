@@ -223,7 +223,7 @@ describe("google connection", () => {
   it("gives the access back when the account is deleted", async () => {
     const { deletion, runJobs } = await connect();
     await database.db.transaction(async (tx) => {
-      await Promise.all(deletion.map(({ addCleanupJobs }) => addCleanupJobs(ada.userId, tx)));
+      await Promise.all(deletion.map(({ beforeDelete }) => beforeDelete(ada.userId, tx)));
       await tx.delete(googleConnectionTable);
     });
     await runJobs();

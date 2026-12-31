@@ -127,8 +127,7 @@ export function createGoogleModule({
     channels: {},
     deletion: [
       {
-        countLosses: () => Promise.resolve({}),
-        addCleanupJobs: async (userId, tx) => {
+        beforeDelete: async (userId, tx) => {
           const connection = await new GoogleConnectionDrizzleRepository(tx, box).find(userId);
           if (connection) {
             await outbox.bindTo(tx).add({ kind: GoogleJobKind.Revoke, data: toRevokeData(connection) });

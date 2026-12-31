@@ -46,6 +46,8 @@ type CallModuleDepsType = {
 
 const CHECK_PARTICIPANT_JOB = "call.checkParticipant";
 const checkParticipantDataSchema = z.object({ userId: z.string() });
+const REMOVE_PARTICIPANT_JOB = "call.removeParticipant";
+const removeParticipantDataSchema = z.object({ sessionId: z.uuid(), userId: z.string() });
 const sessionDataSchema = z.object({ sessionId: z.uuid() });
 
 export function createCallModule({ db, services: { video, realtime }, outbox, modules }: CallModuleDepsType) {
@@ -103,6 +105,12 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
           await checkParticipant.checkAllCalls(userId);
         },
       },
+      [REMOVE_PARTICIPANT_JOB]: {
+        run: ({ data }) => {
+          const { sessionId, userId } = removeParticipantDataSchema.parse(data);
+          return video.removeParticipant({ room: sessionId, identity: userId });
+        },
+      },
       [CallJob.CheckTutor]: {
         run: async ({ data }) => {
           const { recheckAt } = await lifecycle.syncTutorPresenceById(sessionDataSchema.parse(data).sessionId);
@@ -119,6 +127,21 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
       [ChannelKind.Lesson]: async (scope, id) =>
         callInputSchema.safeParse({ id }).success && (await lessons.open(scope, id))?.access === "full",
     },
-    deletion: [],
+    deletion: [
+      {
+        beforeDelete: async (userId, tx) => {
+          const active = await new CallSessionDrizzleRepository(tx).listActivePossiblyJoinedBy(userId);
+          for (const { id: sessionId, tutorId } of active) {
+            await outbox
+              .bindTo(tx)
+              .add(
+                tutorId === userId
+                  ? { kind: CallJob.CloseRoom, data: { sessionId } }
+                  : { kind: REMOVE_PARTICIPANT_JOB, data: { sessionId, userId } },
+              );
+          }
+        },
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }
