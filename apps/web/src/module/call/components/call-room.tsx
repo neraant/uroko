@@ -17,9 +17,12 @@ import { HandQueue } from "@/module/call/components/hand-queue";
 import { HandToggle } from "@/module/call/components/hand-toggle";
 import { MeetLinkDialog } from "@/module/call/components/meet-link-dialog";
 import { RemovedParticipants } from "@/module/call/components/removed-participants";
+import { useCallPanels } from "@/module/call/hooks/use-call-panels";
 import { useCallRoom } from "@/module/call/hooks/use-call-room";
 import { useEndCall } from "@/module/call/hooks/use-end-call";
+import { useShownPanel } from "@/module/call/hooks/use-shown-panel";
 import { type CallConnection, type CallStateType, isVideoUnavailable } from "@/module/call/utils/call.connection";
+import { ShowPanelContext } from "@/module/call/utils/show-panel.context";
 import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -47,6 +50,8 @@ export function CallRoom({
   const t = useTranslations("call.room");
   const toErrorMessage = useErrorMessage();
   const { state, connection } = useCallRoom(lessonId, devices);
+  const layout = useCallPanels({ hasVideo: true });
+  const shownPanels = useShownPanel(lessonId, layout);
   const handleEnd = useEffectEvent(onEndedByServer);
   const { end, isEnding, error: endError } = useEndCall(lessonId);
   const reportLeaving = useMutation(orpc.call.leave.mutationOptions());
@@ -96,40 +101,45 @@ export function CallRoom({
   }
 
   return (
-    <CallWorkspace
-      panels={panels}
-      notices={
-        isConnected && (
-          <CallNotices
-            closesWithoutTutorAt={closesWithoutTutorAt}
-            lessonId={lessonId}
-            state={state}
-            connection={connection}
-            canModerate={canModerate}
-          />
-        )
-      }
-      video={
-        isConnected ? (
-          <>
-            <div role="status" className="sr-only">
-              {t("connected")}
-            </div>
-            <CallStage lessonId={lessonId} participants={state.participants} canModerate={canModerate} />
-          </>
-        ) : (
-          <Connecting text={isEnding ? t("ending") : t("reconnecting")} onLeave={onLeave} />
-        )
-      }
-      controls={
-        isConnected && (
-          <CallControls canEnd={canModerate} you={you} connection={connection} onLeave={leave}>
-            {you?.role === UserRole.Student && <HandToggle lessonId={lessonId} isRaised={you.handRaisedAt !== null} />}
-            {canModerate && <EndCallButton isPending={isEnding} error={endError} onEnd={end} />}
-          </CallControls>
-        )
-      }
-    />
+    <ShowPanelContext value={layout.show}>
+      <CallWorkspace
+        panels={[...panels, ...shownPanels]}
+        layout={layout}
+        notices={
+          isConnected && (
+            <CallNotices
+              closesWithoutTutorAt={closesWithoutTutorAt}
+              lessonId={lessonId}
+              state={state}
+              connection={connection}
+              canModerate={canModerate}
+            />
+          )
+        }
+        video={
+          isConnected ? (
+            <>
+              <div role="status" className="sr-only">
+                {t("connected")}
+              </div>
+              <CallStage lessonId={lessonId} participants={state.participants} canModerate={canModerate} />
+            </>
+          ) : (
+            <Connecting text={isEnding ? t("ending") : t("reconnecting")} onLeave={onLeave} />
+          )
+        }
+        controls={
+          isConnected && (
+            <CallControls canEnd={canModerate} you={you} connection={connection} onLeave={leave}>
+              {you?.role === UserRole.Student && (
+                <HandToggle lessonId={lessonId} isRaised={you.handRaisedAt !== null} />
+              )}
+              {canModerate && <EndCallButton isPending={isEnding} error={endError} onEnd={end} />}
+            </CallControls>
+          )
+        }
+      />
+    </ShowPanelContext>
   );
 }
 

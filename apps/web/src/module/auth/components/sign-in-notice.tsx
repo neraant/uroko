@@ -19,5 +19,8 @@ export function SignInNotice() {
   if (params.has("confirmed")) {
     return <Banner variant="success" title={t("confirmed")} />;
   }
+  if (params.has("deleted")) {
+    return <Banner variant="success" title={t("accountDeleted")} />;
+  }
   return params.has("reset") ? <Banner variant="success" title={t("passwordChanged")} /> : null;
 }

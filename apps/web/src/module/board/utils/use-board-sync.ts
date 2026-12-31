@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { BOARD_CHANGED_EVENT, boardChangedDataSchema, getBoardChannel } from "@workspace/contract/board/board.schema";
+import { BOARD_RIGHTS_CHANGED_EVENT } from "@workspace/contract/board/lesson-board.schema";
 import { useEffect, useRef, useState } from "react";
 import type * as Y from "yjs";
 import { fromBase64 } from "@/module/board/utils/base64";
@@ -9,7 +10,11 @@ import { BoardSync, type BoardSyncStateType } from "@/module/board/utils/board-s
 import { orpc } from "@/shared/orpc/orpc.client";
 import { useChannel } from "@/shared/realtime/use-channel";
 
-export function useBoardSync(id: string, doc: Y.Doc): BoardSyncStateType & { cursors: BoardCursors } {
+export function useBoardSync(
+  id: string,
+  doc: Y.Doc,
+  { keepWhenHidden }: { keepWhenHidden: boolean },
+): BoardSyncStateType & { cursors: BoardCursors } {
   const queryClient = useQueryClient();
   const [state, setState] = useState<BoardSyncStateType>({ status: "saved" });
   const syncRef = useRef<BoardSync>(null);
@@ -39,13 +44,22 @@ export function useBoardSync(id: string, doc: Y.Doc): BoardSyncStateType & { cur
     };
   }, [id, doc, cursors]);
 
+  function refreshRights() {
+    void queryClient.invalidateQueries({ queryKey: orpc.board.get.key({ input: { id } }) });
+    void queryClient.invalidateQueries({ queryKey: orpc.board.getDrawing.key({ input: { id } }) });
+  }
+
   useChannel(getBoardChannel(id), {
+    keepWhenHidden,
     onSync: () => {
       void syncRef.current?.refresh();
       cursors.announce();
-      void queryClient.invalidateQueries({ queryKey: orpc.board.get.key({ input: { id } }) });
+      refreshRights();
     },
     onEvent: ({ type, data }) => {
+      if (type === BOARD_RIGHTS_CHANGED_EVENT) {
+        refreshRights();
+      }
       if (type !== BOARD_CHANGED_EVENT) {
         return;
       }

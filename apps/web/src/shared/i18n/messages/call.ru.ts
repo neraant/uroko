@@ -69,6 +69,7 @@ export const callRu: TranslationType<typeof callEn> = {
     tutorAway: "Преподаватель вышел из звонка",
     closesAt: "Звонок закроется в {time}, если преподаватель не вернётся.",
     ending: "Завершаем звонок…",
+    shownToAll: "Для всех",
   },
   hand: {
     raise: "Поднять руку",
@@ -90,6 +91,10 @@ export const callRu: TranslationType<typeof callEn> = {
     enlarge: "Увеличить: {panel}",
     shrink: "Уменьшить: {panel}",
   },
+  material: {
+    show: "Показать всем",
+    shown: "Файл показан всем участникам урока",
+  },
   moderation: {
     manage: "Управление: {name}",
     mute: "Выключить микрофон",
@@ -103,6 +108,7 @@ export const callRu: TranslationType<typeof callEn> = {
     CALL_NOT_STUDENT: "Поднять руку может только ученик.",
     CALL_PARTICIPANT_NOT_FOUND: "Этого ученика больше нет в уроке.",
     CALL_NOT_OPEN: "Сейчас войти в этот звонок нельзя. Вернитесь назад, чтобы узнать причину.",
+    CALL_MATERIAL_NOT_VIEWABLE: "Файлы такого типа не открываются в звонке.",
     CALL_VIDEO_UNAVAILABLE:
       "Видеозвонки сейчас не работают. Попробуйте через несколько минут. Если не поможет, договоритесь провести урок по-другому.",
   },

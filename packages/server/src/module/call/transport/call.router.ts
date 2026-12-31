@@ -9,6 +9,7 @@ import type { ListRemovedParticipantsUseCase } from "#src/module/call/applicatio
 import type { MuteParticipantUseCase } from "#src/module/call/application/mute-participant.use-case";
 import type { RemoveParticipantUseCase } from "#src/module/call/application/remove-participant.use-case";
 import type { SetHandUseCase } from "#src/module/call/application/set-hand.use-case";
+import type { ShowMaterialUseCase } from "#src/module/call/application/show-material.use-case";
 import { authedMiddleware, type RequestContextType, requestContextMiddleware } from "#src/shared/orpc/orpc.middleware";
 
 const os = implement(callContract).$context<RequestContextType>().use(requestContextMiddleware).use(authedMiddleware);
@@ -19,6 +20,7 @@ type CallRouterDepsType = {
   leaveCall: LeaveCallUseCase;
   endCall: EndCallUseCase;
   setHand: SetHandUseCase;
+  showMaterial: ShowMaterialUseCase;
   muteParticipant: MuteParticipantUseCase;
   removeParticipant: RemoveParticipantUseCase;
   letParticipantBack: LetParticipantBackUseCase;
@@ -33,6 +35,7 @@ export function createCallRouter(useCases: CallRouterDepsType) {
     end: os.end.handler(({ input, context }) => useCases.endCall.execute(context.scope, input)),
     setHand: os.setHand.handler(({ input, context }) => useCases.setHand.setOwn(context.scope, input)),
     lowerHand: os.lowerHand.handler(({ input, context }) => useCases.setHand.lower(context.scope, input)),
+    showMaterial: os.showMaterial.handler(({ input, context }) => useCases.showMaterial.execute(context.scope, input)),
     mute: os.mute.handler(({ input, context }) => useCases.muteParticipant.execute(context.scope, input)),
     remove: os.remove.handler(({ input, context }) => useCases.removeParticipant.execute(context.scope, input)),
     letBack: os.letBack.handler(({ input, context }) => useCases.letParticipantBack.execute(context.scope, input)),

@@ -25,7 +25,8 @@ export const chatEn = {
   },
   lesson: {
     title: "Chat",
-    empty: "Messages with the participants will appear here.",
+    empty: "The chat will open here when the student joins Uroko.",
+    backToChat: "Back to the chat",
   },
   room: {
     messages: "Messages",

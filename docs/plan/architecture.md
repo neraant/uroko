@@ -33,16 +33,16 @@ A module owns its tables. Others reach it through `<module>.api.ts`. In web, mod
 
 Only the foundation edits the container. The factory of every module returns the same set from the start, and a feature fills it inside its own folder:
 
-| Field        | What it is                                                                  |
-| ------------ | --------------------------------------------------------------------------- |
-| `api`        | functions for other modules                                                 |
-| `router`     | contract procedures                                                         |
-| `events`     | handlers of bus events                                                      |
-| `outbox`     | handlers of queue rows by kind                                              |
-| `sweep`      | sweep steps                                                                 |
-| `fileAccess` | who may open a file attached to this module's objects                       |
-| `channels`   | who may listen to this module's channel                                     |
-| `deletion`   | what is lost when a user is deleted and what to delete outside the database |
+| Field        | What it is                                                   |
+| ------------ | ------------------------------------------------------------ |
+| `api`        | functions for other modules                                  |
+| `router`     | contract procedures                                          |
+| `events`     | handlers of bus events                                       |
+| `outbox`     | handlers of queue rows by kind                               |
+| `sweep`      | sweep steps                                                  |
+| `fileAccess` | who may open a file attached to this module's objects        |
+| `channels`   | who may listen to this module's channel                      |
+| `deletion`   | what is lost when a user is deleted and what to do before it |
 
 The types are in `packages/server/src/shared/module/app.module.ts`. `app.container.ts` registers `outbox`, `sweep` and `events`. The modules `file` and `profile` read `fileAccess` and `deletion` of the others themselves.
 

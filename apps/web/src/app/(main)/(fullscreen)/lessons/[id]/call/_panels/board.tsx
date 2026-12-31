@@ -1,18 +1,21 @@
 "use client";
 
-import { Typography } from "@workspace/design-system/components/ui/typography";
-import { useTranslations } from "next-intl";
+import { Suspense } from "react";
+import { CallBoards } from "@/module/board/components/call-boards";
+import type { PendingImageType } from "@/module/board/utils/use-pending-image";
+import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 
 type BoardPanelProps = {
   lessonId: string;
+  pendingImage?: PendingImageType;
 };
 
-export function BoardPanel(_props: BoardPanelProps) {
-  const t = useTranslations("board.lesson");
-
+export function BoardPanel({ lessonId, pendingImage }: BoardPanelProps) {
   return (
-    <Typography variant="text-sm" color="muted">
-      {t("empty")}
-    </Typography>
+    <SectionErrorBoundary>
+      <Suspense fallback={<CallBoards.Skeleton />}>
+        <CallBoards lessonId={lessonId} pendingImage={pendingImage} />
+      </Suspense>
+    </SectionErrorBoundary>
   );
 }

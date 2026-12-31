@@ -1,7 +1,8 @@
 import type { BoardKindType, BoardListItemType } from "@workspace/contract/board/board.schema";
+import type { LessonBoardInputType, UpdateLessonBoardInputType } from "@workspace/contract/board/lesson-board.schema";
 import type { LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
+import type { BoardInLessonType, BoardType, LessonBoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { KeysetType } from "#src/shared/pagination/keyset.cursor";
@@ -31,6 +32,34 @@ export type BoardRepositoryType = {
   appendChange(id: string, change: Uint8Array): Promise<void>;
 };
 
+export type DrawingPermissionType = { studentId: string; canDraw: boolean };
+
+export type LessonBoardRepositoryType = {
+  listOfLesson(lessonId: string): Promise<LessonBoardType[]>;
+  listLessonIds(boardId: string): Promise<string[]>;
+  listBoardIds(lessonId: string): Promise<string[]>;
+  attach(link: LessonBoardInputType): Promise<void>;
+  updateInLesson(input: UpdateLessonBoardInputType): Promise<boolean>;
+  detach(link: LessonBoardInputType): Promise<boolean>;
+  listPermissions(boardId: string): Promise<Map<string, boolean>>;
+  saveDrawingForEveryone(boardId: string, isEnabled: boolean): Promise<void>;
+  savePermission(boardId: string, permission: DrawingPermissionType): Promise<void>;
+};
+
+type BoardLockType = { lockOfTutor(board: Pick<BoardType, "id" | "tutorId">): Promise<boolean> };
+
+export type BoardCreationTransactionType = <T>(
+  work: (repos: {
+    boards: Pick<BoardRepositoryType, "insert"> & Pick<LessonBoardRepositoryType, "attach">;
+  }) => Promise<T>,
+) => Promise<T>;
+
+export type BoardDrawingTransactionType = <T>(
+  work: (repos: {
+    boards: BoardLockType & Pick<LessonBoardRepositoryType, "saveDrawingForEveryone" | "savePermission">;
+  }) => Promise<T>,
+) => Promise<T>;
+
 export type BoardCompactionRepositoryType = Pick<BoardRepositoryType, "measure"> & {
   lock(id: string, options: { skipLocked: boolean }): Promise<boolean>;
   findState(id: string): Promise<Uint8Array | null>;
@@ -51,19 +80,35 @@ export type BoardImageTransactionType = <T>(
 
 export type BoardCopyTransactionType = <T>(
   work: (repos: {
-    boards: Pick<BoardRepositoryType, "insert" | "listChanges"> & {
-      lockOfTutor(board: Pick<BoardType, "id" | "tutorId">): Promise<boolean>;
-    };
+    boards: BoardLockType &
+      Pick<BoardRepositoryType, "insert" | "listChanges"> &
+      Pick<LessonBoardRepositoryType, "attach">;
     files: Pick<FilePortType, "copyFiles">;
   }) => Promise<T>,
 ) => Promise<T>;
 
 export type OpenedLessonType = {
-  lesson: { id: string; status: LessonStatusType };
+  lesson: {
+    id: string;
+    status: LessonStatusType;
+    groupId: string | null;
+    participants: { studentId: string }[];
+  };
   access: "full" | "readOnly" | "history";
   studentId: string | null;
 };
 
 export type LessonPortType = {
   openMany(scope: ScopeType, ids: string[]): Promise<OpenedLessonType[]>;
+};
+
+export type StudentPortType = {
+  listOfTutor(
+    tutorId: string,
+    ids: string[],
+  ): Promise<{ id: string; userId: string | null; name: string; access: "active" | "archived" | "disconnected" }[]>;
+};
+
+export type GroupPortType = {
+  find(id: string): Promise<{ members: { studentId: string }[] } | null>;
 };

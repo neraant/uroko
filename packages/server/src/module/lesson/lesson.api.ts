@@ -59,6 +59,7 @@ import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppEventNameType, AppEventType } from "#src/shared/event/app.event";
 import { FileTarget, type FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
+import { countLessonsOfStudents, countLessonsOfTutor } from "#src/module/lesson/infrastructure/lesson-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
@@ -236,6 +237,14 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       [FileTarget.Lesson]: async (scope, id, tx) => canOpenMaterials(await createReads(tx).open(scope, id)),
     },
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => {
+          const cards = await modules().student.api.listOfUser(userId);
+          const studentIds = cards.map(({ id }) => id);
+          return { lessons: (await countLessonsOfTutor(db, userId)) + (await countLessonsOfStudents(db, studentIds)) };
+        },
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

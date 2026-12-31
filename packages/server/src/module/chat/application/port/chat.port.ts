@@ -1,4 +1,4 @@
-import type { WorkspaceType } from "@workspace/contract/shared/scope.schema";
+import type { ScopeType, WorkspaceType } from "@workspace/contract/shared/scope.schema";
 import type { ChatType, MessageType, MessageWindowType } from "#src/module/chat/domain/chat.entity";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
@@ -16,6 +16,13 @@ export type ChatStudentType = {
   archivedAt: Date | null;
 };
 
+export type ChatLessonPortType = {
+  open(
+    scope: Pick<ScopeType, "workspace">,
+    id: string,
+  ): Promise<{ lesson: { studentId: string | null; groupId: string | null } } | null>;
+};
+
 export type ChatPeopleType = {
   findStudent(studentId: string): Promise<ChatStudentType | null>;
   findGroup(groupId: string): Promise<{ tutorId: string; studentIds: string[] } | null>;
@@ -31,6 +38,7 @@ export type ChatMemberType = {
 export type ChatRepositoryType = {
   lockForMember(chatId: string, userId: string): Promise<ChatType | null>;
   findForMember(chatId: string, userId: string): Promise<ChatType | null>;
+  findIdForMember(owner: { studentId: string | null; groupId: string | null }, userId: string): Promise<string | null>;
   findMember(chatId: string, userId: string): Promise<ChatMemberType | null>;
   listByMember(userId: string): Promise<ChatSummaryType[]>;
   summarizeForMember(chatId: string, userId: string, window: MessageWindowType): Promise<ChatSummaryType | null>;

@@ -1,3 +1,4 @@
+import type { FileDtoType, GetFileInputType } from "@workspace/contract/file/file.schema";
 import type { ScopeType, WorkspaceType } from "@workspace/contract/shared/scope.schema";
 import type { CallLessonType, CallSessionType } from "#src/module/call/domain/call.policy";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
@@ -32,6 +33,10 @@ export type LessonPortType = {
     scope: Pick<ScopeType, "workspace">,
     id: string,
   ): Promise<{ lesson: CallLessonType; access: "full" | "readOnly" | "history" } | null>;
+};
+
+export type CallFilePortType = {
+  getFile(scope: ScopeType, input: GetFileInputType): Promise<Pick<FileDtoType, "name">>;
 };
 
 export type UserPortType = {

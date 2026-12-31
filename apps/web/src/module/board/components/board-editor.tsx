@@ -9,12 +9,14 @@ import { Button } from "@workspace/design-system/components/ui/button";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { cn } from "@workspace/design-system/lib/utils";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import * as Y from "yjs";
 import { BoardCanvas } from "@/module/board/components/board-canvas";
 import { BoardStatus } from "@/module/board/components/board-status";
+import { DrawingDialog } from "@/module/board/components/drawing-dialog";
 import { ImageUploads } from "@/module/board/components/image-uploads";
 import { useBoardSync } from "@/module/board/utils/use-board-sync";
+import type { PendingImageType } from "@/module/board/utils/use-pending-image";
 import { useImageUploads } from "@/module/board/utils/use-image-uploads";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 
@@ -30,7 +32,7 @@ const CALM_LOOK = cn(
   "[&_.sidebar-trigger]:hidden!",
 );
 
-const PHONE_TOOLBAR = "max-sm:[&_.App-toolbar-container_[class*=icon]]:size-6!";
+const NARROW_TOOLBAR = "@max-md:[&_.App-toolbar-container_[class*=icon]]:size-6!";
 
 const HIDDEN_CONTROLS = cn(
   "[&_.UserList]:hidden!",
@@ -42,10 +44,12 @@ const HIDDEN_CONTROLS = cn(
 type BoardEditorProps = {
   board: BoardDtoType;
   content: Uint8Array;
+  panelAction?: ReactNode;
+  pendingImage?: PendingImageType;
   onReload: VoidFunction;
 };
 
-export function BoardEditor({ board, content, onReload }: BoardEditorProps) {
+export function BoardEditor({ board, content, panelAction, pendingImage, onReload }: BoardEditorProps) {
   const t = useTranslations("board.card");
   const toErrorMessage = useErrorMessage();
   const [doc] = useState(() => {
@@ -55,19 +59,28 @@ export function BoardEditor({ board, content, onReload }: BoardEditorProps) {
     }
     return opened;
   });
-  const sync = useBoardSync(board.id, doc);
+  const isInPanel = panelAction !== undefined;
+  const sync = useBoardSync(board.id, doc, { keepWhenHidden: isInPanel });
   const { upload, ...images } = useImageUploads(board.id);
 
   return (
-    <Column className="flex-1">
+    <Column className="min-h-0 flex-1">
       <Row justify="between">
         <Row gap="sm" minWidth="0">
-          <Typography as="h1" variant="heading-md" className="min-w-0 break-words">
+          {panelAction}
+          <Typography
+            as={isInPanel ? "h3" : "h1"}
+            variant={isInPanel ? "label" : "heading-md"}
+            className="min-w-0 break-words"
+          >
             {board.name}
           </Typography>
           {board.kind === BoardKind.Template && <Badge variant="secondary">{t("template")}</Badge>}
         </Row>
-        <BoardStatus status={sync.status} />
+        <Row gap="sm">
+          {board.isTutor && board.kind === BoardKind.Board && <DrawingDialog boardId={board.id} />}
+          <BoardStatus status={sync.status} canDraw={board.canDraw} />
+        </Row>
       </Row>
       {sync.status === "rejected" && (
         <Banner
@@ -82,19 +95,21 @@ export function BoardEditor({ board, content, onReload }: BoardEditorProps) {
           {t("notSaved")}
         </Banner>
       )}
-      <Column className="relative min-h-96 flex-1">
+      <Column className={cn("@container relative flex-1", isInPanel ? "min-h-48" : "min-h-96")}>
         <Column
           className={cn(
             "absolute inset-0 overflow-hidden rounded-lg border",
             CALM_LOOK,
-            PHONE_TOOLBAR,
+            NARROW_TOOLBAR,
             HIDDEN_CONTROLS,
           )}
         >
           <BoardCanvas
+            boardId={board.id}
             doc={doc}
             cursors={sync.cursors}
             isReadOnly={!board.canDraw || sync.status === "rejected"}
+            pendingImage={pendingImage}
             onUpload={upload}
           />
         </Column>

@@ -74,6 +74,14 @@ const chatSchema = z.object({ id: z.uuid(), kind: z.enum(ChatKind), title: z.str
 export const getChatInputSchema = z.object({ id: z.uuid() });
 export type GetChatInputType = z.infer<typeof getChatInputSchema>;
 
+export const lessonChatInputSchema = z.object({ id: z.uuid().describe("Lesson") });
+export type LessonChatInputType = z.infer<typeof lessonChatInputSchema>;
+
+export const lessonChatDtoSchema = z.object({
+  chatId: z.uuid().nullable().describe("Null while the student of the lesson has no account"),
+});
+export type LessonChatDtoType = z.infer<typeof lessonChatDtoSchema>;
+
 export const chatDtoSchema = chatSchema.extend({
   readPosition: positionSchema.nullable().describe("Up to where the other side has read, only in a direct chat"),
   canWrite: z.boolean().describe("False for an archived student"),

@@ -7,7 +7,7 @@ import type { FileRepositoryType } from "#src/module/file/application/port/file.
 import { FileErrors } from "#src/module/file/domain/file.error";
 import type { StoragePortType } from "#src/shared/service/storage/storage.port";
 
-const UPLOAD_LINK_SECONDS = 15 * 60;
+export const UPLOAD_LINK_SECONDS = 15 * 60;
 
 export class CreateUploadUseCase {
   constructor(

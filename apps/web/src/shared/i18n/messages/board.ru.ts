@@ -60,6 +60,8 @@ export const boardRu: TranslationType<typeof boardEn> = {
     description: "На доске будет копия содержимого. Сам шаблон не изменится.",
   },
   deletion: {
+    inLessons:
+      "{count, plural, one {Доска пропадёт из # урока.} few {Доска пропадёт из # уроков.} many {Доска пропадёт из # уроков.} other {Доска пропадёт из # урока.}}",
     open: "Удалить",
     submit: "Удалить",
     board: {
@@ -82,6 +84,7 @@ export const boardRu: TranslationType<typeof boardEn> = {
     saving: "Сохраняем…",
     offline: "Нет связи. Продолжайте рисовать, сохраним позже",
     rejected: "Не сохранено",
+    viewOnly: "Только просмотр",
   },
   tool: {
     stickyNote: "Стикер",
@@ -95,12 +98,42 @@ export const boardRu: TranslationType<typeof boardEn> = {
     [BoardErrorCode.DrawingForbidden]: "Рисовать на этой доске сейчас нельзя",
     [BoardErrorCode.ChangeInvalid]: "Не удалось сохранить изменение. Обновите страницу",
     [BoardErrorCode.ChangeTooLarge]: "Изменение слишком большое. Добавляйте меньше за один раз",
+    [BoardErrorCode.TemplateNotAttachable]: "Сам шаблон нельзя добавить в урок. Добавьте его копию",
     [BoardErrorCode.Full]: "На доске закончилось место. Продолжите на новой",
     [BoardErrorCode.TooManyImages]: "На доске слишком много изображений. Продолжите на новой",
     [BoardErrorCode.ImageNotSupported]: "Не удалось открыть изображение. Выберите файл JPEG, PNG, GIF или WebP",
   },
   lesson: {
+    insertImage: "Вставить на доску",
+    chooseForImage: "Выберите доску для изображения",
+    cancelImage: "Не вставлять",
     title: "Доски",
-    empty: "Здесь появятся доски этого урока.",
+    empty: "Здесь появятся доски, которые откроет преподаватель.",
+    emptyTutor: "Добавьте доску. Ученики не увидят её, пока вы её не откроете.",
+    open: "Открыта ученикам",
+    drawAfter: "Ученики могут рисовать после урока",
+    drawingIsOff: "На этой доске рисование выключено. Откройте её и выберите, кто может рисовать.",
+    remove: "Убрать доску «{name}» из урока",
+    removed: "Доска убрана из урока и осталась в библиотеке",
+    backToList: "Назад к доскам урока",
+    add: {
+      open: "Добавить доску",
+      board: "Из моих досок",
+      template: "Из шаблона",
+      hidden: "Ученики не увидят её, пока вы её не откроете.",
+      alreadyAdded: "Уже добавлена",
+      empty: {
+        board: "В библиотеке пока нет досок.",
+        template: "Шаблонов пока нет.",
+      },
+    },
+  },
+  drawing: {
+    open: "Кто рисует",
+    title: "Кто может рисовать",
+    description: "Первый переключатель меняет настройку у всех учеников. Вы можете рисовать всегда.",
+    everyone: "Все ученики могут рисовать",
+    students: "Ученики",
+    empty: "Ученики появятся здесь, когда доска будет добавлена в урок.",
   },
 };

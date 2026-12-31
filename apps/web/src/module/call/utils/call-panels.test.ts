@@ -5,6 +5,7 @@ import {
   CLOSED_PANELS,
   getMainPanel,
   getVisiblePanels,
+  showPanel,
   togglePanel,
   toggleSize,
   PANELS_WITHOUT_VIDEO,
@@ -45,6 +46,13 @@ describe("call panels", () => {
   it("starts with the board alone on a phone when there is no video", () => {
     expect(getVisiblePanels(PANELS_WITHOUT_VIDEO, true)).toEqual(["board"]);
     expect(getMainPanel(PANELS_WITHOUT_VIDEO, { isPhone: true, hasVideo: false })).toBeNull();
+  });
+
+  it("opens a shown panel enlarged, next to the open ones, and never closes it", () => {
+    const shown = showPanel(openPanels(["chat"], false), "shown", false);
+    expect(shown).toEqual({ open: ["chat", "shown"], enlarged: "shown" });
+    expect(showPanel(toggleSize(shown, "shown"), "shown", false)).toEqual(shown);
+    expect(getVisiblePanels(showPanel(openPanels(["chat"], true), "shown", true), true)).toEqual(["shown"]);
   });
 
   it("keeps one panel enlarged until it is made smaller or closed", () => {

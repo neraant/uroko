@@ -66,6 +66,7 @@ export const callEn = {
     tutorAway: "The tutor has left the call",
     closesAt: "The call closes at {time} if the tutor doesn’t return.",
     ending: "Ending the call…",
+    shownToAll: "Shown to all",
   },
   hand: {
     raise: "Raise hand",
@@ -87,6 +88,10 @@ export const callEn = {
     enlarge: "Enlarge: {panel}",
     shrink: "Make smaller: {panel}",
   },
+  material: {
+    show: "Show to everyone",
+    shown: "The file is shown to everyone in the lesson",
+  },
   moderation: {
     manage: "Manage {name}",
     mute: "Mute microphone",
@@ -100,6 +105,7 @@ export const callEn = {
     CALL_NOT_STUDENT: "Only a student can raise a hand.",
     CALL_PARTICIPANT_NOT_FOUND: "This student isn’t in the lesson any more.",
     CALL_NOT_OPEN: "You can’t join this call right now. Go back to see why.",
+    CALL_MATERIAL_NOT_VIEWABLE: "This type of file doesn’t open in the call.",
     CALL_VIDEO_UNAVAILABLE:
       "Video calls don’t work right now. Try again in a few minutes. If it doesn’t help, agree on another way to hold the lesson.",
   },

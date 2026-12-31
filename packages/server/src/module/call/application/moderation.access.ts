@@ -13,12 +13,16 @@ export class ModerationAccess {
     private readonly users: UserPortType,
   ) {}
 
-  async findActiveCallAsModerator(scope: ScopeType, input: CallInputType): Promise<CallSessionType | null> {
-    const { lesson, session } = await this.getCall.execute(scope, input);
-    if (!canModerate(lesson, scope.actor)) {
+  async openAsModerator(scope: ScopeType, input: CallInputType): ReturnType<GetCallUseCase["execute"]> {
+    const call = await this.getCall.execute(scope, input);
+    if (!canModerate(call.lesson, scope.actor)) {
       throw CallErrors.notModerator();
     }
-    return session;
+    return call;
+  }
+
+  async findActiveCallAsModerator(scope: ScopeType, input: CallInputType): Promise<CallSessionType | null> {
+    return (await this.openAsModerator(scope, input)).session;
   }
 
   async openStudent(scope: ScopeType, { id, userId }: CallParticipantInputType): Promise<CallSessionType> {

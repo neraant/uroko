@@ -13,7 +13,7 @@ import type {
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useLocale } from "next-intl";
 import { useTheme } from "next-themes";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { NamedBoardCursorType } from "@workspace/contract/board/board.schema";
 import type * as Y from "yjs";
 import { StickyNoteButton } from "@/module/board/components/sticky-note-button";
@@ -21,6 +21,7 @@ import { BoardBinding } from "@/module/board/utils/board-binding";
 import type { BoardCursors } from "@/module/board/utils/board-cursors";
 import { BoardImageLoader } from "@/module/board/utils/board-image-loader";
 import { loadBoardImage } from "@/module/board/utils/board-images";
+import { type PendingImageType, usePendingImage } from "@/module/board/utils/use-pending-image";
 import { createExcalidrawScene } from "@/module/board/utils/excalidraw-scene";
 import "@excalidraw/excalidraw/index.css";
 
@@ -68,18 +69,25 @@ const findMissingImages = (elements: readonly ExcalidrawElement[], files: Binary
   );
 
 type BoardCanvasProps = {
+  boardId: string;
   doc: Y.Doc;
   cursors: BoardCursors;
   isReadOnly: boolean;
+  pendingImage?: PendingImageType;
   onUpload: (file: File) => Promise<BinaryFileData>;
 };
 
-export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasProps) {
+export function BoardCanvas({ boardId, doc, cursors, isReadOnly, pendingImage, onUpload }: BoardCanvasProps) {
   const locale = useLocale();
   const { resolvedTheme } = useTheme();
   const apiRef = useRef<ExcalidrawImperativeAPI>(null);
   const bindingRef = useRef<BoardBinding>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const imageLoaderRef = useRef<BoardImageLoader<BinaryFileData>>(null);
+
+  // Shown again after <Activity> hid it, Excalidraw reports changes before its loading is over, and then erases them.
+  const [showing, setShowing] = useState(0);
+  useLayoutEffect(() => () => setShowing((count) => count + 1), []);
 
   // A layout effect is cleaned up before Excalidraw clears its scene, so the last changes still reach the document.
   useLayoutEffect(() => {
@@ -90,6 +98,7 @@ export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasP
       window.removeEventListener("beforeunload", flush, { capture: true });
       bindingRef.current?.destroy();
       bindingRef.current = null;
+      setIsLoaded(false);
       imageLoaderRef.current?.close();
       imageLoaderRef.current = null;
     };
@@ -105,6 +114,8 @@ export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasP
     () => cursors.watch((others) => apiRef.current?.updateScene({ collaborators: toCollaborators(others) })),
     [cursors],
   );
+
+  usePendingImage({ boardId, image: pendingImage, isReady: isLoaded && !isReadOnly, apiRef });
 
   async function addImage(file: File): Promise<BinaryFileData> {
     const image = await onUpload(file);
@@ -142,12 +153,14 @@ export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasP
       bindingRef.current.schedule();
     } else if (apiRef.current) {
       bindingRef.current = new BoardBinding(doc, createExcalidrawScene(apiRef.current), isReadOnly);
+      setIsLoaded(true);
       apiRef.current.scrollToContent(undefined, { fitToViewport: false });
     }
   }
 
   return (
     <Excalidraw
+      key={showing}
       excalidrawAPI={(api) => {
         apiRef.current = api;
       }}

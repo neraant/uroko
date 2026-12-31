@@ -4,18 +4,16 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { BoardKind, type BoardKindType } from "@workspace/contract/board/board.schema";
 import { BoardIllustration } from "@workspace/design-system/components/illustrations/illustrations";
 import { Column } from "@workspace/design-system/components/layout/column";
-import { Button } from "@workspace/design-system/components/ui/button";
 import { Card } from "@workspace/design-system/components/ui/card";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
-import { FormError } from "@workspace/design-system/components/ui/form-error";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
 import { BoardItem } from "@/module/board/components/board-item";
+import { BoardLoadMore } from "@/module/board/components/board-load-more";
 import { CreateBoardButton } from "@/module/board/components/create-board-button";
-import { useErrorMessage } from "@/shared/error/use-error-message";
-import { orpc } from "@/shared/orpc/orpc.client";
+import { boardListQuery } from "@/module/board/utils/board-list.query";
 
 const SKELETON_ROWS = 3;
 
@@ -26,15 +24,7 @@ type BoardListProps = {
 export function BoardList({ kind }: BoardListProps) {
   use(browser());
   const t = useTranslations("board");
-  const toErrorMessage = useErrorMessage();
-  const list = useSuspenseInfiniteQuery(
-    orpc.board.list.infiniteOptions({
-      input: (cursor: string | undefined) => ({ kind, cursor }),
-      initialPageParam: undefined,
-      getNextPageParam: ({ nextCursor }) => nextCursor,
-      staleTime: 0,
-    }),
-  );
+  const list = useSuspenseInfiniteQuery(boardListQuery(kind));
   const boards = list.data.pages.flatMap((page) => page.items);
 
   return (
@@ -54,29 +44,7 @@ export function BoardList({ kind }: BoardListProps) {
           ))}
         </Column>
       )}
-      {list.isError && (
-        <>
-          <FormError>{toErrorMessage(list.error)}</FormError>
-          <Button
-            variant="outline"
-            className="self-center"
-            disabled={list.isFetching}
-            onClick={() => (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch())}
-          >
-            {t("library.retry")}
-          </Button>
-        </>
-      )}
-      {list.hasNextPage && !list.isError && (
-        <Button
-          variant="outline"
-          className="self-center"
-          disabled={list.isFetching}
-          onClick={() => list.fetchNextPage()}
-        >
-          {t("library.loadMore")}
-        </Button>
-      )}
+      <BoardLoadMore list={list} />
     </Column>
   );
 }

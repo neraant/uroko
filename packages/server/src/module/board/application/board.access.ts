@@ -7,7 +7,7 @@ import { BoardErrors } from "#src/module/board/domain/board.error";
 
 const CACHE_TTL_MS = 5000;
 
-type BoardRightsType = { kind: BoardKindType; name: string; canDraw: boolean };
+type BoardRightsType = { kind: BoardKindType; name: string; canDraw: boolean; isTutor: boolean };
 type CacheEntryType = { rights: BoardRightsType; expiresAt: number };
 
 export class BoardAccess {
@@ -72,7 +72,7 @@ export class BoardAccess {
       return null;
     }
     if (board.tutorId === workspace.userId) {
-      return { kind: board.kind, name: board.name, canDraw: true };
+      return { kind: board.kind, name: board.name, canDraw: true, isTutor: true };
     }
     if (workspace.role !== UserRole.Student || board.workId !== null) {
       return null;
@@ -95,6 +95,6 @@ export class BoardAccess {
         (lesson.status === LessonStatus.Scheduled || attachments.get(lesson.id)?.isDrawableAfterLesson),
     );
     const isAllowed = (await this.boards.findCanDraw(id, studentId)) ?? board.isDrawingEnabled;
-    return { kind: board.kind, name: board.name, canDraw: isDrawingTime && isAllowed };
+    return { kind: board.kind, name: board.name, canDraw: isDrawingTime && isAllowed, isTutor: false };
   }
 }

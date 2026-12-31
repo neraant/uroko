@@ -1,4 +1,5 @@
-import type { FileDtoType } from "@workspace/contract/file/file.schema";
+import type { FileDtoType, GetFileInputType } from "@workspace/contract/file/file.schema";
+import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { z } from "zod";
 import { CompleteUploadUseCase } from "#src/module/file/application/complete-upload.use-case";
@@ -8,6 +9,7 @@ import {
   DeleteAbandonedFilesUseCase,
 } from "#src/module/file/application/delete-abandoned-files.use-case";
 import { FileAccessChecker, type FileAccessSourceType } from "#src/module/file/application/file-access.checker";
+import { GetFileUseCase } from "#src/module/file/application/get-file.use-case";
 import { GetUsedSpaceUseCase } from "#src/module/file/application/get-used-space.use-case";
 import type { RecordingSpacePortType } from "#src/module/file/application/port/used-space.port";
 import { FileSpaceDrizzleRepository } from "#src/module/file/infrastructure/file-space.drizzle.repository";
@@ -19,6 +21,8 @@ import { createOpenFileHandler } from "#src/module/file/transport/open-file.hand
 import type { FileAccessPortType } from "#src/module/file/application/port/file.port";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
+import { queueFilesDeletion } from "#src/module/file/application/queue-files-deletion";
+import { countAttachedFiles, lockOwnedFiles } from "#src/module/file/infrastructure/owned-file.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 import type { StoragePortType } from "#src/shared/service/storage/storage.port";
@@ -37,17 +41,20 @@ export function createFileModule({ db, logger, services: { storage }, outbox, mo
   const files = new FileDrizzleRepository(db);
   const transaction = createFileTransaction({ db, modules, bindOutbox: outbox.bindTo });
   const openFile = new OpenFileUseCase(transaction, storage);
+  const getFile = new GetFileUseCase(transaction);
   const deleteAbandoned = new DeleteAbandonedFilesUseCase(transaction);
 
   return {
     api: {
       bindTo: (tx: TransactionType) =>
         createFilePort(new FileDrizzleRepository(tx), new FileAccessChecker(modules, tx)),
+      getFile: (scope: ScopeType, input: GetFileInputType) => getFile.execute(scope, input),
       handleOpen: createOpenFileHandler({ openFile, logger }),
     },
     router: createFileRouter({
       createUpload: new CreateUploadUseCase(files, storage),
       completeUpload: new CompleteUploadUseCase(files, storage),
+      getFile,
       getUsedSpace: new GetUsedSpaceUseCase(new FileSpaceDrizzleRepository(db), () => modules().recording.api),
     }),
     events: {},
@@ -57,7 +64,13 @@ export function createFileModule({ db, logger, services: { storage }, outbox, mo
     sweep: [{ name: DELETE_OBJECTS_JOB, run: (now) => deleteAbandoned.execute(now) }],
     fileAccess: {},
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => ({ files: await countAttachedFiles(db, userId) }),
+        beforeDelete: async (userId, tx) =>
+          queueFilesDeletion(await lockOwnedFiles(tx, userId), outbox.bindTo(tx), new Date()),
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }
 
