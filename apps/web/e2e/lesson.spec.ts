@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createUser, signIn, signUp, waitForForm, withDatabase } from "./helpers";
+import { inDays } from "./homework-helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -100,7 +101,7 @@ test("a tutor plans lessons, is warned about an overlap, and the student sees th
   await signIn(studentPage, student.email);
   await expect(studentPage).toHaveURL("/dashboard");
   await studentPage.setViewportSize({ width: 390, height: 844 });
-  await studentPage.goto("/calendar?view=list");
+  await studentPage.goto(`/calendar?view=list&date=${inDays(1).toISOString().slice(0, 10)}`);
   await expect(studentPage.getByText("Anna Petrova")).toBeVisible();
   await expect(studentPage.getByText("English A2")).toBeVisible();
   await expect(studentPage.getByRole("link", { name: "New lesson" })).toBeHidden();
