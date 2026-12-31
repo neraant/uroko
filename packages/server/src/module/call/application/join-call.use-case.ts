@@ -6,36 +6,41 @@ import {
   CallStatus,
 } from "@workspace/contract/call/call.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
+import type { CallLifecycle } from "#src/module/call/application/call-lifecycle";
 import type { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
-import type { CallSessionRepositoryType, CallSessionType } from "#src/module/call/application/port/call.port";
+import type { CallSessionRepositoryType } from "#src/module/call/application/port/call.port";
 import { withVideo } from "#src/module/call/application/with-video";
 import { CallErrors } from "#src/module/call/domain/call.error";
 import {
+  type CallLessonType,
+  type CallSessionType,
   EMPTY_ROOM_TIMEOUT_SECONDS,
   MAX_PARTICIPANTS,
   TOKEN_LIFETIME_SECONDS,
 } from "#src/module/call/domain/call.policy";
-import type { RealtimePortType } from "#src/shared/service/realtime/realtime.port";
 import type { VideoPortType } from "#src/shared/service/video/video.port";
 
 type JoinCallDepsType = {
   getCall: GetCallUseCase;
   sessions: CallSessionRepositoryType;
+  lifecycle: CallLifecycle;
   video: VideoPortType;
-  realtime: RealtimePortType;
 };
 
 export class JoinCallUseCase {
   constructor(private readonly deps: JoinCallDepsType) {}
 
   async execute(scope: ScopeType, input: CallInputType): Promise<CallConnectionType> {
-    const { video } = this.deps;
+    const { video, sessions } = this.deps;
     const { lesson, role, status, session } = await this.deps.getCall.execute(scope, input);
     if (status !== CallStatus.Open) {
       throw CallErrors.notOpen();
     }
 
-    const { id: room } = await this.openRoom(session ?? { id: randomUUID(), lessonId: lesson.id });
+    const room = await this.openRoom(lesson, session);
+    if (session && scope.actor.userId === lesson.tutorId) {
+      await sessions.restartTutorAbsence(room, new Date());
+    }
     const attributes: CallAttributesType = { role };
     const token = await video.signToken({
       room,
@@ -47,24 +52,24 @@ export class JoinCallUseCase {
     return { serverUrl: video.serverUrl, token };
   }
 
-  private async openRoom(session: CallSessionType): Promise<CallSessionType> {
-    const { video, sessions, realtime } = this.deps;
+  private async openRoom(lesson: CallLessonType, session: CallSessionType | null): Promise<string> {
+    const { video, sessions, lifecycle } = this.deps;
+    const name = session?.id ?? randomUUID();
     await withVideo(
       video.ensureRoom({
-        name: session.id,
+        name,
         maxParticipants: MAX_PARTICIPANTS,
         emptyTimeoutSeconds: EMPTY_ROOM_TIMEOUT_SECONDS,
       }),
     );
 
-    if (await sessions.start(session)) {
-      await realtime.publish(`lesson:${session.lessonId}`, { type: "call.started" });
-      return session;
+    if (!session && (await lifecycle.start({ id: name, lessonId: lesson.id }))) {
+      return name;
     }
-    const active = await sessions.findActive(session.lessonId);
-    if (!active) {
+    const current = await sessions.findActiveOrLastEnded(lesson.id);
+    if (!current || current.endedAt) {
       throw CallErrors.notOpen();
     }
-    return active;
+    return current.id;
   }
 }

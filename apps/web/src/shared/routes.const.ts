@@ -19,6 +19,7 @@ export const routes = {
   newLesson: "/lessons/new",
   chats: "/chats",
   boards: "/boards",
+  boardTemplates: "/boards/templates",
   homework: "/homework",
   homeworkDrafts: "/homework/drafts",
   homeworkLibrary: "/homework/library",

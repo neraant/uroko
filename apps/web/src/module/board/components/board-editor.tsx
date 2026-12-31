@@ -1,8 +1,9 @@
 "use client";
 
-import type { BoardDtoType } from "@workspace/contract/board/board.schema";
+import { type BoardDtoType, BoardKind } from "@workspace/contract/board/board.schema";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Row } from "@workspace/design-system/components/layout/row";
+import { Badge } from "@workspace/design-system/components/ui/badge";
 import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { Typography } from "@workspace/design-system/components/ui/typography";
@@ -60,9 +61,12 @@ export function BoardEditor({ board, content, onReload }: BoardEditorProps) {
   return (
     <Column className="flex-1">
       <Row justify="between">
-        <Typography as="h1" variant="heading-md" className="min-w-0 break-words">
-          {board.name}
-        </Typography>
+        <Row gap="sm" minWidth="0">
+          <Typography as="h1" variant="heading-md" className="min-w-0 break-words">
+            {board.name}
+          </Typography>
+          {board.kind === BoardKind.Template && <Badge variant="secondary">{t("template")}</Badge>}
+        </Row>
         <BoardStatus status={sync.status} />
       </Row>
       {sync.status === "rejected" && (

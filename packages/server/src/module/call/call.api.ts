@@ -2,15 +2,20 @@ import { callInputSchema } from "@workspace/contract/call/call.schema";
 import { ChannelKind } from "@workspace/contract/shared/realtime.schema";
 import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
 import { z } from "zod";
+import { CallJob, CallLifecycle } from "#src/module/call/application/call-lifecycle";
 import { CheckParticipantUseCase } from "#src/module/call/application/check-participant.use-case";
+import { EndCallUseCase } from "#src/module/call/application/end-call.use-case";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
+import { HandleVideoEventUseCase } from "#src/module/call/application/handle-video-event.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
+import { LeaveCallUseCase } from "#src/module/call/application/leave-call.use-case";
 import { LetParticipantBackUseCase } from "#src/module/call/application/let-participant-back.use-case";
 import { ListRemovedParticipantsUseCase } from "#src/module/call/application/list-removed-participants.use-case";
 import { ModerationAccess } from "#src/module/call/application/moderation.access";
 import { MuteParticipantUseCase } from "#src/module/call/application/mute-participant.use-case";
-import type { LessonPortType, UserPortType } from "#src/module/call/application/port/call.port";
+import type { CallTransactionType, LessonPortType, UserPortType } from "#src/module/call/application/port/call.port";
 import { RemoveParticipantUseCase } from "#src/module/call/application/remove-participant.use-case";
+import { SetHandUseCase } from "#src/module/call/application/set-hand.use-case";
 import { CallRemovalDrizzleRepository } from "#src/module/call/infrastructure/call-removal.drizzle.repository";
 import { CallSessionDrizzleRepository } from "#src/module/call/infrastructure/call-session.drizzle.repository";
 import { createCallRouter } from "#src/module/call/transport/call.router";
@@ -34,6 +39,7 @@ type CallModuleDepsType = {
 
 const CHECK_PARTICIPANT_JOB = "call.checkParticipant";
 const checkParticipantDataSchema = z.object({ userId: z.string() });
+const sessionDataSchema = z.object({ sessionId: z.uuid() });
 
 export function createCallModule({ db, services: { video, realtime }, outbox, modules }: CallModuleDepsType) {
   const sessions = new CallSessionDrizzleRepository(db);
@@ -46,6 +52,10 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
   const getCall = new GetCallUseCase(sessions, removals, lessons);
   const checkParticipant = new CheckParticipantUseCase({ sessions, removals, lessons, users, video });
   const moderation = new ModerationAccess(getCall, lessons, users);
+  const transaction: CallTransactionType = (work) =>
+    db.transaction((tx) => work({ sessions: new CallSessionDrizzleRepository(tx), outbox: outbox.bindTo(tx) }));
+  const lifecycle = new CallLifecycle({ transaction, sessions, video, realtime });
+  const videoEvents = new HandleVideoEventUseCase({ sessions, lifecycle, checkParticipant, video });
 
   const queueCheck = ({ userId }: { userId: string }, tx: TransactionType): Promise<void> =>
     outbox.bindTo(tx).add({ kind: CHECK_PARTICIPANT_JOB, data: { userId } });
@@ -57,10 +67,13 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
   };
 
   return {
-    api: { handleVideoEvent: (event: VideoEventType) => checkParticipant.handleVideoEvent(event) },
+    api: { handleVideoEvent: (event: VideoEventType) => videoEvents.execute(event) },
     router: createCallRouter({
       getCall,
-      joinCall: new JoinCallUseCase({ getCall, sessions, video, realtime }),
+      joinCall: new JoinCallUseCase({ getCall, sessions, lifecycle, video }),
+      leaveCall: new LeaveCallUseCase(getCall, lifecycle),
+      endCall: new EndCallUseCase(moderation, lifecycle),
+      setHand: new SetHandUseCase(getCall, moderation, video),
       muteParticipant: new MuteParticipantUseCase(moderation, video),
       removeParticipant: new RemoveParticipantUseCase({ access: moderation, removals, video, realtime }),
       letParticipantBack: new LetParticipantBackUseCase(moderation, removals, realtime),
@@ -81,8 +94,17 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
           await checkParticipant.checkAllCalls(userId);
         },
       },
+      [CallJob.CheckTutor]: {
+        run: async ({ data }) => {
+          const { recheckAt } = await lifecycle.syncTutorPresenceById(sessionDataSchema.parse(data).sessionId);
+          return recheckAt ? { continueAt: recheckAt } : undefined;
+        },
+      },
+      [CallJob.CloseRoom]: {
+        run: ({ data }) => video.closeRoom(sessionDataSchema.parse(data).sessionId),
+      },
     },
-    sweep: [],
+    sweep: [{ name: "check-calls", run: () => lifecycle.checkAllCalls() }],
     fileAccess: {},
     channels: {
       [ChannelKind.Lesson]: async (scope, id) =>

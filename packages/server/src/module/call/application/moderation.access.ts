@@ -2,9 +2,9 @@ import { UserRole } from "@workspace/contract/auth/auth.schema";
 import type { CallInputType, CallParticipantInputType } from "@workspace/contract/call/call.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
-import type { CallSessionType, LessonPortType, UserPortType } from "#src/module/call/application/port/call.port";
+import type { LessonPortType, UserPortType } from "#src/module/call/application/port/call.port";
 import { CallErrors } from "#src/module/call/domain/call.error";
-import { canModerate } from "#src/module/call/domain/call.policy";
+import { type CallSessionType, canModerate } from "#src/module/call/domain/call.policy";
 
 export class ModerationAccess {
   constructor(

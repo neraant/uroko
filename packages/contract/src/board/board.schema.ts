@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createPageSchema, paginationInputSchema } from "#src/shared/pagination.schema";
 import { ChannelKind, type ChannelType } from "#src/shared/realtime.schema";
 import { textSchema } from "#src/shared/text.schema";
 
@@ -9,12 +10,47 @@ export const boardIdSchema = z.uuid();
 // Keeps the parser away from huge requests. The exact limits have their own error codes.
 const bytesSchema = z.base64().max(2 * MAX_BOARD_CHANGE_BYTES);
 
-export const createBoardInputSchema = z.object({ name: textSchema.min(1).max(120) });
+export const BoardKind = { Board: "board", Template: "template" } as const;
+export const boardKindSchema = z.enum(BoardKind);
+export type BoardKindType = z.infer<typeof boardKindSchema>;
+
+export const BOARD_NAME_MAX_LENGTH = 120;
+export const boardNameSchema = textSchema.min(1).max(BOARD_NAME_MAX_LENGTH);
+
+export const createBoardInputSchema = z.object({ name: boardNameSchema });
 export type CreateBoardInputType = z.infer<typeof createBoardInputSchema>;
 
-export const getBoardInputSchema = z.object({ id: boardIdSchema });
+export const boardIdInputSchema = z.object({ id: boardIdSchema });
+export type BoardIdInputType = z.infer<typeof boardIdInputSchema>;
 
-export const boardDtoSchema = z.object({ id: boardIdSchema, name: z.string(), canDraw: z.boolean() });
+export const renameBoardInputSchema = boardIdInputSchema.extend({ name: boardNameSchema });
+export type RenameBoardInputType = z.infer<typeof renameBoardInputSchema>;
+
+export const copyBoardInputSchema = renameBoardInputSchema.extend({
+  kind: boardKindSchema.describe("What the copy becomes, whatever the source is"),
+});
+export type CopyBoardInputType = z.infer<typeof copyBoardInputSchema>;
+
+export const listBoardsInputSchema = paginationInputSchema.extend({ kind: boardKindSchema });
+export type ListBoardsInputType = z.infer<typeof listBoardsInputSchema>;
+
+export const boardListItemSchema = z.object({
+  id: boardIdSchema,
+  kind: boardKindSchema,
+  name: z.string(),
+  changedAt: z.date(),
+});
+export type BoardListItemType = z.infer<typeof boardListItemSchema>;
+
+export const boardPageSchema = createPageSchema(boardListItemSchema);
+export type BoardPageType = z.infer<typeof boardPageSchema>;
+
+export const boardDtoSchema = z.object({
+  id: boardIdSchema,
+  kind: boardKindSchema,
+  name: z.string(),
+  canDraw: z.boolean(),
+});
 export type BoardDtoType = z.infer<typeof boardDtoSchema>;
 
 export const readBoardInputSchema = z.object({ id: boardIdSchema, stateVector: bytesSchema.optional() });

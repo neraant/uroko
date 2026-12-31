@@ -32,6 +32,7 @@ export type CallParticipantType = {
   screen: Track | null;
   sounds: Track[];
   isMicrophoneOn: boolean;
+  handRaisedAt: string | null;
   isSpeaking: boolean;
   isConnectionWeak: boolean;
 };
@@ -250,17 +251,19 @@ function toCallParticipant(participant: Participant): CallParticipantType {
     return publication && !publication.isMuted ? (publication.track ?? null) : null;
   };
   const camera = findTrack(Track.Source.Camera);
+  const callAttributes = callAttributesSchema.safeParse(attributes).data;
   const sounds = [findTrack(Track.Source.Microphone), findTrack(Track.Source.ScreenShareAudio)];
 
   return {
     id: identity,
     name: name ?? "",
-    role: callAttributesSchema.safeParse(attributes).data?.role,
+    role: callAttributes?.role,
     isYou: isLocal,
     camera,
     screen: findTrack(Track.Source.ScreenShare),
     sounds: isLocal ? [] : sounds.filter((sound) => sound !== null),
     isMicrophoneOn: participant.isMicrophoneEnabled,
+    handRaisedAt: callAttributes?.handRaisedAt ?? null,
     isSpeaking: participant.isSpeaking,
     isConnectionWeak:
       connectionQuality === ConnectionQuality.Poor ||

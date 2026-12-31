@@ -151,7 +151,7 @@ All money is an integer in minor units and a currency code. All moments are `tim
 | `/groups`, `/groups/[id]`                                                                                                          | tutor                          |
 | `/calendar`, `/lessons/[id]`, `/lessons/[id]/call`                                                                                 | tutor and student              |
 | `/chats`, `/chats/[id]`                                                                                                            | tutor and student              |
-| `/boards`, `/boards/[id]`                                                                                                          | library: tutor                 |
+| `/boards`, `/boards/templates`, `/boards/[id]`                                                                                     | library: tutor                 |
 | `/homework`, `/homework/new`, `/homework/[id]`, `/homework/[id]/edit`, `/homework/drafts`, `/homework/library`, `/homework/review` | review: tutor                  |
 | `/payments`                                                                                                                        | overview or own balance        |
 | `/settings/{profile,teaching,notifications,google,storage,account}`                                                                | by role                        |
