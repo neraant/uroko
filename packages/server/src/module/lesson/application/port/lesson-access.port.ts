@@ -4,9 +4,14 @@ import type { LessonDetailsType } from "#src/module/lesson/domain/lesson-access"
 export type NextLessonType = { id: string; startsAt: Date };
 
 export type UpcomingCountType = { individual: number; group: number };
+export type StartingLessonType = LessonDetailsType & { createdAt: Date; lastEditedAt: Date };
+
+export type StartRangeType = { after: Date; until: Date };
 
 export type LessonAccessRepositoryType = {
   list(ids: string[]): Promise<LessonDetailsType[]>;
+  listStarting(range: StartRangeType): Promise<StartingLessonType[]>;
+  findNextStart(range: StartRangeType): Promise<Date | null>;
   listNotEndedIds(tutorId: string, now: Date): Promise<string[]>;
   countUpcoming(studentId: string, after: Date): Promise<UpcomingCountType>;
   listStatuses(tutorId: string): Promise<LessonStatusType[]>;
