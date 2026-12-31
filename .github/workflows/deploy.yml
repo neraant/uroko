@@ -1,0 +1,56 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - staging
+      - production
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.UROKO_VERCEL_ACCESS_TOKEN }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.ref_name }}
+    if: github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET: ${{ github.ref_name == 'production' && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: npm install --global vercel@69.12.0
+
+      - run: vercel pull --yes --environment="$TARGET"
+
+      - run: vercel build --target="$TARGET"
+
+      - id: deploy
+        run: |
+          url="$(vercel deploy --prebuilt --target="$TARGET")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - if: github.ref_name == 'staging'
+        run: vercel alias set "$URL" uroko-staging.vercel.app --scope="$VERCEL_ORG_ID"
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
