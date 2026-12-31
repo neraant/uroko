@@ -9,7 +9,6 @@ export type FileAccessCheckType<TTransaction> = (scope: ScopeType, id: string, t
 
 export type DeletionStepType<TTransaction> = {
   countLosses?: (userId: string) => Promise<DeletionLossesType>;
-  /** The user still exists. Queue what lies outside the database: the rows go together with the user. */
   beforeDelete?: (userId: string, tx: TTransaction) => Promise<void>;
 };
 

@@ -25,7 +25,7 @@ export class RequestAccountDeletionUseCase {
     const now = new Date();
 
     await this.transaction(async ({ accounts, outbox }) => {
-      await accounts.lock(userId, role);
+      await accounts.lockWithRivalAdmins(userId, role);
       if (await accounts.isLastAdmin(userId)) {
         throw AccountDeletionErrors.lastAdmin();
       }

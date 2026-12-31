@@ -22,7 +22,7 @@ const isOpenRequestOf = (userId: string, now: Date) =>
 export class AccountDrizzleRepository implements AccountRepositoryType {
   constructor(private readonly db: DbClientType) {}
 
-  async lock(userId: string, role: UserRoleType): Promise<void> {
+  async lockWithRivalAdmins(userId: string, role: UserRoleType): Promise<void> {
     const isUser = eq(userTable.id, userId);
     await this.db
       .select({ id: userTable.id })
@@ -72,15 +72,12 @@ export class AccountDrizzleRepository implements AccountRepositoryType {
 
   async delete(userId: string): Promise<void> {
     await this.db.delete(verificationTable).where(eq(verificationTable.value, userId));
-    await this.deleteLessons(userId);
+    await this.deleteRowsBlockingCascade(userId);
     await this.db.delete(userTable).where(eq(userTable.id, userId));
   }
 
-  /**
-   * A participant of a lesson and a charge do not go with a cascade, so the order matters. Postgres runs the cascades
-   * of one DELETE in the order of internal trigger names, which can differ between databases.
-   */
-  private async deleteLessons(tutorId: string): Promise<void> {
+  /** Postgres runs the cascades of one DELETE in the order of internal trigger names, which can differ between databases. */
+  private async deleteRowsBlockingCascade(tutorId: string): Promise<void> {
     const students = this.db
       .select({ id: studentTable.id })
       .from(studentTable)

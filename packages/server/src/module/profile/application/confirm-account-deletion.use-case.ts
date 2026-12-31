@@ -21,7 +21,7 @@ export class ConfirmAccountDeletionUseCase {
     const tokenHash = this.link.hashToken(token);
 
     await this.transaction(async ({ accounts, prepareModules, announceLater }) => {
-      await accounts.lock(userId, role);
+      await accounts.lockWithRivalAdmins(userId, role);
       if (!(await accounts.hasOpenRequest({ tokenHash, userId }, new Date()))) {
         throw AccountDeletionErrors.linkInvalid();
       }

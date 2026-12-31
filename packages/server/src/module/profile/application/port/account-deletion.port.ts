@@ -5,8 +5,7 @@ import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 export type DeletionRequestType = { id: string; tokenHash: string; userId: string; expiresAt: Date };
 
 export type AccountRepositoryType = {
-  /** Locks all admins when the user is one, so two of them cannot leave at the same time. */
-  lock(userId: string, role: UserRoleType): Promise<void>;
+  lockWithRivalAdmins(userId: string, role: UserRoleType): Promise<void>;
   isLastAdmin(userId: string): Promise<boolean>;
   countOpenRequests(userId: string, now: Date): Promise<number>;
   saveRequest(request: DeletionRequestType): Promise<void>;
