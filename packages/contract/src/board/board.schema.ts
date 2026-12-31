@@ -17,7 +17,9 @@ export type BoardKindType = z.infer<typeof boardKindSchema>;
 export const BOARD_NAME_MAX_LENGTH = 120;
 export const boardNameSchema = textSchema.min(1).max(BOARD_NAME_MAX_LENGTH);
 
-export const createBoardInputSchema = z.object({ name: boardNameSchema });
+const lessonToAttachSchema = z.uuid().optional().describe("Also attaches the new board to this lesson");
+
+export const createBoardInputSchema = z.object({ name: boardNameSchema, lessonId: lessonToAttachSchema });
 export type CreateBoardInputType = z.infer<typeof createBoardInputSchema>;
 
 export const boardIdInputSchema = z.object({ id: boardIdSchema });
@@ -28,6 +30,7 @@ export type RenameBoardInputType = z.infer<typeof renameBoardInputSchema>;
 
 export const copyBoardInputSchema = renameBoardInputSchema.extend({
   kind: boardKindSchema.describe("What the copy becomes, whatever the source is"),
+  lessonId: lessonToAttachSchema,
 });
 export type CopyBoardInputType = z.infer<typeof copyBoardInputSchema>;
 
@@ -39,6 +42,7 @@ export const boardListItemSchema = z.object({
   kind: boardKindSchema,
   name: z.string(),
   changedAt: z.date(),
+  lessonCount: z.int(),
 });
 export type BoardListItemType = z.infer<typeof boardListItemSchema>;
 
@@ -50,6 +54,7 @@ export const boardDtoSchema = z.object({
   kind: boardKindSchema,
   name: z.string(),
   canDraw: z.boolean(),
+  isTutor: z.boolean(),
 });
 export type BoardDtoType = z.infer<typeof boardDtoSchema>;
 

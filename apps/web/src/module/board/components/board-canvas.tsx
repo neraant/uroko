@@ -13,7 +13,7 @@ import type {
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import { useLocale } from "next-intl";
 import { useTheme } from "next-themes";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { NamedBoardCursorType } from "@workspace/contract/board/board.schema";
 import type * as Y from "yjs";
 import { StickyNoteButton } from "@/module/board/components/sticky-note-button";
@@ -80,6 +80,10 @@ export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasP
   const apiRef = useRef<ExcalidrawImperativeAPI>(null);
   const bindingRef = useRef<BoardBinding>(null);
   const imageLoaderRef = useRef<BoardImageLoader<BinaryFileData>>(null);
+
+  // Shown again after <Activity> hid it, Excalidraw reports changes before its loading is over, and then erases them.
+  const [showing, setShowing] = useState(0);
+  useLayoutEffect(() => () => setShowing((count) => count + 1), []);
 
   // A layout effect is cleaned up before Excalidraw clears its scene, so the last changes still reach the document.
   useLayoutEffect(() => {
@@ -148,6 +152,7 @@ export function BoardCanvas({ doc, cursors, isReadOnly, onUpload }: BoardCanvasP
 
   return (
     <Excalidraw
+      key={showing}
       excalidrawAPI={(api) => {
         apiRef.current = api;
       }}

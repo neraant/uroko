@@ -9,4 +9,12 @@ export type BoardType = {
   isDrawingEnabled: boolean;
 };
 
+export type LessonBoardType = {
+  id: string;
+  name: string;
+  isOpenToStudents: boolean;
+  isDrawableAfterLesson: boolean;
+  isDrawingEnabled: boolean;
+};
+
 export type BoardInLessonType = { lessonId: string; isDrawableAfterLesson: boolean };
