@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { changeLanguage, createUser, signIn, waitForForm, withDatabase } from "./helpers";
+import { inDays } from "./homework-helpers";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -109,7 +110,7 @@ test("a tutor creates a weekly series and changes this and the following lessons
   const studentPage = await studentContext.newPage();
   await signIn(studentPage, student.email);
   await expect(studentPage).toHaveURL("/dashboard");
-  await studentPage.goto("/calendar?view=list");
+  await studentPage.goto(`/calendar?view=list&date=${inDays(1).toISOString().slice(0, 10)}`);
   await expect(studentPage.getByText("Anna Petrova").first()).toBeVisible();
   await expect(studentPage.getByText(/6:00.*6:45/).first()).toBeVisible({ timeout: 15_000 });
   await studentPage.screenshot({ path: testInfo.outputPath("student-series.png"), fullPage: true });
