@@ -139,6 +139,7 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
     empty: "Здесь появятся план и файлы урока.",
     emptyTutor: "Добавьте план и файлы: участники увидят их здесь и во время звонка.",
     noFiles: "Здесь появятся файлы урока.",
+    backToFiles: "К списку файлов",
     edit: "Изменить материалы",
     topic: "Тема",
     plan: "План",

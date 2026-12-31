@@ -20,6 +20,7 @@ export function ParticipantTile({ participant, menu }: ParticipantTileProps) {
       className={cn(
         "relative flex aspect-video min-w-0 items-center justify-center overflow-hidden rounded-2xl bg-muted",
         "after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl",
+        isYou && "group-data-split/workspace:order-last",
         isSpeaking && "after:border-4 after:border-mint",
       )}
     >

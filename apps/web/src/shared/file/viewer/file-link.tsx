@@ -1,15 +1,24 @@
 "use client";
 
 import type { FileDtoType } from "@workspace/contract/file/file.schema";
-import { FileKind, getFileType } from "@workspace/contract/file/file.type";
+import { FileKind, type FileKindType, getFileType } from "@workspace/contract/file/file.type";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@workspace/design-system/components/ui/sheet";
 import type { PropsWithChildren } from "react";
 import { getFileDownloadUrl } from "@/shared/file/file-url";
 import { FileView } from "@/shared/file/viewer/file-view";
 
-type FileLinkProps = PropsWithChildren<{ file: Pick<FileDtoType, "id" | "name">; className?: string }>;
+type LinkedFileType = Pick<FileDtoType, "id" | "name">;
 
-export function FileLink({ file, className, children }: FileLinkProps) {
+export type ViewableFileType = LinkedFileType & { kind: Exclude<FileKindType, typeof FileKind.Other> };
+
+type FileLinkProps = PropsWithChildren<{
+  file: LinkedFileType;
+  onOpen?: (file: ViewableFileType) => void;
+  autoFocus?: boolean;
+  className?: string;
+}>;
+
+export function FileLink({ file, onOpen, autoFocus, className, children }: FileLinkProps) {
   const kind = getFileType(file.name)?.kind ?? FileKind.Other;
 
   if (kind === FileKind.Other) {
@@ -17,6 +26,14 @@ export function FileLink({ file, className, children }: FileLinkProps) {
       <a href={getFileDownloadUrl(file.id)} download className={className}>
         {children}
       </a>
+    );
+  }
+
+  if (onOpen) {
+    return (
+      <button type="button" autoFocus={autoFocus} className={className} onClick={() => onOpen({ ...file, kind })}>
+        {children}
+      </button>
     );
   }
 

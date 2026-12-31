@@ -143,6 +143,7 @@ export const lessonEn = {
     empty: "The plan and files of the lesson will appear here.",
     emptyTutor: "Add a plan and files, and everyone in the lesson will see them here and in the call.",
     noFiles: "The files of the lesson will appear here.",
+    backToFiles: "Back to the files",
     edit: "Edit materials",
     topic: "Topic",
     plan: "Plan",

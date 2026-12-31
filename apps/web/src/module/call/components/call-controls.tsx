@@ -44,12 +44,7 @@ export function CallControls({ you, connection, onLeave }: CallControlsProps) {
   );
 
   return (
-    <Row
-      role="group"
-      aria-label={t("controls")}
-      justify="center"
-      className="sticky bottom-4 z-10 mx-auto rounded-2xl border border-border bg-card p-3 shadow-popup"
-    >
+    <Row role="group" aria-label={t("controls")} justify="center" gap="sm">
       {renderToggle("microphone", you?.isMicrophoneOn ?? false)}
       {renderToggle("camera", Boolean(you?.camera))}
       {canShare && (

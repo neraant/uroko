@@ -1,0 +1,23 @@
+export type CallPanelIdType = "board" | "materials" | "plan" | "chat";
+
+export type CallPanelsType = {
+  open: readonly CallPanelIdType[];
+  enlarged: CallPanelIdType | null;
+};
+
+export const CLOSED_PANELS: CallPanelsType = { open: [], enlarged: null };
+
+export function getVisiblePanels({ open }: CallPanelsType, isPhone: boolean): readonly CallPanelIdType[] {
+  return isPhone ? open.slice(-1) : open;
+}
+
+export function togglePanel(panels: CallPanelsType, id: CallPanelIdType, isPhone: boolean): CallPanelsType {
+  const visible = getVisiblePanels(panels, isPhone);
+  const others = isPhone ? [] : visible.filter((other) => other !== id);
+  const open = visible.includes(id) ? others : [...others, id];
+  return { open, enlarged: open.find((other) => other === panels.enlarged) ?? null };
+}
+
+export function toggleSize(panels: CallPanelsType, id: CallPanelIdType): CallPanelsType {
+  return { ...panels, enlarged: panels.enlarged === id ? null : id };
+}

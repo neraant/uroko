@@ -48,6 +48,11 @@ export const callEn = {
     muted: "Your microphone was turned off",
     mutedDescription: "Turn it on again when you want to speak.",
   },
+  panels: {
+    title: "Lesson panels",
+    enlarge: "Enlarge: {panel}",
+    shrink: "Make smaller: {panel}",
+  },
   moderation: {
     manage: "Manage {name}",
     mute: "Mute microphone",

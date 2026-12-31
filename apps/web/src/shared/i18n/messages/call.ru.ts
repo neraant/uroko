@@ -51,6 +51,11 @@ export const callRu: TranslationType<typeof callEn> = {
     muted: "Ваш микрофон выключили",
     mutedDescription: "Включите его снова, когда захотите говорить.",
   },
+  panels: {
+    title: "Панели урока",
+    enlarge: "Увеличить: {panel}",
+    shrink: "Уменьшить: {panel}",
+  },
   moderation: {
     manage: "Управление: {name}",
     mute: "Выключить микрофон",
