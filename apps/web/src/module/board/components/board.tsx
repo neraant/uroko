@@ -4,7 +4,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import dynamic from "next/dynamic";
-import { use } from "react";
+import { type ReactNode, use } from "react";
 import { browser } from "react-dom";
 import { boardContentQuery } from "@/module/board/utils/board.transport";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -16,9 +16,10 @@ const BoardEditor = dynamic(
 
 type BoardProps = {
   id: string;
+  panelAction?: ReactNode;
 };
 
-export function Board({ id }: BoardProps) {
+export function Board({ id, panelAction }: BoardProps) {
   use(browser());
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(orpc.board.get.queryOptions({ input: { id } }));
@@ -29,6 +30,7 @@ export function Board({ id }: BoardProps) {
       key={dataUpdatedAt}
       board={board}
       content={content}
+      panelAction={panelAction}
       onReload={() => queryClient.refetchQueries({ queryKey: orpc.board.key() })}
     />
   );

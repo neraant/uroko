@@ -3,14 +3,20 @@ import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { boardContract } from "@workspace/contract/board/board.contract";
 import type { BoardPartType } from "@workspace/contract/board/board.schema";
 import type { AddBoardImageUseCase } from "#src/module/board/application/add-board-image.use-case";
+import type { AttachBoardUseCase } from "#src/module/board/application/attach-board.use-case";
 import type { CopyBoardUseCase } from "#src/module/board/application/copy-board.use-case";
 import type { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
 import type { DeleteBoardUseCase } from "#src/module/board/application/delete-board.use-case";
+import type { DetachBoardUseCase } from "#src/module/board/application/detach-board.use-case";
+import type { GetBoardDrawingUseCase } from "#src/module/board/application/get-board-drawing.use-case";
 import type { GetBoardUseCase } from "#src/module/board/application/get-board.use-case";
 import type { ListBoardsUseCase } from "#src/module/board/application/list-boards.use-case";
+import type { ListLessonBoardsUseCase } from "#src/module/board/application/list-lesson-boards.use-case";
 import type { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
 import type { RenameBoardUseCase } from "#src/module/board/application/rename-board.use-case";
 import type { SaveBoardChangeUseCase } from "#src/module/board/application/save-board-change.use-case";
+import type { SetBoardDrawingUseCase } from "#src/module/board/application/set-board-drawing.use-case";
+import type { UpdateLessonBoardUseCase } from "#src/module/board/application/update-lesson-board.use-case";
 import {
   authedMiddleware,
   type RequestContextType,
@@ -32,6 +38,12 @@ type BoardRouterDepsType = {
   readBoard: ReadBoardUseCase;
   saveBoardChange: SaveBoardChangeUseCase;
   addBoardImage: AddBoardImageUseCase;
+  listLessonBoards: ListLessonBoardsUseCase;
+  attachBoard: AttachBoardUseCase;
+  updateLessonBoard: UpdateLessonBoardUseCase;
+  detachBoard: DetachBoardUseCase;
+  getBoardDrawing: GetBoardDrawingUseCase;
+  setBoardDrawing: SetBoardDrawingUseCase;
 };
 
 export function createBoardRouter({
@@ -44,6 +56,12 @@ export function createBoardRouter({
   readBoard,
   saveBoardChange,
   addBoardImage,
+  listLessonBoards,
+  attachBoard,
+  updateLessonBoard,
+  detachBoard,
+  getBoardDrawing,
+  setBoardDrawing,
 }: BoardRouterDepsType) {
   const tutorOs = os.use(requireWorkspaceRole(UserRole.Tutor));
 
@@ -69,6 +87,17 @@ export function createBoardRouter({
       }),
     ),
     addImage: os.addImage.handler(({ input, context }) => addBoardImage.execute(context.scope, input)),
+    listInLesson: os.listInLesson.handler(({ input, context }) => listLessonBoards.execute(context.scope, input)),
+    attach: tutorOs.attach.handler(({ input, context }) => attachBoard.execute(context.scope, input)),
+    updateInLesson: tutorOs.updateInLesson.handler(({ input, context }) =>
+      updateLessonBoard.execute(context.scope, input),
+    ),
+    detach: tutorOs.detach.handler(({ input, context }) => detachBoard.execute(context.scope, input)),
+    getDrawing: tutorOs.getDrawing.handler(({ input, context }) => getBoardDrawing.execute(context.scope, input)),
+    setDrawing: tutorOs.setDrawing.handler(({ input, context }) => setBoardDrawing.forEveryone(context.scope, input)),
+    setStudentDrawing: tutorOs.setStudentDrawing.handler(({ input, context }) =>
+      setBoardDrawing.forStudent(context.scope, input),
+    ),
   });
 }
 

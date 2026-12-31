@@ -128,8 +128,20 @@ describe("board library", () => {
     const second = await boards.list({ kind: BoardKind.Board, limit: 2, cursor: first.nextCursor ?? "" });
 
     expect(first.items).toEqual([
-      { id: drawn.id, kind: BoardKind.Board, name: "Drawn", changedAt: new Date("2026-01-04T10:00:00Z") },
-      { id: fresh.id, kind: BoardKind.Board, name: "Fresh", changedAt: new Date("2026-01-03T10:00:00Z") },
+      {
+        id: drawn.id,
+        kind: BoardKind.Board,
+        name: "Drawn",
+        changedAt: new Date("2026-01-04T10:00:00Z"),
+        lessonCount: 0,
+      },
+      {
+        id: fresh.id,
+        kind: BoardKind.Board,
+        name: "Fresh",
+        changedAt: new Date("2026-01-03T10:00:00Z"),
+        lessonCount: 0,
+      },
     ]);
     expect(second.items.map(({ name }) => name)).toEqual(["Old"]);
     expect(second.nextCursor).toBeNull();
