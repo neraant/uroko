@@ -1,19 +1,27 @@
 import type { BoardIdInputType } from "@workspace/contract/board/board.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
-import type { BoardAccess } from "#src/module/board/application/board.access";
-import type { BoardLibraryRepositoryType } from "#src/module/board/application/port/board.port";
+import type { BoardAnnouncer } from "#src/module/board/application/board.announcer";
+import type {
+  BoardLibraryRepositoryType,
+  LessonBoardRepositoryType,
+  LessonPortType,
+} from "#src/module/board/application/port/board.port";
 import { BoardErrors } from "#src/module/board/domain/board.error";
 
 export class DeleteBoardUseCase {
   constructor(
-    private readonly boards: BoardLibraryRepositoryType,
-    private readonly access: BoardAccess,
+    private readonly boards: Pick<BoardLibraryRepositoryType, "delete"> &
+      Pick<LessonBoardRepositoryType, "listLessonIds">,
+    private readonly lessons: () => LessonPortType,
+    private readonly announcer: BoardAnnouncer,
   ) {}
 
-  async execute({ workspace }: ScopeType, { id }: BoardIdInputType): Promise<void> {
-    if (!(await this.boards.delete({ id, tutorId: workspace.userId }))) {
+  async execute(scope: ScopeType, { id }: BoardIdInputType): Promise<void> {
+    const tutorId = scope.workspace.userId;
+    const lessons = await this.lessons().openMany(scope, await this.boards.listLessonIds(id));
+    if (!(await this.boards.delete({ id, tutorId }))) {
       throw BoardErrors.notFound();
     }
-    this.access.forgetRights();
+    await this.announcer.announceAccess(id, { tutorId, lessons });
   }
 }
