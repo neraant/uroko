@@ -39,6 +39,14 @@ export type ChatRepositoryType = {
   listMemberIds(chatId: string): Promise<string[]>;
 };
 
+export type UnreadMessageType = Pick<MessageType, "id" | "chatId" | "createdAt"> & { userId: string };
+
+export type SentRangeType = { after: Date; until: Date };
+
+export type UnreadRepositoryType = {
+  listUnread(range: SentRangeType): Promise<UnreadMessageType[]>;
+};
+
 export type NewMessageType = { id: string; chatId: string; authorId: string; text: string };
 
 export type ListMessagesQueryType = {

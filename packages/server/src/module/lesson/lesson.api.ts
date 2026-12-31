@@ -61,10 +61,11 @@ import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
 type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "openMany" | "listNext" | "listNotEndedIds">;
 
-export type LessonApiType = LessonReadsType & {
-  bindTo: (client: DbClientType) => LessonReadsType;
-  setDiscount: SetDiscountUseCase["execute"];
-};
+export type LessonApiType = LessonReadsType &
+  Pick<LessonAccessQuery, "listStarting" | "findNextStart"> & {
+    bindTo: (client: DbClientType) => LessonReadsType;
+    setDiscount: SetDiscountUseCase["execute"];
+  };
 
 export type LessonModuleDepsType = {
   db: DatabaseType;

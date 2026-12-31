@@ -74,7 +74,7 @@ export const notificationRu: NotificationTextsType = {
     declined: "Урок пройдёт в прежнее время.",
   },
   homeworkAssigned: { title: "Новое задание" },
-  homeworkDueSoon: { title: "Скоро срок сдачи", text: "Вы ещё не сдали это задание." },
+  homeworkDueSoon: { title: "Скоро срок сдачи", text: "Сдайте работу до этого времени." },
   homeworkSubmitted: { title: "Работа сдана", late: "Работа сдана позже срока." },
   homeworkReviewed: {
     title: { accepted: "Задание принято", needs_changes: "Задание нужно доработать" },

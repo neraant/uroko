@@ -16,5 +16,7 @@ export type MessageType = {
 
 export type MessageWindowType = { since?: Date; until?: Date };
 
-export const isInWindow = ({ createdAt }: MessageType, { since, until }: MessageWindowType): boolean =>
-  (since === undefined || createdAt >= since) && (until === undefined || createdAt <= until);
+export const isInWindow = (
+  { createdAt }: Pick<MessageType, "createdAt">,
+  { since, until }: MessageWindowType,
+): boolean => (since === undefined || createdAt >= since) && (until === undefined || createdAt <= until);

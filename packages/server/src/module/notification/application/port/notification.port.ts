@@ -19,6 +19,7 @@ export type NotificationRepositoryType = {
   insertIfNew(id: string, notification: NewNotificationType): Promise<boolean>;
   find(id: string): Promise<SavedNotificationType | null>;
   list(recipient: RecipientType, page: { after?: KeysetType; limit: number }): Promise<SavedNotificationType[]>;
+  listLastCreatedOfUsers(type: NotificationContentType["type"], userIds: string[]): Promise<Map<string, Date>>;
   countUnread(recipient: RecipientType): Promise<number>;
   markRead(recipient: RecipientType, id: string): Promise<"marked" | "unchanged" | "missing">;
   markAllRead(recipient: RecipientType, until: Date): Promise<boolean>;

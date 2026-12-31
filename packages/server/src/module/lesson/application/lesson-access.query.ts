@@ -4,6 +4,8 @@ import type {
   LessonAccessRepositoryType,
   LessonModulesPortType,
   NextLessonType,
+  StartingLessonType,
+  StartRangeType,
 } from "#src/module/lesson/application/port/lesson-access.port";
 import type { LessonDetailsType, OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
 
@@ -45,6 +47,14 @@ export class LessonAccessQuery {
       }
     }
     return opened;
+  }
+
+  async listStarting(range: StartRangeType): Promise<StartingLessonType[]> {
+    return this.lessons.listStarting(range);
+  }
+
+  async findNextStart(range: StartRangeType): Promise<Date | null> {
+    return this.lessons.findNextStart(range);
   }
 
   async listNotEndedIds(tutorId: string): Promise<string[]> {
