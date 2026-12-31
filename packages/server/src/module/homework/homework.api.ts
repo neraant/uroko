@@ -31,6 +31,7 @@ import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { NotificationApiType } from "#src/module/notification/notification.api";
 import type { StudentApiType } from "#src/module/student/student.api";
 import type { FilePortType } from "#src/shared/file/file.port";
+import { countHomeworkOfStudents, countHomeworkOfTutor } from "#src/module/homework/infrastructure/homework-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
@@ -120,6 +121,16 @@ export function createHomeworkModule(deps: HomeworkModuleDepsType) {
       review: (scope, id, tx) => accessOn(tx).canOpenReview(scope, id),
     },
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => {
+          const cards = await modules().student.api.listOfUser(userId);
+          const studentIds = cards.map(({ id }) => id);
+          return {
+            homework: (await countHomeworkOfTutor(db, userId)) + (await countHomeworkOfStudents(db, studentIds)),
+          };
+        },
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

@@ -12,6 +12,7 @@ export const authRu: TranslationType<typeof authEn> = {
     forgotPasswordLink: "Забыли пароль?",
     confirmed: "Почта подтверждена. Теперь войдите.",
     passwordChanged: "Пароль изменён. Войдите с новым паролем.",
+    accountDeleted: "Ваш аккаунт удалён. Спасибо, что были с нами.",
     linkExpired: {
       title: "Ссылка больше не работает",
       description: "Войдите с паролем. Если почта ещё не подтверждена, мы пришлём новую ссылку.",

@@ -40,6 +40,7 @@ import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { NotificationApiType, NotificationHistoryApiType } from "#src/module/notification/notification.api";
 import type { ProfileApiType } from "#src/module/profile/profile.api";
 import type { StudentApiType } from "#src/module/student/student.api";
+import { countPaymentsOfStudents } from "#src/module/billing/infrastructure/payment-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
 const DEFAULT_TIME_ZONE = "UTC";
@@ -147,6 +148,14 @@ export function createBillingModule({ db, modules }: BillingDepsType) {
     sweep: [],
     fileAccess: {},
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => {
+          const cards = await modules().student.api.listOfTutorWithAnyAccess(userId);
+          const studentIds = cards.map(({ id }) => id);
+          return { payments: await countPaymentsOfStudents(db, studentIds) };
+        },
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

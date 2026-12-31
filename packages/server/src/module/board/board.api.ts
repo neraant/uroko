@@ -27,8 +27,10 @@ import {
   createBoardImageTransaction,
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
+import { countBoardsOfTutor, countBoardsOpenToStudents } from "#src/module/board/infrastructure/board-loss.query";
 import { createBoardRouter } from "#src/module/board/transport/board.router";
 import type { LessonApiType } from "#src/module/lesson/lesson.api";
+import type { StudentApiType } from "#src/module/student/student.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
@@ -41,7 +43,7 @@ type BoardModuleDepsType = {
   services: Pick<ServicesType, "realtime">;
   modules: () => {
     lesson: { api: LessonApiType };
-    student: { api: StudentPortType };
+    student: { api: StudentPortType & Pick<StudentApiType, "listOfUser"> };
     group: { api: GroupPortType };
     file: { api: { bindTo: (tx: TransactionType) => FilePortType } };
   };
@@ -118,6 +120,16 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
     sweep: [],
     fileAccess: { board: (scope, id, tx) => accessOn(tx).canView(scope, id) },
     channels: { [ChannelKind.Board]: (scope, id) => access.canView(scope, id) },
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => {
+          const cards = await modules().student.api.listOfUser(userId);
+          const studentIds = cards.map(({ id }) => id);
+          return {
+            boards: (await countBoardsOfTutor(db, userId)) + (await countBoardsOpenToStudents(db, studentIds)),
+          };
+        },
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

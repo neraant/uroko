@@ -10,6 +10,7 @@ export const authEn = {
     forgotPasswordLink: "Forgot your password?",
     confirmed: "Your email is confirmed. Now sign in.",
     passwordChanged: "Your password is changed. Sign in with the new one.",
+    accountDeleted: "Your account is deleted. Thank you for being with us.",
     linkExpired: {
       title: "This link no longer works",
       description: "Sign in with your password. If your email is not confirmed yet, we’ll send you a new link.",
