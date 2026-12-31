@@ -66,6 +66,18 @@ describe("BoardCursors", () => {
     expect(mia.seen()).toEqual({ Ada: 3 });
   });
 
+  it("sends a pointer that moved before the others answered", () => {
+    const ada = new BoardCursors();
+    const sent: BoardCursorType[] = [];
+    ada.connect((cursor) => sent.push(cursor));
+    ada.announce();
+    ada.move(pointAt(1));
+
+    ada.receive({ tabId: crypto.randomUUID(), pointer: null, requestsCursors: false, name: "Mia" });
+
+    expect(sent.at(-1)?.pointer).toEqual(pointAt(1));
+  });
+
   it("hides the cursor of a person who left or has not moved for 30 seconds", () => {
     const ada = board.open("Ada");
     const mia = board.open("Mia");
