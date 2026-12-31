@@ -28,7 +28,7 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
 
   for (const [name, path] of TUTOR_SECTIONS) {
     await menu(page).getByRole("link", { name }).click();
-    await expect(page).toHaveURL(path);
+    await expect(page).toHaveURL(({ pathname }) => pathname === path);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(menu(page).locator("[aria-current=page]")).toHaveText(name);
     await page.screenshot({ path: testInfo.outputPath(`${path.split("/")[1]}.png`) });

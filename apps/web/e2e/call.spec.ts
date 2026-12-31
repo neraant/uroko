@@ -10,6 +10,7 @@ import { changeLanguage, PASSWORD, signIn, signUp } from "./helpers";
 import { PDF_FILE, TEXT_FILE } from "./sample-files";
 
 const MINUTE_MS = 60_000;
+const LIVEKIT_TOKEN_REVOCATION_MS = 2_000;
 
 test.use({
   launchOptions: {
@@ -360,6 +361,7 @@ test("the tutor mutes a student, removes them and lets them back, and disconnect
   await tutorPage.screenshot({ path: testInfo.outputPath("removed-tutor.png"), fullPage: true });
   await studentPage.screenshot({ path: testInfo.outputPath("removed-student.png"), fullPage: true });
 
+  await studentPage.waitForTimeout(LIVEKIT_TOKEN_REVOCATION_MS);
   await tutorPage.getByRole("button", { name: "Let back in" }).click();
   await joinButton(studentPage).click();
   await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
