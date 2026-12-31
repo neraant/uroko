@@ -60,6 +60,15 @@ export class NotificationDrizzleRepository implements NotificationRepositoryType
     return new Map(rows.flatMap((row) => (row.studentId === null ? [] : [[row.studentId, row.createdAt]])));
   }
 
+  async listLastCreatedOfUsers(type: NotificationContentType["type"], userIds: string[]): Promise<Map<string, Date>> {
+    const rows = await this.db
+      .selectDistinctOn([userId], { userId, createdAt })
+      .from(notificationTable)
+      .where(and(eq(notificationTable.type, type), inArray(userId, userIds)))
+      .orderBy(userId, desc(createdAt));
+    return new Map(rows.map((row) => [row.userId, row.createdAt]));
+  }
+
   async countUnread(recipient: RecipientType): Promise<number> {
     const [row] = await this.db
       .select({ total: count() })
