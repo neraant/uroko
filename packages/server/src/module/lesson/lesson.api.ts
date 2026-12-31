@@ -62,7 +62,7 @@ import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
 type LessonReadsType = Pick<
   LessonAccessQuery,
-  "find" | "open" | "openMany" | "listNext" | "listNotEndedIds" | "countUpcoming"
+  "find" | "open" | "openMany" | "listNext" | "listNotEndedIds" | "listStatuses" | "countUpcoming"
 >;
 
 export type LessonApiType = LessonReadsType & {
