@@ -6,16 +6,16 @@ import { call } from "@orpc/server";
 import { type ActorType, UserRole } from "@workspace/contract/auth/auth.schema";
 import { InvitationErrorCode } from "@workspace/contract/invitation/invitation.error-code";
 import { Locale } from "@workspace/contract/shared/locale.schema";
-import type { DbClientType, TransactionType } from "@workspace/database/client";
+import type { TransactionType } from "@workspace/database/client";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuthModule } from "#src/module/auth/auth.api";
+import { createTestApp } from "#src/app/app.testing";
 import { createInvitationModule } from "#src/module/invitation/invitation.api";
 import { createOutboxModule } from "#src/module/outbox/outbox.api";
-import { StudentLinkDrizzleRepository } from "#src/module/student/infrastructure/student-link.drizzle.repository";
 import type { AppEventType } from "#src/shared/event/app.event";
 import { createTransactionalEventBus } from "#src/shared/event/event.bus";
 import { createLogger } from "#src/shared/log/app.logger";
@@ -72,11 +72,11 @@ describe("invitations", () => {
         },
         modules: () => ({ invitation }),
       }),
-      student: { api: { links: (client: DbClientType = db) => new StudentLinkDrizzleRepository(client) } },
+      student: createTestApp(db).modules.student,
     };
     const invitation = createInvitationModule({
       db,
-      services: { email },
+      services: { email, realtime: createDevRealtime(logger) },
       config,
       outbox: outbox.api,
       publish: bus.publish,

@@ -22,6 +22,7 @@ import type { LessonApiType } from "#src/module/lesson/lesson.api";
 import type { AppEventType } from "#src/shared/event/app.event";
 import type { FilePortType } from "#src/shared/file/file.port";
 import type { LoggerType } from "#src/shared/log/app.logger";
+import { countBoardsOfTutor } from "#src/module/board/infrastructure/board-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { ServicesType } from "#src/shared/service/service.factory";
 
@@ -77,6 +78,10 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
     sweep: [],
     fileAccess: { board: (scope, id, tx) => accessOn(tx).canView(scope, id) },
     channels: { [ChannelKind.Board]: (scope, id) => access.canView(scope, id) },
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => ({ boards: await countBoardsOfTutor(db, userId) }),
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

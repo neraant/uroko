@@ -22,6 +22,7 @@ import {
 import { createStudentRouter } from "#src/module/student/transport/student.router";
 import type { AppEventType } from "#src/shared/event/app.event";
 import type { createTransactionalEventBus } from "#src/shared/event/event.bus";
+import { countStudentsOfTutor } from "#src/module/student/infrastructure/student-loss.query";
 import type { AppModuleType } from "#src/shared/module/app.module";
 
 type StudentReadsType = Pick<StudentRelationQuery, "find" | "listOfTutor" | "listOfTutorWithAnyAccess" | "listOfUser">;
@@ -81,6 +82,13 @@ export function createStudentModule({ db, publish, modules }: StudentModuleDepsT
     sweep: [],
     fileAccess: {},
     channels: {},
-    deletion: [],
+    deletion: [
+      {
+        countLosses: async (userId) => ({
+          students: await countStudentsOfTutor(db, userId),
+          tutors: (await api.listOfUser(userId)).length,
+        }),
+      },
+    ],
   } satisfies AppModuleType<TransactionType>;
 }

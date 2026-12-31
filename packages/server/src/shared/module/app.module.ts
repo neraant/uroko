@@ -1,3 +1,4 @@
+import type { DeletionLossesType } from "@workspace/contract/profile/account-deletion.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { EventHandlersType } from "#src/shared/event/event.bus";
 import type { OutboxHandlersType, SweepStepType } from "#src/shared/outbox/outbox.port";
@@ -7,8 +8,9 @@ export type AccessCheckType = (scope: ScopeType, id: string) => Promise<boolean>
 export type FileAccessCheckType<TTransaction> = (scope: ScopeType, id: string, tx: TTransaction) => Promise<boolean>;
 
 export type DeletionStepType<TTransaction> = {
-  countLosses: (userId: string) => Promise<Record<string, number>>;
-  addCleanupJobs: (userId: string, tx: TTransaction) => Promise<void>;
+  countLosses?: (userId: string) => Promise<DeletionLossesType>;
+  /** The user still exists. Queue what lies outside the database: the rows go together with the user. */
+  beforeDelete?: (userId: string, tx: TTransaction) => Promise<void>;
 };
 
 export type AppModuleType<TTransaction> = {
