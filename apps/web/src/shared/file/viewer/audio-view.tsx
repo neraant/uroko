@@ -1,9 +1,15 @@
-import { type SyntheticEvent, useRef } from "react";
+import { type SyntheticEvent, useLayoutEffect, useRef } from "react";
 import type { ViewProps } from "@/shared/file/viewer/view-props.type";
 
 export function AudioView({ name, url, onReady, onError }: ViewProps) {
+  const audioRef = useRef<HTMLAudioElement>(null);
   const isLoadedRef = useRef(false);
   const resumeRef = useRef({ time: 0, speed: 1, isPlaying: false });
+
+  useLayoutEffect(() => {
+    const audio = audioRef.current;
+    return () => audio?.pause();
+  }, []);
 
   function handleLoaded({ currentTarget: audio }: SyntheticEvent<HTMLAudioElement>) {
     const { time, speed, isPlaying } = resumeRef.current;
@@ -30,6 +36,7 @@ export function AudioView({ name, url, onReady, onError }: ViewProps) {
   return (
     <div className="grid h-full place-items-center p-6">
       <audio
+        ref={audioRef}
         controls
         preload="metadata"
         src={url}

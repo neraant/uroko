@@ -10,8 +10,10 @@ import { studentTable } from "@workspace/database/schema/student.schema";
 import { getTestDatabaseUrl } from "@workspace/database/testing";
 import { hashPassword } from "better-auth/crypto";
 import { changeLanguage, createUser, PASSWORD, signIn, signUp, withDatabase } from "./helpers";
+import { PDF_FILE, TEXT_FILE } from "./sample-files";
 
 const MINUTE_MS = 60_000;
+const LIVEKIT_TOKEN_REVOCATION_MS = 2_000;
 
 test.use({
   launchOptions: {
@@ -254,6 +256,113 @@ test("a participant turns the camera and microphone off and shares the screen", 
   await expect(studentPage.getByLabel("Screen: Anna Petrova")).toBeHidden();
 });
 
+const markElement = (media: Locator) => media.evaluate((element) => void (element.dataset.marked = "yes"));
+
+test("the board, materials, plan and chat open next to the video without interrupting it", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const { tutor, student, lessonUrl } = await createLesson();
+  const [tutorPage, studentPage] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await openAs(tutorPage, tutor.email, lessonUrl);
+  const materials = tutorPage.getByRole("region", { name: "Materials", exact: true });
+  await materials.getByRole("button", { name: "Edit materials" }).click();
+  await materials.getByLabel("Plan").fill("1. Warm-up\n2. Irregular verbs");
+  await materials.getByLabel("Choose files or drop them here").setInputFiles([PDF_FILE, TEXT_FILE]);
+  await expect(materials.getByText("Uploaded")).toHaveCount(2);
+  await materials.getByRole("button", { name: "Save" }).click();
+  await expect(materials.getByRole("button", { name: "Edit materials" })).toBeVisible();
+  await tutorPage.goto(`${lessonUrl}/call`);
+  await joinButton(tutorPage).click();
+  await enterCall(studentPage, student.email, lessonUrl);
+
+  const video = tutorPage.getByLabel("Camera: Mia Novak");
+  const tutorVideo = studentPage.getByLabel("Camera: Anna Petrova");
+  for (const media of [video, tutorVideo]) {
+    await expectPlaying(media);
+    await markElement(media);
+  }
+
+  const toggle = (name: string) => tutorPage.getByRole("button", { name, exact: true });
+  const panel = (name: string) => tutorPage.getByRole("region", { name, exact: true });
+  await toggle("Plan").click();
+  await expect(panel("Plan").getByText("2. Irregular verbs")).toBeVisible();
+  await toggle("Chat").click();
+  await toggle("Whiteboards").click();
+  await toggle("Materials").click();
+  for (const name of ["Plan", "Chat", "Whiteboards", "Materials"]) {
+    await expect(panel(name)).toBeInViewport();
+    await expect(toggle(name)).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(video).toBeInViewport();
+  await tutorPage.screenshot({ path: testInfo.outputPath("all-panels.png") });
+
+  await toggle("Plan").click();
+  await toggle("Chat").click();
+  await expect(panel("Plan")).toBeHidden();
+  await toggle("Enlarge: Whiteboards").click();
+  await expect(video).toBeInViewport({ ratio: 0.99 });
+  await tutorPage.screenshot({ path: testInfo.outputPath("board-enlarged.png") });
+
+  await expect(panel("Materials").getByRole("link", { name: "Vocabulary.txt" })).toBeVisible();
+  await panel("Materials").getByRole("button", { name: "Exercises.pdf" }).press("Enter");
+  await expect(panel("Materials").getByText("Unit 1. Present Perfect")).toBeVisible();
+  const smallWidth = (await panel("Materials").boundingBox())?.width ?? 0;
+  await toggle("Enlarge: Materials").click();
+  await expect(toggle("Enlarge: Whiteboards")).toBeVisible();
+  expect((await panel("Materials").boundingBox())?.width).toBeGreaterThan(smallWidth * 1.5);
+  await expect(video).toBeInViewport({ ratio: 0.99 });
+  await expect(toggle("Leave the call")).toBeInViewport();
+  await tutorPage.screenshot({ path: testInfo.outputPath("material-enlarged.png") });
+
+  const lastPage = panel("Materials").getByRole("group", { name: "Page 12" });
+  await lastPage.scrollIntoViewIfNeeded();
+  await expect(lastPage.getByText("Unit 12. Practice")).toBeVisible();
+  await toggle("Materials").click();
+  await expect(panel("Materials")).toBeHidden();
+  await toggle("Materials").click();
+  await expect(lastPage).toBeInViewport();
+  await expect(lastPage.getByText("Unit 12. Practice")).toBeVisible();
+  await toggle("Back to the files").click();
+  await expect(panel("Materials").getByRole("button", { name: "Exercises.pdf" })).toBeFocused();
+
+  for (const media of [video, tutorVideo]) {
+    await expect(media).toHaveAttribute("data-marked", "yes");
+    await expectPlaying(media);
+  }
+});
+
+test("on a phone the panels open one at a time over the video", async ({ page }, testInfo) => {
+  const { tutor, lessonUrl } = await createLesson();
+  await signIn(page, tutor.email);
+  await expect(page).toHaveURL("/dashboard");
+  await changeLanguage(page, "Anna Petrova", "ru");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${lessonUrl}/call`);
+  await page.getByRole("button", { name: "Войти в звонок" }).click();
+  const video = page.getByLabel("Камера: Anna Petrova");
+  await expectPlaying(video);
+  await markElement(video);
+  await page.screenshot({ path: testInfo.outputPath("phone-video.png") });
+
+  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  const panel = (name: string) => page.getByRole("region", { name, exact: true });
+  await toggle("План").click();
+  await expect(panel("План")).toBeInViewport();
+  await toggle("Чат").click();
+  await expect(panel("Чат")).toBeInViewport();
+  await expect(panel("План")).toBeHidden();
+  await expect(toggle("План")).toHaveAttribute("aria-pressed", "false");
+  await expect(video).toBeInViewport();
+  await expect(toggle("Выйти из звонка")).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath("phone-panel-ru.png") });
+
+  await toggle("Чат").click();
+  await expect(panel("Чат")).toBeHidden();
+  await expect(video).toHaveAttribute("data-marked", "yes");
+  await expectPlaying(video);
+});
+
 test("the tutor mutes a student, removes them and lets them back, and disconnecting closes the call", async ({
   browser,
 }, testInfo) => {
@@ -279,6 +388,7 @@ test("the tutor mutes a student, removes them and lets them back, and disconnect
   await tutorPage.screenshot({ path: testInfo.outputPath("removed-tutor.png"), fullPage: true });
   await studentPage.screenshot({ path: testInfo.outputPath("removed-student.png"), fullPage: true });
 
+  await studentPage.waitForTimeout(LIVEKIT_TOKEN_REVOCATION_MS);
   await tutorPage.getByRole("button", { name: "Let back in" }).click();
   await joinButton(studentPage).click();
   await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
@@ -310,12 +420,16 @@ test("a participant returns by themselves after the connection is lost, and the 
   await enterCall(studentPage, student.email, lessonUrl);
   await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
   await studentPage.getByRole("button", { name: "Turn off microphone" }).click();
+  const planPanel = studentPage.getByRole("region", { name: "Plan", exact: true });
+  await studentPage.getByRole("button", { name: "Plan", exact: true }).click();
+  await expect(planPanel).toBeVisible();
 
   isOffline = true;
   await Promise.all(sockets.map((socket) => socket.close()));
   await expect(studentPage.getByText("Returning you to the call…")).toBeVisible();
   await studentPage.screenshot({ path: testInfo.outputPath("reconnecting.png"), fullPage: true });
   await expect(studentPage.getByRole("group", { name: "Call controls" })).toBeHidden({ timeout: 30_000 });
+  await expect(planPanel).toBeVisible();
   await studentPage.screenshot({ path: testInfo.outputPath("rejoining.png"), fullPage: true });
   await expectPlaying(tutorPage.getByLabel("Camera: Anna Petrova"));
   isOffline = false;
@@ -422,6 +536,10 @@ test("students raise hands, and the tutor sees the queue and lowers them", async
   await expect(queue.getByRole("listitem")).toHaveText([/1\. Leo Brown/, /2\. Mia Novak/]);
   await expect(findParticipant(miaPage, "Leo Brown")).toContainText("Hand raised");
   await expect(miaPage.getByRole("region", { name: "Raised hands" })).toBeHidden();
+  await tutorPage.getByRole("button", { name: "Whiteboards", exact: true }).click();
+  await tutorPage.getByRole("button", { name: "Enlarge: Whiteboards" }).click();
+  await expect(queue).toBeInViewport({ ratio: 0.99 });
+  await tutorPage.getByRole("button", { name: "Whiteboards", exact: true }).click();
   await tutorPage.screenshot({ path: testInfo.outputPath("hands-tutor.png"), fullPage: true });
   await leoPage.screenshot({ path: testInfo.outputPath("hands-phone.png"), fullPage: true });
   await tutorPage.setViewportSize({ width: 390, height: 844 });

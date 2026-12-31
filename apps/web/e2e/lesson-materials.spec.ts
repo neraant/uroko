@@ -94,10 +94,11 @@ test("a tutor adds a topic, plan and files, and the student sees them", async ({
 
   await page.goto(`${lessonUrl}/call`);
   await page.getByRole("button", { name: "Join the call" }).click();
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
   await expect(getMaterials(page, "Plan").getByText("2. Irregular verbs")).toBeVisible();
+  await page.getByRole("button", { name: "Materials", exact: true }).click();
   await getMaterials(page).getByRole("button", { name: "Exercises.pdf" }).click();
-  await expect(page.getByRole("dialog").getByText("Unit 1. Present Perfect")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(getMaterials(page).getByText("Unit 1. Present Perfect")).toBeVisible();
   await expect(page.getByRole("button", { name: "Leave the call" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("call.png"), fullPage: true });
 });

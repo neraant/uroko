@@ -66,6 +66,11 @@ export const callEn = {
     cancel: "Stay in the call",
     submit: "End the call",
   },
+  panels: {
+    title: "Lesson panels",
+    enlarge: "Enlarge: {panel}",
+    shrink: "Make smaller: {panel}",
+  },
   moderation: {
     manage: "Manage {name}",
     mute: "Mute microphone",

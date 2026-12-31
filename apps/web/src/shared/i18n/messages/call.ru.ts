@@ -69,6 +69,11 @@ export const callRu: TranslationType<typeof callEn> = {
     cancel: "Остаться в звонке",
     submit: "Завершить звонок",
   },
+  panels: {
+    title: "Панели урока",
+    enlarge: "Увеличить: {panel}",
+    shrink: "Уменьшить: {panel}",
+  },
   moderation: {
     manage: "Управление: {name}",
     mute: "Выключить микрофон",
