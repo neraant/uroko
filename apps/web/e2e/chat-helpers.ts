@@ -6,7 +6,7 @@ import { createUser, signIn, withDatabase } from "./helpers";
 
 type AttachedFileType = { name: string; mimeType: string; buffer: Buffer };
 
-export async function createDirectChat() {
+export async function createDirectChat({ openedAt = new Date() } = {}) {
   const tutor = await createUser("tutor", "James Miller");
   const student = await createUser("student", "Mia Novak");
   const [studentId, chatId] = [randomUUID(), randomUUID()];
@@ -15,9 +15,11 @@ export async function createDirectChat() {
       .insert(studentTable)
       .values({ id: studentId, tutorId: tutor.id, userId: student.id, name: "Mia Novak", currency: "EUR" });
     await db.insert(chatTable).values({ id: chatId, tutorId: tutor.id, studentId });
-    await db.insert(chatMemberTable).values([tutor, student].map(({ id }) => ({ chatId, userId: id })));
+    await db
+      .insert(chatMemberTable)
+      .values([tutor, student].map(({ id }) => ({ chatId, userId: id, createdAt: openedAt })));
   });
-  return { tutor, student, path: `/chats/${chatId}` };
+  return { tutor, student, studentId, path: `/chats/${chatId}` };
 }
 
 export async function openChat(page: Page, { email }: { email: string }, path: string): Promise<void> {

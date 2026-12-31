@@ -2,12 +2,21 @@ import { LessonStatus, type LessonStatusType } from "@workspace/contract/lesson/
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lte, min } from "drizzle-orm";
 import type {
   LessonAccessRepositoryType,
   NextLessonType,
+  StartingLessonType,
+  StartRangeType,
 } from "#src/module/lesson/application/port/lesson-access.port";
 import type { LessonDetailsType, LessonParticipantDetailsType } from "#src/module/lesson/domain/lesson-access";
+
+const isStartingIn = ({ after, until }: StartRangeType) =>
+  and(
+    eq(lessonTable.status, LessonStatus.Scheduled),
+    gt(lessonTable.startsAt, after),
+    lte(lessonTable.startsAt, until),
+  );
 
 export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType {
   constructor(private readonly db: DbClientType) {}
@@ -27,6 +36,27 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
         lessonId === lesson.id ? [participant] : [],
       ),
     }));
+  }
+
+  async listStarting(range: StartRangeType): Promise<StartingLessonType[]> {
+    const { id, createdAt, updatedAt } = lessonTable;
+    const rows = await this.db
+      .select({ id, createdAt, lastEditedAt: updatedAt })
+      .from(lessonTable)
+      .where(isStartingIn(range));
+    const changes = new Map(rows.map(({ id: lessonId, ...times }) => [lessonId, times]));
+    return (await this.list([...changes.keys()])).flatMap((lesson) => {
+      const times = changes.get(lesson.id);
+      return times ? [{ ...lesson, ...times }] : [];
+    });
+  }
+
+  async findNextStart(range: StartRangeType): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ startsAt: min(lessonTable.startsAt) })
+      .from(lessonTable)
+      .where(isStartingIn(range));
+    return row?.startsAt ?? null;
   }
 
   async listNotEndedIds(tutorId: string, now: Date): Promise<string[]> {
