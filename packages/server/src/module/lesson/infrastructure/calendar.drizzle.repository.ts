@@ -16,11 +16,11 @@ export class CalendarDrizzleRepository implements CalendarRepositoryType {
     groupId: filterGroupId,
     ...range
   }: CalendarQueryType): Promise<CalendarLessonType[]> {
-    const { id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic } = lessonTable;
+    const { id, tutorId, studentId, groupId, startsAt, endsAt, format, meetUrl, status, topic } = lessonTable;
     const isOwn = "tutorId" in owner ? eq(tutorId, owner.tutorId) : this.hasParticipant(owner.studentIds);
 
     return this.db
-      .select({ id, tutorId, studentId, groupId, startsAt, endsAt, format, status, topic })
+      .select({ id, tutorId, studentId, groupId, startsAt, endsAt, format, meetUrl, status, topic })
       .from(lessonTable)
       .where(
         and(

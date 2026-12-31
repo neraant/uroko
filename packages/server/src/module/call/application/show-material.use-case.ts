@@ -1,9 +1,11 @@
 import {
+  CallStatus,
   MATERIAL_SHOWN_EVENT,
   type MaterialShownType,
   type ShowMaterialInputType,
 } from "@workspace/contract/call/call.schema";
 import { FileKind, getFileType } from "@workspace/contract/file/file.type";
+import { LessonFormat } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { ModerationAccess } from "#src/module/call/application/moderation.access";
 import type { CallFilePortType } from "#src/module/call/application/port/call.port";
@@ -18,7 +20,9 @@ export class ShowMaterialUseCase {
   ) {}
 
   async execute(scope: ScopeType, { id, fileId }: ShowMaterialInputType): Promise<void> {
-    if (!(await this.access.findActiveCallAsModerator(scope, { id }))) {
+    const { session, lesson, status } = await this.access.openAsModerator(scope, { id });
+    const isInMeet = lesson.format === LessonFormat.Meet && status !== CallStatus.Cancelled;
+    if (!session && !isInMeet) {
       throw CallErrors.notOpen();
     }
     const { name } = await this.files.getFile(scope, { id: fileId });

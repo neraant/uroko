@@ -40,6 +40,7 @@ export class GetLessonUseCase {
       status: lesson.status,
       access,
       isTutor,
+      meetUrl: isTutor ? lesson.meetUrl : null,
       seriesId: lesson.seriesId,
       cancelReason: lesson.cancelReason,
       price: priced.price,

@@ -25,6 +25,12 @@ export type LessonAccessType = (typeof LessonAccess)[keyof typeof LessonAccess];
 export const durationMinutesSchema = z.coerce.number<number | string>().int().min(5).max(720);
 export const lessonPriceSchema = z.int().min(0).max(1_000_000_000);
 
+export const MEET_URL_FORMAT = "meet_url";
+export const meetUrlSchema = z
+  .string()
+  .trim()
+  .pipe(z.stringFormat(MEET_URL_FORMAT, /^https:\/\/meet\.google\.com\/[^\s/]\S{0,499}$/));
+
 export const lessonReasonSchema = textSchema.max(500);
 
 export const startsAtSchema = z.coerce
@@ -56,9 +62,13 @@ export const createLessonInputSchema = z
     /** For one student. In a group a personal price of a member wins. */
     price: lessonPriceSchema,
     format: lessonFormatSchema,
+    meetUrl: meetUrlSchema.nullable().default(null),
   })
   .refine(({ studentId, groupId }) => (studentId === null) !== (groupId === null), { path: ["studentId"] });
 export type CreateLessonInputType = z.infer<typeof createLessonInputSchema>;
+
+export const setMeetLinkInputSchema = z.object({ id: z.uuid(), meetUrl: meetUrlSchema });
+export type SetMeetLinkInputType = z.infer<typeof setMeetLinkInputSchema>;
 
 export const lessonDefaultsDtoSchema = z.object({
   durationMinutes: z.int(),
@@ -101,6 +111,7 @@ export type LessonPageType = z.infer<typeof lessonPageSchema>;
 export const lessonDtoSchema = lessonListItemDtoSchema.extend({
   access: z.enum(LessonAccess),
   isTutor: z.boolean(),
+  meetUrl: z.string().nullable(),
   seriesId: z.uuid().nullable(),
   cancelReason: z.string().nullable(),
   price: lessonPriceSchema,

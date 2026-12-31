@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CallJob, CallLifecycle } from "#src/module/call/application/call-lifecycle";
 import { CheckParticipantUseCase } from "#src/module/call/application/check-participant.use-case";
 import { EndCallUseCase } from "#src/module/call/application/end-call.use-case";
+import { FollowLessonPlaceUseCase } from "#src/module/call/application/follow-lesson-place.use-case";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import { HandleVideoEventUseCase } from "#src/module/call/application/handle-video-event.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
@@ -45,6 +46,8 @@ type CallModuleDepsType = {
 };
 
 const CHECK_PARTICIPANT_JOB = "call.checkParticipant";
+const FOLLOW_PLACE_JOB = "call.followPlace";
+const lessonDataSchema = z.object({ lessonId: z.uuid() });
 const checkParticipantDataSchema = z.object({ userId: z.string() });
 const REMOVE_PARTICIPANT_JOB = "call.removeParticipant";
 const removeParticipantDataSchema = z.object({ sessionId: z.uuid(), userId: z.string() });
@@ -53,7 +56,10 @@ const sessionDataSchema = z.object({ sessionId: z.uuid() });
 export function createCallModule({ db, services: { video, realtime }, outbox, modules }: CallModuleDepsType) {
   const sessions = new CallSessionDrizzleRepository(db);
   const removals = new CallRemovalDrizzleRepository(db);
-  const lessons: LessonPortType = { open: (scope, id) => modules().lesson.api.open(scope, id) };
+  const lessons: LessonPortType = {
+    find: (id) => modules().lesson.api.find(id),
+    open: (scope, id) => modules().lesson.api.open(scope, id),
+  };
   const users: UserPortType = {
     findUsers: (userIds) => modules().auth.api.findUsers(userIds),
     isBlocked: (userId) => modules().auth.api.isBlocked(userId),
@@ -66,6 +72,8 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
     db.transaction((tx) => work({ sessions: new CallSessionDrizzleRepository(tx), outbox: outbox.bindTo(tx) }));
   const lifecycle = new CallLifecycle({ transaction, sessions, video, realtime });
   const videoEvents = new HandleVideoEventUseCase({ sessions, lifecycle, checkParticipant, video });
+
+  const followPlace = new FollowLessonPlaceUseCase({ lessons, sessions, lifecycle, realtime });
 
   const queueCheck = ({ userId }: { userId: string }, tx: TransactionType): Promise<void> =>
     outbox.bindTo(tx).add({ kind: CHECK_PARTICIPANT_JOB, data: { userId } });
@@ -96,6 +104,8 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
       "student.restored": queueStudentCheck,
       "group.memberRemoved": queueStudentCheck,
       "user.blocked": queueCheck,
+      "lesson.placeChanged": ({ lessonId }, tx) =>
+        outbox.bindTo(tx).add({ kind: FOLLOW_PLACE_JOB, data: { lessonId } }),
     },
     outbox: {
       [CHECK_PARTICIPANT_JOB]: {
@@ -105,6 +115,7 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
           await checkParticipant.checkAllCalls(userId);
         },
       },
+      [FOLLOW_PLACE_JOB]: { run: ({ data }) => followPlace.execute(lessonDataSchema.parse(data).lessonId) },
       [REMOVE_PARTICIPANT_JOB]: {
         run: ({ data }) => {
           const { sessionId, userId } = removeParticipantDataSchema.parse(data);

@@ -12,6 +12,7 @@ import { LessonStatusBadge } from "@/module/lesson/components/lesson-status-badg
 import { getUpcomingRange, groupUpcoming, type UpcomingLessonsType } from "@/module/lesson/utils/upcoming-lessons";
 import { LinkRow, LinkRows } from "@/shared/layout/link-rows";
 import { JoinCallLink } from "@/shared/lesson/join-call-link";
+import { JoinMeetLink } from "@/shared/lesson/join-meet-link";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { routes } from "@/shared/routes.const";
 
@@ -90,7 +91,7 @@ function LessonRows({ lessons, nextCallId }: LessonRowsProps) {
 
   return (
     <LinkRows>
-      {lessons.map(({ id, name, topic, startsAt, endsAt, format: place, status }) => (
+      {lessons.map(({ id, name, topic, startsAt, endsAt, format: place, meetUrl, status }) => (
         <LinkRow
           key={id}
           href={`${routes.lessons}/${id}`}
@@ -105,7 +106,7 @@ function LessonRows({ lessons, nextCallId }: LessonRowsProps) {
         >
           {id === nextCallId && (
             <div className="relative">
-              <JoinCallLink lessonId={id} />
+              {meetUrl === null ? <JoinCallLink lessonId={id} /> : <JoinMeetLink meetUrl={meetUrl} />}
             </div>
           )}
           {status === LessonStatus.Completed && <LessonStatusBadge status={status} />}

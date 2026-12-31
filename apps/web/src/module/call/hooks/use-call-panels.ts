@@ -4,7 +4,9 @@ import {
   type CallPanelIdType,
   type CallPanelsType,
   CLOSED_PANELS,
+  getMainPanel,
   getVisiblePanels,
+  PANELS_WITHOUT_VIDEO,
   showPanel,
   togglePanel,
   toggleSize,
@@ -12,10 +14,10 @@ import {
 
 export type CallPanelsLayoutType = ReturnType<typeof useCallPanels>;
 
-export function useCallPanels() {
+export function useCallPanels({ hasVideo }: { hasVideo: boolean }) {
   const isPhone = useIsMobile();
-  const [state, setState] = useState(CLOSED_PANELS);
-  const [opened, setOpened] = useState<ReadonlySet<CallPanelIdType>>(new Set());
+  const [state, setState] = useState(hasVideo ? CLOSED_PANELS : PANELS_WITHOUT_VIDEO);
+  const [opened, setOpened] = useState<ReadonlySet<CallPanelIdType>>(new Set(state.open));
 
   function open(id: CallPanelIdType, change: (panels: CallPanelsType) => CallPanelsType) {
     setState(change);
@@ -24,7 +26,8 @@ export function useCallPanels() {
 
   return {
     visible: getVisiblePanels(state, isPhone),
-    enlarged: isPhone ? null : state.enlarged,
+    main: getMainPanel(state, { isPhone, hasVideo }),
+    hasVideo,
     opened,
     toggle: (id: CallPanelIdType) => open(id, (panels) => togglePanel(panels, id, isPhone)),
     show: (id: CallPanelIdType) => open(id, (panels) => showPanel(panels, id, isPhone)),

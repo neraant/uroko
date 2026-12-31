@@ -3,10 +3,12 @@ import {
   type CallPanelIdType,
   type CallPanelsType,
   CLOSED_PANELS,
+  getMainPanel,
   getVisiblePanels,
   showPanel,
   togglePanel,
   toggleSize,
+  PANELS_WITHOUT_VIDEO,
 } from "@/module/call/utils/call-panels";
 
 const openPanels = (ids: CallPanelIdType[], isPhone: boolean): CallPanelsType =>
@@ -30,6 +32,20 @@ describe("call panels", () => {
     expect(getVisiblePanels(panels, true)).toEqual(["chat"]);
     expect(togglePanel(panels, "chat", true).open).toEqual([]);
     expect(togglePanel(panels, "board", true).open).toEqual(["board"]);
+  });
+
+  it("gives the large place to a panel when there is no video", () => {
+    const chat = togglePanel(PANELS_WITHOUT_VIDEO, "board", false);
+    const withoutVideo = { isPhone: false, hasVideo: false };
+    expect(getMainPanel(PANELS_WITHOUT_VIDEO, withoutVideo)).toBe("board");
+    expect(getMainPanel(chat, withoutVideo)).toBe("chat");
+    expect(getMainPanel(chat, { ...withoutVideo, hasVideo: true })).toBeNull();
+    expect(getMainPanel(CLOSED_PANELS, withoutVideo)).toBeNull();
+  });
+
+  it("starts with the board alone on a phone when there is no video", () => {
+    expect(getVisiblePanels(PANELS_WITHOUT_VIDEO, true)).toEqual(["board"]);
+    expect(getMainPanel(PANELS_WITHOUT_VIDEO, { isPhone: true, hasVideo: false })).toBeNull();
   });
 
   it("opens a shown panel enlarged, next to the open ones, and never closes it", () => {

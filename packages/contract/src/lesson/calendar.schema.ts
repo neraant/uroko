@@ -21,6 +21,7 @@ export const calendarLessonDtoSchema = z.object({
   endsAt: z.date(),
   format: lessonFormatSchema,
   status: lessonStatusSchema,
+  meetUrl: z.string().nullable(),
   topic: z.string().nullable(),
   name: z.string(),
   isGroup: z.boolean(),

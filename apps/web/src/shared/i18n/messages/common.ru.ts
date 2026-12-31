@@ -76,6 +76,7 @@ export const commonRu: TranslationType<typeof commonEn> = {
     tooLong: "Нужно не больше {maximum, plural, one {# символа} other {# символов}}",
     email: "Введите email полностью, например name@example.com",
     url: "Введите ссылку целиком, например https://example.com",
+    meetUrl: "Вставьте ссылку на Google Meet, например https://meet.google.com/abc-defg-hij",
     invalid: "Проверьте это значение",
   },
   error: {

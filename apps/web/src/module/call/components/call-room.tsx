@@ -6,7 +6,6 @@ import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Spinner } from "@workspace/design-system/components/ui/spinner";
-import { EyeIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Suspense, useEffect, useEffectEvent } from "react";
 import { CallControls } from "@/module/call/components/call-controls";
@@ -16,13 +15,13 @@ import { DeviceProblems } from "@/module/call/components/device-problems";
 import { EndCallButton } from "@/module/call/components/end-call-button";
 import { HandQueue } from "@/module/call/components/hand-queue";
 import { HandToggle } from "@/module/call/components/hand-toggle";
+import { MeetLinkDialog } from "@/module/call/components/meet-link-dialog";
 import { RemovedParticipants } from "@/module/call/components/removed-participants";
-import { ShownMaterial } from "@/module/call/components/shown-material";
 import { useCallPanels } from "@/module/call/hooks/use-call-panels";
 import { useCallRoom } from "@/module/call/hooks/use-call-room";
 import { useEndCall } from "@/module/call/hooks/use-end-call";
-import { useShownMaterial } from "@/module/call/hooks/use-shown-material";
-import type { CallConnection, CallStateType } from "@/module/call/utils/call.connection";
+import { useShownPanel } from "@/module/call/hooks/use-shown-panel";
+import { type CallConnection, type CallStateType, isVideoUnavailable } from "@/module/call/utils/call.connection";
 import { ShowPanelContext } from "@/module/call/utils/show-panel.context";
 import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
@@ -33,17 +32,26 @@ type CallRoomProps = {
   lessonId: string;
   devices: CallDevicesType;
   panels: CallPanelContentType[];
+  isLessonTutor: boolean;
   closesWithoutTutorAt: Date | null;
   onLeave: () => void;
   onEndedByServer: () => void;
 };
 
-export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLeave, onEndedByServer }: CallRoomProps) {
+export function CallRoom({
+  lessonId,
+  devices,
+  panels,
+  isLessonTutor,
+  closesWithoutTutorAt,
+  onLeave,
+  onEndedByServer,
+}: CallRoomProps) {
   const t = useTranslations("call.room");
   const toErrorMessage = useErrorMessage();
   const { state, connection } = useCallRoom(lessonId, devices);
-  const layout = useCallPanels();
-  const shownFileId = useShownMaterial(lessonId, () => layout.show("shown"));
+  const layout = useCallPanels({ hasVideo: true });
+  const shownPanels = useShownPanel(lessonId, layout);
   const handleEnd = useEffectEvent(onEndedByServer);
   const { end, isEnding, error: endError } = useEndCall(lessonId);
   const reportLeaving = useMutation(orpc.call.leave.mutationOptions());
@@ -65,6 +73,9 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
         actions={
           <>
             <Button onClick={() => connection.open()}>{t("rejoin")}</Button>
+            {isLessonTutor && state.status === "failed" && isVideoUnavailable(state.error) && (
+              <MeetLinkDialog lessonId={lessonId} meetUrl={null} action={t("switchToMeet")} />
+            )}
             <Button variant="outline" onClick={onLeave}>
               {t("back")}
             </Button>
@@ -82,21 +93,6 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
   const you = isConnected ? state.participants.find(({ isYou }) => isYou) : undefined;
   const canModerate = you?.role === UserRole.Tutor || you?.role === UserRole.Admin;
 
-  const shownPanel: CallPanelContentType | null = shownFileId
-    ? {
-        id: "shown",
-        title: t("shownToAll"),
-        icon: EyeIcon,
-        content: (
-          <SectionErrorBoundary key={shownFileId}>
-            <Suspense fallback={<ShownMaterial.Skeleton />}>
-              <ShownMaterial fileId={shownFileId} />
-            </Suspense>
-          </SectionErrorBoundary>
-        ),
-      }
-    : null;
-
   function leave() {
     if (you?.role === UserRole.Tutor) {
       reportLeaving.mutate({ id: lessonId });
@@ -107,7 +103,7 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
   return (
     <ShowPanelContext value={layout.show}>
       <CallWorkspace
-        panels={shownPanel ? [...panels, shownPanel] : panels}
+        panels={[...panels, ...shownPanels]}
         layout={layout}
         notices={
           isConnected && (

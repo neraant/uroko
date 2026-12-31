@@ -9,7 +9,7 @@ import type { PropsWithChildren } from "react";
 type CallPanelProps = PropsWithChildren<{
   title: string;
   isEnlarged: boolean;
-  onToggleSize: () => void;
+  onToggleSize?: () => void;
   className?: string;
 }>;
 
@@ -19,19 +19,21 @@ export function CallPanel({ title, isEnlarged, onToggleSize, className, children
 
   return (
     <Card as="section" aria-label={title} padding="none" gap="none" className={className}>
-      <Row justify="between" wrap={false} className="shrink-0 border-b border-border py-2 pr-2 pl-4">
+      <Row justify="between" wrap={false} className="min-h-12 shrink-0 border-b border-border py-2 pr-2 pl-4">
         <Typography as="h2" variant="heading-sm">
           {title}
         </Typography>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="max-md:hidden"
-          aria-label={isEnlarged ? t("shrink", { panel: title }) : t("enlarge", { panel: title })}
-          onClick={onToggleSize}
-        >
-          <SizeIcon aria-hidden />
-        </Button>
+        {onToggleSize && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="max-md:hidden"
+            aria-label={isEnlarged ? t("shrink", { panel: title }) : t("enlarge", { panel: title })}
+            onClick={onToggleSize}
+          >
+            <SizeIcon aria-hidden />
+          </Button>
+        )}
       </Row>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">{children}</div>
     </Card>

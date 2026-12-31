@@ -140,7 +140,7 @@ test("the tutor shows a material to the whole group", async ({ browser }, testIn
   await expect(tutorPage.getByText("No connection. Check your internet and try again.")).toBeVisible();
   await tutorPage.unroute("**/call/showMaterial");
   await button(tutorPage, "Show to everyone").click();
-  await expect(tutorPage.getByText("The file is shown to everyone in the call")).toBeVisible();
+  await expect(tutorPage.getByText("The file is shown to everyone in the lesson")).toBeVisible();
   await tutorPage.screenshot({ path: testInfo.outputPath("tutor-shows.png") });
 
   await expect(panel(miaPage, "Shown to all").getByText("Unit 1. Present Perfect")).toBeVisible();

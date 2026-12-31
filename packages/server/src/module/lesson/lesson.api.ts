@@ -30,6 +30,7 @@ import { ReleaseStudentUseCase } from "#src/module/lesson/application/release-st
 import { SaveMaterialsUseCase } from "#src/module/lesson/application/save-materials.use-case";
 import { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
+import { SetMeetLinkUseCase } from "#src/module/lesson/application/set-meet-link.use-case";
 import { SyncGroupMembersUseCase } from "#src/module/lesson/application/sync-group-members.use-case";
 import { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
 import { BusySlotDrizzleRepository } from "#src/module/lesson/infrastructure/busy-slot.drizzle.repository";
@@ -199,6 +200,7 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       getDefaults: new GetLessonDefaultsUseCase(() => modules().profile.api),
       findOverlaps: new FindOverlapsUseCase(lessons, titles),
       moveLesson: new MoveLessonUseCase(seriesTransaction),
+      setMeetLink: new SetMeetLinkUseCase(seriesTransaction),
       cancelLesson: new CancelLessonUseCase(seriesTransaction),
       correctStatus: new CorrectStatusUseCase(outcomeTransaction),
       markAttendance: new MarkAttendanceUseCase(outcomeTransaction),

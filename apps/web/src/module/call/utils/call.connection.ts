@@ -282,8 +282,15 @@ async function setDevice(participant: LocalParticipant, kind: DeviceKindType, is
 
 const isCancelled = (error: unknown): boolean => error instanceof DOMException && error.name === "NotAllowedError";
 
+type FailureType = { code?: unknown; status?: unknown; data?: { code?: unknown } | null };
+
+export function isVideoUnavailable(error: unknown): boolean {
+  const { code, data } = (error ?? {}) as FailureType;
+  return (data?.code ?? code) === CallErrorCode.VideoUnavailable;
+}
+
 function isRefused(error: unknown): boolean {
-  const { status, data } = (error ?? {}) as { status?: unknown; data?: { code?: unknown } | null };
+  const { status, data } = (error ?? {}) as FailureType;
   return status === 401 || REFUSALS.includes(data?.code);
 }
 

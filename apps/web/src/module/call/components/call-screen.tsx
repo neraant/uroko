@@ -14,6 +14,7 @@ import { browser } from "react-dom";
 import { CallRoom } from "@/module/call/components/call-room";
 import type { CallPanelContentType } from "@/module/call/components/call-workspace";
 import { DeviceTest } from "@/module/call/components/device-test";
+import { MeetWorkspace } from "@/module/call/components/meet-workspace";
 import { useCall } from "@/module/call/hooks/use-call";
 import { useCallStatusText } from "@/module/call/hooks/use-call-status-text";
 import { useDeviceTest } from "@/module/call/hooks/use-device-test";
@@ -28,6 +29,7 @@ export function CallScreen({ lessonId, panels }: CallScreenProps) {
   const { call, refetch } = useCall(lessonId, { keepWhenHidden: true });
   const [devices, setDevices] = useState<CallDevicesType | null>(null);
   const [isInRoom, setIsInRoom] = useState(false);
+  const [hasOpenedMeet, setHasOpenedMeet] = useState(false);
   const [endError, setEndError] = useState<Error | null>(null);
 
   if (endError) {
@@ -35,6 +37,11 @@ export function CallScreen({ lessonId, panels }: CallScreenProps) {
   }
   if (devices && !isInRoom && call.status === CallStatus.Open) {
     setIsInRoom(true);
+  }
+
+  if (call.status === CallStatus.Meet && !hasOpenedMeet) {
+    setHasOpenedMeet(true);
+    leave();
   }
 
   function leave() {
@@ -48,12 +55,16 @@ export function CallScreen({ lessonId, panels }: CallScreenProps) {
     leave();
   }
 
+  if (call.status === CallStatus.Meet || (hasOpenedMeet && call.status === CallStatus.Ended)) {
+    return <MeetWorkspace lessonId={lessonId} call={call} panels={panels} />;
+  }
   if (devices && isInRoom) {
     return (
       <CallRoom
         lessonId={lessonId}
         devices={devices}
         panels={panels}
+        isLessonTutor={call.isTutor}
         closesWithoutTutorAt={call.closesWithoutTutorAt}
         onLeave={() => {
           leave();

@@ -16,9 +16,13 @@ export const CALL_LAUNCH_OPTIONS = {
   args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
 };
 
-type LessonOptionsType = { startsInMinutes?: number; classmate?: { id: string; name: string } };
+type LessonOptionsType = {
+  startsInMinutes?: number;
+  classmate?: { id: string; name: string };
+  place?: { format: "uroko" | "meet"; meetUrl: string | null };
+};
 
-export async function createLesson({ startsInMinutes = 5, classmate }: LessonOptionsType = {}) {
+export async function createLesson({ startsInMinutes = 5, classmate, place }: LessonOptionsType = {}) {
   const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
   const password = await hashPassword(PASSWORD);
 
@@ -63,7 +67,7 @@ export async function createLesson({ startsInMinutes = 5, classmate }: LessonOpt
       groupId,
       startsAt,
       endsAt: new Date(startsAt.getTime() + 60 * MINUTE_MS),
-      format: "uroko",
+      ...(place ?? { format: "uroko" }),
       topic: "Present perfect",
     });
     const participantIds = classmate ? [studentId, classmateId] : [studentId];

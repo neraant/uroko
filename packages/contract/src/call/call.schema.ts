@@ -10,8 +10,8 @@ export const CallStatus = {
   Removed: "removed",
   Ended: "ended",
   Cancelled: "cancelled",
-  /** The lesson is in Google Meet or in person. */
-  Elsewhere: "elsewhere",
+  Meet: "meet",
+  InPerson: "inPerson",
 } as const;
 export type CallStatusType = (typeof CallStatus)[keyof typeof CallStatus];
 
@@ -40,6 +40,8 @@ export const callDtoSchema = z.object({
   startsAt: z.date(),
   opensAt: z.date(),
   closesWithoutTutorAt: z.date().nullable(),
+  isTutor: z.boolean(),
+  meetUrl: z.string().nullable(),
 });
 export type CallDtoType = z.infer<typeof callDtoSchema>;
 

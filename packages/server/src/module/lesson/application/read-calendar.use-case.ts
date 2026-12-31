@@ -50,7 +50,10 @@ export class ReadCalendarUseCase {
     const names = new Map(
       await Promise.all(ids.map(async (id) => [id, (await users.findWorkspace(id))?.name] as const)),
     );
-    return this.toDtos(lessons, ({ tutorId }) => names.get(tutorId));
+    return this.toDtos(
+      lessons.map((lesson) => ({ ...lesson, meetUrl: null })),
+      ({ tutorId }) => names.get(tutorId),
+    );
   }
 
   private async toDtos(
@@ -61,9 +64,9 @@ export class ReadCalendarUseCase {
     const groupNames = await this.getModules().groups.listNames(groupIds);
 
     return lessons.map((lesson) => {
-      const { id, startsAt, endsAt, format, status, topic, groupId } = lesson;
+      const { id, startsAt, endsAt, format, meetUrl, status, topic, groupId } = lesson;
       const name = groupId === null ? getPersonName(lesson) : groupNames.get(groupId);
-      return { id, startsAt, endsAt, format, status, topic, name: name ?? "", isGroup: groupId !== null };
+      return { id, startsAt, endsAt, format, meetUrl, status, topic, name: name ?? "", isGroup: groupId !== null };
     });
   }
 }

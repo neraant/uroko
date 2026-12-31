@@ -4,6 +4,7 @@ import {
   lessonFormatSchema,
   lessonPriceSchema,
   lessonReasonSchema,
+  meetUrlSchema,
   startsAtSchema,
 } from "#src/lesson/lesson.schema";
 import { currencySchema } from "#src/shared/currency.schema";
@@ -33,7 +34,7 @@ const moneySchema = z.object({ price: lessonPriceSchema, currency: currencySchem
 const templateSchema = z.object({
   durationMinutes: durationMinutesSchema,
   format: lessonFormatSchema,
-  meetUrl: z.url({ protocol: /^https$/ }).nullable(),
+  meetUrl: meetUrlSchema.nullable(),
   price: moneySchema,
   topic: textSchema.max(200).nullable(),
 });

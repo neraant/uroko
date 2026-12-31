@@ -222,7 +222,7 @@ describe("joining a call", () => {
     const inPerson = await addLesson({ format: "in_person" });
 
     expect(await readStatus(toScope(tutor), cancelled)).toBe("cancelled");
-    expect(await readStatus(toScope(tutor), inPerson)).toBe("elsewhere");
+    expect(await readStatus(toScope(tutor), inPerson)).toBe("inPerson");
   });
 
   it("does not start the call while the video service is unavailable", async () => {

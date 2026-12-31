@@ -1,6 +1,8 @@
 import { Row } from "@workspace/design-system/components/layout/row";
+import { Typography } from "@workspace/design-system/components/ui/typography";
 import { cn } from "@workspace/design-system/lib/utils";
 import type { LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Activity, type ReactNode } from "react";
 import { CallPanel } from "@/module/call/components/call-panel";
 import { PanelButtons } from "@/module/call/components/panel-buttons";
@@ -21,14 +23,16 @@ const SIDE_PLACE = "md:col-start-2";
 
 type CallWorkspaceProps = {
   notices: ReactNode;
-  video: ReactNode;
+  video?: ReactNode;
   controls: ReactNode;
   panels: CallPanelContentType[];
   layout: CallPanelsLayoutType;
 };
 
 export function CallWorkspace({ notices, video, controls, panels, layout }: CallWorkspaceProps) {
-  const { visible, enlarged, opened } = layout;
+  const t = useTranslations("call.panels");
+  const { visible, main, opened, hasVideo } = layout;
+  const sideCount = hasVideo ? visible.length : visible.length - 1;
 
   return (
     <div className="fixed inset-0 z-10 flex flex-col gap-4 bg-background p-4">
@@ -36,24 +40,31 @@ export function CallWorkspace({ notices, video, controls, panels, layout }: Call
         {notices}
       </div>
       <div
-        data-split={visible.length > 0 || undefined}
+        data-split={sideCount > 0 || undefined}
         className={cn(
           "group/workspace grid min-h-0 flex-1 gap-4",
-          visible.length > 0 &&
-            "max-md:grid-rows-[minmax(0,1fr)_minmax(0,2fr)] md:grid-cols-[minmax(0,1fr)_clamp(18rem,30%,26rem)]",
-          ROWS[visible.length],
+          hasVideo && visible.length > 0 && "max-md:grid-rows-[minmax(0,1fr)_minmax(0,2fr)]",
+          sideCount > 0 && "md:grid-cols-[minmax(0,1fr)_clamp(18rem,30%,26rem)]",
+          ROWS[Math.max(sideCount, 0)],
         )}
       >
-        <div className={cn("@container min-h-0 overflow-y-auto", enlarged ? SIDE_PLACE : MAIN_PLACE)}>{video}</div>
+        {hasVideo && (
+          <div className={cn("@container min-h-0 overflow-y-auto", main ? SIDE_PLACE : MAIN_PLACE)}>{video}</div>
+        )}
+        {!hasVideo && visible.length === 0 && (
+          <Typography color="muted" className="self-center text-center">
+            {t("allClosed")}
+          </Typography>
+        )}
         {panels
           .filter(({ id }) => opened.has(id))
           .map(({ id, title, content }) => (
             <Activity key={id} mode={visible.includes(id) ? "visible" : "hidden"}>
               <CallPanel
                 title={title}
-                isEnlarged={enlarged === id}
-                onToggleSize={() => layout.toggleSize(id)}
-                className={cn("min-h-0 min-w-0", enlarged === id ? MAIN_PLACE : SIDE_PLACE)}
+                isEnlarged={main === id}
+                onToggleSize={hasVideo || main !== id ? () => layout.toggleSize(id) : undefined}
+                className={cn("min-h-0 min-w-0", main === id ? MAIN_PLACE : SIDE_PLACE)}
               >
                 {content}
               </CallPanel>

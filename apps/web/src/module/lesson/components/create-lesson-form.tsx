@@ -22,6 +22,7 @@ import type { z } from "zod";
 import { LessonFields } from "@/module/lesson/components/lesson-fields";
 import { SeriesFields } from "@/module/lesson/components/series-fields";
 import { type CreateLessonFormType, createLessonFormSchema } from "@/module/lesson/schema/create-lesson-form.schema";
+import { toMeetUrl } from "@/module/lesson/schema/meet-url.schema";
 import { useDefaultPrice } from "@/module/lesson/utils/use-default-price";
 import { parseAudienceKey } from "@/shared/audience/audience.key";
 import { useAudienceOptions } from "@/shared/audience/use-audience-options";
@@ -64,6 +65,7 @@ export function CreateLessonForm({ audience, start }: CreateLessonFormProps) {
       durationMinutes: defaults.durationMinutes,
       price: getDefaultPrice(preselected),
       format: LessonFormat.Uroko,
+      meetUrl: "",
       repeat: false,
       isoWeekdays: [Temporal.PlainDate.from(startDate).dayOfWeek],
       intervalWeeks: "1",
@@ -113,6 +115,7 @@ export function CreateLessonForm({ audience, start }: CreateLessonFormProps) {
               durationMinutes: values.durationMinutes,
               price: values.price,
               format: values.format,
+              meetUrl: toMeetUrl(values),
               startsAt: toMoment({ date: values.date, time: values.time }, timeZone),
             });
             return;
@@ -136,7 +139,7 @@ export function CreateLessonForm({ audience, start }: CreateLessonFormProps) {
                   : { kind: RepeatEnd.Never },
             durationMinutes: values.durationMinutes,
             format: values.format,
-            meetUrl: null,
+            meetUrl: toMeetUrl(values),
             price: values.price,
             topic: null,
           });

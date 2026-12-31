@@ -20,7 +20,7 @@ export class ChangeLessonUseCase {
       const now = new Date();
       const changes =
         input.scope === ChangeScope.Lesson
-          ? await this.changeOne(context, workspace.userId, input, now)
+          ? await this.changeOne(context, { actor, workspace }, input, now)
           : await changeSeriesParts(context, {
               tutorId: workspace.userId,
               lessonId: input.id,
@@ -42,8 +42,8 @@ export class ChangeLessonUseCase {
   }
 
   private async changeOne(
-    { series: repository, people }: SeriesContextType,
-    tutorId: string,
+    { series: repository, people, publish }: SeriesContextType,
+    { actor, workspace: { userId: tutorId } }: ScopeType,
     { id, changes }: ChangeLessonInputType,
     now: Date,
   ): Promise<LessonChangeType[]> {
@@ -57,6 +57,9 @@ export class ChangeLessonUseCase {
     const { audience } = await new LessonAudienceQuery(people).load(tutorId, toAudienceRef(lesson));
     const changed = changeLesson(lesson, changes, audience);
     await repository.saveLessons([changed]);
+    if (changed.format !== lesson.format || changed.meetUrl !== lesson.meetUrl) {
+      await publish({ type: "lesson.placeChanged", actorId: actor.userId, lessonId: id });
+    }
     return [{ lesson: changed, previous: lesson }];
   }
 }

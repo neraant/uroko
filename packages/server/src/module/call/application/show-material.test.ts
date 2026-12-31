@@ -3,6 +3,7 @@ import type { RealtimeEventType } from "@workspace/contract/shared/realtime.sche
 import { CallErrorCode } from "@workspace/contract/call/call.error-code";
 import { FileErrorCode } from "@workspace/contract/file/file.error-code";
 import { fileTable } from "@workspace/database/schema/file.schema";
+import { lessonTable } from "@workspace/database/schema/lesson.schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { admin, createCallFixture, leo, mia, otherTutor, stranger, tutor } from "#src/app/call.testing";
 
@@ -58,6 +59,18 @@ describe("showing a material to everyone in the call", { timeout: 20_000 }, () =
       await expect(show(fileId, outsider)).rejects.toMatchObject({ data: { code: CallErrorCode.NotFound } });
     }
     expect(shown).toEqual([]);
+  });
+
+  it("works in a Google Meet lesson without a call, until it is cancelled", async () => {
+    const fileId = await addFile(tutor);
+    await getDb().update(lessonTable).set({ format: "meet" });
+
+    await show(fileId, tutor);
+    await expect(show(fileId, mia)).rejects.toMatchObject({ data: { code: CallErrorCode.NotModerator } });
+    await getDb().update(lessonTable).set({ status: "cancelled" });
+    await expect(show(fileId, tutor)).rejects.toMatchObject({ data: { code: CallErrorCode.NotOpen } });
+
+    expect(shown).toHaveLength(1);
   });
 
   it("refuses a file that the tutor cannot open and one that does not open in the call", async () => {
