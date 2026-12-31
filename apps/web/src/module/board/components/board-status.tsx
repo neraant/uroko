@@ -13,14 +13,17 @@ const BADGE_VARIANT = {
 
 type BoardStatusProps = {
   status: BoardSyncStateType["status"];
+  canDraw: boolean;
 };
 
-export function BoardStatus({ status }: BoardStatusProps) {
+export function BoardStatus({ status, canDraw }: BoardStatusProps) {
   const t = useTranslations("board.status");
 
+  const isViewOnly = !canDraw && status === "saved";
+
   return (
-    <Badge role="status" variant={BADGE_VARIANT[status]}>
-      {t(status)}
+    <Badge role="status" variant={isViewOnly ? "secondary" : BADGE_VARIANT[status]}>
+      {t(isViewOnly ? "viewOnly" : status)}
     </Badge>
   );
 }

@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/design-system/components/ui/alert-dialog";
+import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { FormError } from "@workspace/design-system/components/ui/form-error";
 import { SubmitButton } from "@workspace/design-system/components/ui/submit-button";
@@ -24,7 +25,7 @@ type DeleteBoardDialogProps = {
   onClose: () => void;
 };
 
-export function DeleteBoardDialog({ board: { id, kind, name }, isOpen, onClose }: DeleteBoardDialogProps) {
+export function DeleteBoardDialog({ board: { id, kind, name, lessonCount }, isOpen, onClose }: DeleteBoardDialogProps) {
   const t = useTranslations("board");
   const toErrorMessage = useErrorMessage();
   const queryClient = useQueryClient();
@@ -32,7 +33,10 @@ export function DeleteBoardDialog({ board: { id, kind, name }, isOpen, onClose }
     orpc.board.delete.mutationOptions({
       onSuccess: () => {
         queryClient.removeQueries({ queryKey: orpc.board.get.key({ input: { id } }) });
-        return queryClient.invalidateQueries({ queryKey: orpc.board.list.key() });
+        return Promise.all([
+          queryClient.invalidateQueries({ queryKey: orpc.board.list.key() }),
+          queryClient.invalidateQueries({ queryKey: orpc.board.listInLesson.key() }),
+        ]);
       },
     }),
   );
@@ -43,6 +47,7 @@ export function DeleteBoardDialog({ board: { id, kind, name }, isOpen, onClose }
         <AlertDialogHeader>
           <AlertDialogTitle className="break-words">{t(`deletion.${kind}.title`, { name })}</AlertDialogTitle>
           <AlertDialogDescription>{t(`deletion.${kind}.description`)}</AlertDialogDescription>
+          {lessonCount > 0 && <Banner variant="warning" title={t("deletion.inLessons", { count: lessonCount })} />}
         </AlertDialogHeader>
         {error && <FormError>{toErrorMessage(error)}</FormError>}
         <AlertDialogFooter>

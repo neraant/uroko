@@ -1,5 +1,5 @@
 import { BoardKind, type BoardListItemType } from "@workspace/contract/board/board.schema";
-import type { DatabaseType, DbClientType, TransactionType } from "@workspace/database/client";
+import type { DatabaseType, TransactionType } from "@workspace/database/client";
 import {
   boardPermissionTable,
   boardTable,
@@ -11,6 +11,8 @@ import { unionAll } from "drizzle-orm/pg-core";
 import type {
   BoardCompactionRepositoryType,
   BoardCopyTransactionType,
+  BoardCreationTransactionType,
+  BoardDrawingTransactionType,
   BoardImageTransactionType,
   BoardLibraryRepositoryType,
   BoardRepositoryType,
@@ -18,6 +20,7 @@ import type {
   ListBoardsQueryType,
   NewBoardType,
 } from "#src/module/board/application/port/board.port";
+import { LessonBoardDrizzleRepository } from "#src/module/board/infrastructure/lesson-board.drizzle.repository";
 import type { BoardInLessonType, BoardType } from "#src/module/board/domain/board.entity";
 import type { BoardSizeType } from "#src/module/board/domain/board-size";
 import { BoardErrors } from "#src/module/board/domain/board.error";
@@ -30,10 +33,9 @@ const isInLibrary = (tutorId: string) => and(eq(boardTable.tutorId, tutorId), is
 const isOwn = ({ id, tutorId }: OwnBoardType) => and(eq(boardTable.id, id), isInLibrary(tutorId));
 
 export class BoardDrizzleRepository
+  extends LessonBoardDrizzleRepository
   implements BoardRepositoryType, BoardCompactionRepositoryType, BoardLibraryRepositoryType
 {
-  constructor(private readonly db: DbClientType) {}
-
   async insert({ kind, ...board }: NewBoardType): Promise<void> {
     await this.db.insert(boardTable).values({ ...board, isTemplate: kind === BoardKind.Template });
   }
@@ -48,8 +50,10 @@ export class BoardDrizzleRepository
       .limit(1);
     const changedAt = sql`greatest(${updatedAt}, (${lastChange}))`.mapWith(updatedAt);
 
+    const lessonCount = this.db.$count(lessonBoardTable, eq(lessonBoardTable.boardId, id));
+
     const rows = await this.db
-      .select({ id, name, changedAt })
+      .select({ id, name, changedAt, lessonCount })
       .from(boardTable)
       .where(
         and(
@@ -176,6 +180,11 @@ export class BoardDrizzleRepository
 
 export const createBoardTransaction =
   (db: DatabaseType): BoardTransactionType =>
+  (work) =>
+    db.transaction((tx) => work({ boards: new BoardDrizzleRepository(tx) }));
+
+export const createBoardChangeTransaction =
+  (db: DatabaseType): BoardCreationTransactionType & BoardDrawingTransactionType =>
   (work) =>
     db.transaction((tx) => work({ boards: new BoardDrizzleRepository(tx) }));
 
