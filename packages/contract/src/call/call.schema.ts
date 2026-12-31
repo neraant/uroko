@@ -24,6 +24,13 @@ export type CallParticipantInputType = z.infer<typeof callParticipantInputSchema
 export const setHandInputSchema = callInputSchema.extend({ isRaised: z.boolean() });
 export type SetHandInputType = z.infer<typeof setHandInputSchema>;
 
+export const showMaterialInputSchema = callInputSchema.extend({ fileId: z.uuid() });
+export type ShowMaterialInputType = z.infer<typeof showMaterialInputSchema>;
+
+export const MATERIAL_SHOWN_EVENT = "call.materialShown";
+export const materialShownSchema = z.object({ fileId: z.uuid(), shownBy: z.string() });
+export type MaterialShownType = z.infer<typeof materialShownSchema>;
+
 export const removedParticipantDtoSchema = z.object({ userId: z.string(), name: z.string() });
 export type RemovedParticipantDtoType = z.infer<typeof removedParticipantDtoSchema>;
 

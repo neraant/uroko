@@ -69,6 +69,7 @@ export const chatRu: TranslationType<typeof chatEn> = {
   },
   lesson: {
     title: "Чат",
-    empty: "Здесь появится переписка с участниками.",
+    empty: "Чат откроется здесь, когда ученик зарегистрируется в Uroko.",
+    backToChat: "Назад к чату",
   },
 };

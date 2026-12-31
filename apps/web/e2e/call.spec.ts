@@ -1,124 +1,26 @@
 import { randomUUID } from "node:crypto";
-import { type Browser, expect, type Locator, type Page, test, type WebSocketRoute } from "@playwright/test";
-import { createDatabase } from "@workspace/database/client";
-import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
+import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { callSessionTable } from "@workspace/database/schema/call.schema";
-import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
-import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { outboxTable } from "@workspace/database/schema/outbox.schema";
-import { studentTable } from "@workspace/database/schema/student.schema";
-import { getTestDatabaseUrl } from "@workspace/database/testing";
-import { hashPassword } from "better-auth/crypto";
-import { changeLanguage, createUser, PASSWORD, signIn, signUp, withDatabase } from "./helpers";
+import {
+  CALL_LAUNCH_OPTIONS,
+  createLesson,
+  enterCall,
+  expectPlaying,
+  findParticipant,
+  joinButton,
+  listParticipants,
+  markElement,
+  MINUTE_MS,
+  openAs,
+  startCall,
+} from "./call-helpers";
+import { changeLanguage, createUser, signIn, signUp, withDatabase } from "./helpers";
 import { PDF_FILE, TEXT_FILE } from "./sample-files";
 
-const MINUTE_MS = 60_000;
 const LIVEKIT_TOKEN_REVOCATION_MS = 2_000;
 
-test.use({
-  launchOptions: {
-    executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH,
-    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
-  },
-});
-
-type LessonOptionsType = { startsInMinutes?: number; classmate?: { id: string; name: string } };
-
-async function createLesson({ startsInMinutes = 5, classmate }: LessonOptionsType = {}) {
-  const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
-  const password = await hashPassword(PASSWORD);
-
-  async function createUser(role: "tutor" | "student", name: string) {
-    const id = randomUUID();
-    const email = `${role}-${id}@example.com`;
-    await db.insert(userTable).values({ id, name, email, role, emailVerified: true });
-    await db.insert(accountTable).values({ id, accountId: id, providerId: "credential", userId: id, password });
-    return { id, email };
-  }
-
-  try {
-    const tutor = await createUser("tutor", "Anna Petrova");
-    const student = await createUser("student", "Mia Novak");
-    const [studentId, lessonId] = [randomUUID(), randomUUID()];
-    const startsAt = new Date(Date.now() + startsInMinutes * MINUTE_MS);
-    await db
-      .insert(studentTable)
-      .values({ id: studentId, tutorId: tutor.id, userId: student.id, name: "Mia Novak", currency: "EUR" });
-    const groupId = classmate ? randomUUID() : null;
-    const classmateId = randomUUID();
-    if (classmate && groupId) {
-      await db.insert(studentTable).values({
-        id: classmateId,
-        tutorId: tutor.id,
-        userId: classmate.id,
-        name: classmate.name,
-        currency: "EUR",
-      });
-      await db
-        .insert(groupTable)
-        .values({ id: groupId, tutorId: tutor.id, name: "English A2", lessonPrice: 0, currency: "EUR" });
-      await db.insert(groupMemberTable).values([
-        { groupId, studentId },
-        { groupId, studentId: classmateId },
-      ]);
-    }
-    await db.insert(lessonTable).values({
-      id: lessonId,
-      tutorId: tutor.id,
-      studentId: groupId ? null : studentId,
-      groupId,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 60 * MINUTE_MS),
-      format: "uroko",
-      topic: "Present perfect",
-    });
-    const participantIds = classmate ? [studentId, classmateId] : [studentId];
-    await db
-      .insert(lessonParticipantTable)
-      .values(participantIds.map((id) => ({ lessonId, studentId: id, price: 0, currency: "EUR" as const })));
-    return { tutor, student, studentCardId: studentId, lessonId, lessonUrl: `/lessons/${lessonId}` };
-  } finally {
-    await close();
-  }
-}
-
-async function openAs(page: Page, email: string, url: string): Promise<void> {
-  await signIn(page, email);
-  await expect(page).toHaveURL("/dashboard");
-  await page.goto(url);
-}
-
-const listParticipants = (page: Page) => page.getByRole("region", { name: "In the call" }).getByRole("listitem");
-
-const findParticipant = (page: Page, name: string) => listParticipants(page).filter({ hasText: name });
-
-async function expectPlaying(media: Locator): Promise<void> {
-  const readProgress = () =>
-    media.evaluate((element: HTMLMediaElement) =>
-      element instanceof HTMLVideoElement ? element.getVideoPlaybackQuality().totalVideoFrames : element.currentTime,
-    );
-  await expect(media).toBeAttached();
-  const start = await readProgress();
-  await expect.poll(readProgress, { timeout: 10_000 }).toBeGreaterThan(start);
-}
-
-async function enterCall(page: Page, email: string, lessonUrl: string): Promise<void> {
-  await openAs(page, email, `${lessonUrl}/call`);
-  await joinButton(page).click();
-  await expect(page.getByRole("group", { name: "Call controls" })).toBeVisible();
-}
-
-async function startCall(browser: Browser, options?: LessonOptionsType) {
-  const lesson = await createLesson(options);
-  const tutorContext = await browser.newContext();
-  const [tutorPage, studentPage] = await Promise.all([tutorContext.newPage(), browser.newPage()]);
-  await enterCall(tutorPage, lesson.tutor.email, lesson.lessonUrl);
-  await enterCall(studentPage, lesson.student.email, lesson.lessonUrl);
-  await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
-  return { ...lesson, tutorContext, tutorPage, studentPage };
-}
-
-const joinButton = (page: Page) => page.getByRole("button", { name: "Join the call" });
+test.use({ launchOptions: CALL_LAUNCH_OPTIONS });
 
 test("a student waits for the tutor and enters the call when the tutor starts it", async ({ browser }, testInfo) => {
   const { tutor, student, lessonUrl } = await createLesson();
@@ -255,8 +157,6 @@ test("a participant turns the camera and microphone off and shares the screen", 
   await tutorPage.getByRole("button", { name: "Stop sharing" }).click();
   await expect(studentPage.getByLabel("Screen: Anna Petrova")).toBeHidden();
 });
-
-const markElement = (media: Locator) => media.evaluate((element) => void (element.dataset.marked = "yes"));
 
 test("the board, materials, plan and chat open next to the video without interrupting it", async ({
   browser,

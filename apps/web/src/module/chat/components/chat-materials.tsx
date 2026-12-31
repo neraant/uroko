@@ -18,6 +18,7 @@ import { browser } from "react-dom";
 import { useAuthorName } from "@/module/chat/hooks/use-author-name";
 import { isChatNotFound } from "@/module/chat/utils/chat.error";
 import { materialsQuery } from "@/module/chat/utils/chat.query";
+import { OpenFileContext } from "@/module/chat/utils/open-file.context";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { FileIcon } from "@/shared/file/file-icon";
 import { useFormatFileSize } from "@/shared/file/use-format-file-size";
@@ -65,6 +66,7 @@ export function ChatMaterials({ chatId }: { chatId: string }) {
 }
 
 function MessageMaterials({ message: { files, links, ...message } }: { message: MaterialsDtoType }) {
+  const openFile = use(OpenFileContext);
   const formatFileSize = useFormatFileSize();
 
   return (
@@ -76,7 +78,7 @@ function MessageMaterials({ message: { files, links, ...message } }: { message: 
           size={formatFileSize(file.size)}
           message={message}
         >
-          <FileLink file={file} className={LINK_CLASS}>
+          <FileLink file={file} onOpen={openFile} className={LINK_CLASS}>
             {file.name}
           </FileLink>
         </MaterialRow>

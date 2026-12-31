@@ -2,6 +2,8 @@ import {
   chatDtoSchema,
   chatListDtoSchema,
   getChatInputSchema,
+  lessonChatDtoSchema,
+  lessonChatInputSchema,
   listMessagesInputSchema,
   markChatReadInputSchema,
   materialsPageSchema,
@@ -19,6 +21,10 @@ export const chatContract = {
     .route({ method: "GET", path: "/chats/{id}", summary: "Get a chat", tags: ["Chat"] })
     .input(getChatInputSchema)
     .output(chatDtoSchema),
+  ofLesson: oc
+    .route({ method: "GET", path: "/lessons/{id}/chat", summary: "Find the chat of a lesson", tags: ["Chat"] })
+    .input(lessonChatInputSchema)
+    .output(lessonChatDtoSchema),
   messages: oc
     .route({
       method: "GET",

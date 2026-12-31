@@ -5,7 +5,7 @@ import { useFileUploads } from "@/shared/file/use-file-uploads";
 export type MessageFilesType = ReturnType<typeof useMessageFiles>;
 
 export function useMessageFiles() {
-  const { add: upload, remove: removeUpload, ...files } = useFileUploads();
+  const { add: upload, remove: removeUpload, ...files } = useFileUploads({ keepWhenHidden: true });
   const [hasTooMany, setHasTooMany] = useState(false);
 
   return {

@@ -25,6 +25,24 @@ export class ChatDrizzleRepository implements ChatRepositoryType {
     return chat ?? null;
   }
 
+  async findIdForMember(
+    { studentId, groupId }: Pick<ChatType, "studentId" | "groupId">,
+    userId: string,
+  ): Promise<string | null> {
+    const [chat] = await this.db
+      .select({ id: chatTable.id })
+      .from(chatTable)
+      .innerJoin(chatMemberTable, eq(chatMemberTable.chatId, chatTable.id))
+      .where(
+        and(
+          eq(chatMemberTable.userId, userId),
+          studentId === null ? isNull(chatTable.studentId) : eq(chatTable.studentId, studentId),
+          groupId === null ? isNull(chatTable.groupId) : eq(chatTable.groupId, groupId),
+        ),
+      );
+    return chat?.id ?? null;
+  }
+
   async findMember(chatId: string, userId: string) {
     const [member] = await this.db
       .select({

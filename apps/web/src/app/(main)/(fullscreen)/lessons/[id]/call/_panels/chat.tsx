@@ -1,18 +1,34 @@
 "use client";
 
-import { Typography } from "@workspace/design-system/components/ui/typography";
-import { useTranslations } from "next-intl";
+import { catchError } from "next/error";
+import { Suspense } from "react";
+import { renderFileActions } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/file-actions";
+import { LessonChat } from "@/module/chat/components/lesson-chat";
+import { LessonUnread } from "@/module/chat/components/lesson-unread";
+import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 
 type ChatPanelProps = {
   lessonId: string;
 };
 
-export function ChatPanel(_props: ChatPanelProps) {
-  const t = useTranslations("chat.lesson");
+const HideOnError = catchError(() => null);
 
+export function ChatPanel({ lessonId }: ChatPanelProps) {
   return (
-    <Typography variant="text-sm" color="muted">
-      {t("empty")}
-    </Typography>
+    <SectionErrorBoundary>
+      <Suspense fallback={<LessonChat.Skeleton />}>
+        <LessonChat lessonId={lessonId} renderFileActions={renderFileActions(lessonId)} />
+      </Suspense>
+    </SectionErrorBoundary>
+  );
+}
+
+export function ChatBadge({ lessonId }: ChatPanelProps) {
+  return (
+    <HideOnError>
+      <Suspense fallback={null}>
+        <LessonUnread lessonId={lessonId} />
+      </Suspense>
+    </HideOnError>
   );
 }

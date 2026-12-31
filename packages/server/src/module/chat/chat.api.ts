@@ -2,6 +2,7 @@ import { type DatabaseType, type DbClientType, runAfterCommit, type TransactionT
 import { ChatMembershipService } from "#src/module/chat/application/chat-membership.service";
 import { ChatNotifier } from "#src/module/chat/application/chat.notifier";
 import { GetChatUseCase } from "#src/module/chat/application/get-chat.use-case";
+import { GetLessonChatUseCase } from "#src/module/chat/application/get-lesson-chat.use-case";
 import { ListChatsUseCase } from "#src/module/chat/application/list-chats.use-case";
 import { ListMaterialsUseCase } from "#src/module/chat/application/list-materials.use-case";
 import { ListMessagesUseCase } from "#src/module/chat/application/list-messages.use-case";
@@ -11,6 +12,7 @@ import type {
   ChatAccessType,
   ChatDirectoryType,
   ChatFilesType,
+  ChatLessonPortType,
   ChatPeopleType,
   ChatStudentRelationType,
 } from "#src/module/chat/application/port/chat.port";
@@ -39,6 +41,7 @@ type ChatModuleDepsType = {
     auth: { api: Pick<ChatDirectoryType, "findUsers"> };
     student: { api: StudentApiType };
     group: { api: GroupApiType };
+    lesson: { api: ChatLessonPortType };
     file: { api: { bindTo: (client: TransactionType) => FilePortType } };
   };
 };
@@ -133,6 +136,7 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
     router: createChatRouter({
       listChats: new ListChatsUseCase(chats, directory, files),
       getChat: new GetChatUseCase(chats, directory),
+      getLessonChat: new GetLessonChatUseCase(chats, { open: (scope, id) => modules().lesson.api.open(scope, id) }),
       listMessages: new ListMessagesUseCase({ chats, messages, directory, files }),
       listMaterials: new ListMaterialsUseCase({ chats, messages, directory, files }),
       sendMessage: new SendMessageUseCase(transaction, notifier),

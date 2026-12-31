@@ -5,7 +5,7 @@ import { ListChecksIcon, MessageCircleIcon, PaperclipIcon, PresentationIcon } fr
 import { useTranslations } from "next-intl";
 import { Suspense, use } from "react";
 import { BoardPanel } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/board";
-import { ChatPanel } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/chat";
+import { ChatBadge, ChatPanel } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/chat";
 import { MaterialsPanel } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/materials";
 import { PlanPanel } from "@/app/(main)/(fullscreen)/lessons/[id]/call/_panels/plan";
 import { CallScreen } from "@/module/call/components/call-screen";
@@ -43,6 +43,7 @@ export default function Page({ params }: PageProps<"/lessons/[id]/call">) {
               title: t("chat.lesson.title"),
               icon: MessageCircleIcon,
               content: <ChatPanel lessonId={id} />,
+              badge: <ChatBadge lessonId={id} />,
             },
           ]}
         />

@@ -16,14 +16,17 @@ type UploadStateType = FileUploadType extends infer TUpload
     : never
   : never;
 
-export function useFileUploads() {
+export function useFileUploads({ keepWhenHidden = false } = {}) {
   const [uploads, setUploads] = useState<FileUploadType[]>([]);
   const running = useRef(new Map<string, AbortController>());
 
   useEffect(() => {
     const { current } = running;
+    if (keepWhenHidden) {
+      return;
+    }
     return () => current.forEach((controller) => controller.abort());
-  }, []);
+  }, [keepWhenHidden]);
 
   const setState = (key: string, state: UploadStateType) =>
     setUploads((all) => all.map((upload) => (upload.key === key ? { key, file: upload.file, ...state } : upload)));

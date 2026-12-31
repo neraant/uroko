@@ -5,7 +5,6 @@ import { ChatKind, type ChatListItemDtoType } from "@workspace/contract/chat/cha
 import { ChatIllustration } from "@workspace/design-system/components/illustrations/illustrations";
 import { Column } from "@workspace/design-system/components/layout/column";
 import { Row } from "@workspace/design-system/components/layout/row";
-import { Badge } from "@workspace/design-system/components/ui/badge";
 import { Card } from "@workspace/design-system/components/ui/card";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
@@ -16,6 +15,7 @@ import Link from "next/link";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
+import { UnreadCount } from "@/module/chat/components/unread-count";
 import { useLiveChats } from "@/module/chat/hooks/use-live-chats";
 import { orpc } from "@/shared/orpc/orpc.client";
 import { routes } from "@/shared/routes.const";
@@ -84,12 +84,7 @@ function ChatListItem({ chat: { id, kind, title, lastMessage, unreadCount } }: {
                       : toPreview(lastMessage)
                     : t("noMessages")}
                 </Typography>
-                {unreadCount > 0 && (
-                  <Badge>
-                    <span aria-hidden>{unreadCount}</span>
-                    <span className="sr-only">{t("unread", { count: unreadCount })}</span>
-                  </Badge>
-                )}
+                <UnreadCount count={unreadCount} />
               </Row>
             </Column>
           </Row>

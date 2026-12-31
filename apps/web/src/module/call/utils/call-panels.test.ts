@@ -4,6 +4,7 @@ import {
   type CallPanelsType,
   CLOSED_PANELS,
   getVisiblePanels,
+  showPanel,
   togglePanel,
   toggleSize,
 } from "@/module/call/utils/call-panels";
@@ -29,6 +30,13 @@ describe("call panels", () => {
     expect(getVisiblePanels(panels, true)).toEqual(["chat"]);
     expect(togglePanel(panels, "chat", true).open).toEqual([]);
     expect(togglePanel(panels, "board", true).open).toEqual(["board"]);
+  });
+
+  it("opens a shown panel enlarged, next to the open ones, and never closes it", () => {
+    const shown = showPanel(openPanels(["chat"], false), "shown", false);
+    expect(shown).toEqual({ open: ["chat", "shown"], enlarged: "shown" });
+    expect(showPanel(toggleSize(shown, "shown"), "shown", false)).toEqual(shown);
+    expect(getVisiblePanels(showPanel(openPanels(["chat"], true), "shown", true), true)).toEqual(["shown"]);
   });
 
   it("keeps one panel enlarged until it is made smaller or closed", () => {

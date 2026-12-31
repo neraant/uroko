@@ -13,9 +13,15 @@ import { LetParticipantBackUseCase } from "#src/module/call/application/let-part
 import { ListRemovedParticipantsUseCase } from "#src/module/call/application/list-removed-participants.use-case";
 import { ModerationAccess } from "#src/module/call/application/moderation.access";
 import { MuteParticipantUseCase } from "#src/module/call/application/mute-participant.use-case";
-import type { CallTransactionType, LessonPortType, UserPortType } from "#src/module/call/application/port/call.port";
+import type {
+  CallFilePortType,
+  CallTransactionType,
+  LessonPortType,
+  UserPortType,
+} from "#src/module/call/application/port/call.port";
 import { RemoveParticipantUseCase } from "#src/module/call/application/remove-participant.use-case";
 import { SetHandUseCase } from "#src/module/call/application/set-hand.use-case";
+import { ShowMaterialUseCase } from "#src/module/call/application/show-material.use-case";
 import { CallRemovalDrizzleRepository } from "#src/module/call/infrastructure/call-removal.drizzle.repository";
 import { CallSessionDrizzleRepository } from "#src/module/call/infrastructure/call-session.drizzle.repository";
 import { createCallRouter } from "#src/module/call/transport/call.router";
@@ -34,6 +40,7 @@ type CallModuleDepsType = {
     auth: { api: UserPortType };
     lesson: { api: LessonPortType };
     student: { api: Pick<StudentApiType, "bindTo"> };
+    file: { api: CallFilePortType };
   };
 };
 
@@ -49,6 +56,7 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
     findUsers: (userIds) => modules().auth.api.findUsers(userIds),
     isBlocked: (userId) => modules().auth.api.isBlocked(userId),
   };
+  const files: CallFilePortType = { getFile: (scope, input) => modules().file.api.getFile(scope, input) };
   const getCall = new GetCallUseCase(sessions, removals, lessons);
   const checkParticipant = new CheckParticipantUseCase({ sessions, removals, lessons, users, video });
   const moderation = new ModerationAccess(getCall, lessons, users);
@@ -74,6 +82,7 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
       leaveCall: new LeaveCallUseCase(getCall, lifecycle),
       endCall: new EndCallUseCase(moderation, lifecycle),
       setHand: new SetHandUseCase(getCall, moderation, video),
+      showMaterial: new ShowMaterialUseCase(moderation, files, realtime),
       muteParticipant: new MuteParticipantUseCase(moderation, video),
       removeParticipant: new RemoveParticipantUseCase({ access: moderation, removals, video, realtime }),
       letParticipantBack: new LetParticipantBackUseCase(moderation, removals, realtime),

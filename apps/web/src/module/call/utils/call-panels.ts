@@ -1,4 +1,4 @@
-export type CallPanelIdType = "board" | "materials" | "plan" | "chat";
+export type CallPanelIdType = "board" | "materials" | "plan" | "chat" | "shown";
 
 export type CallPanelsType = {
   open: readonly CallPanelIdType[];
@@ -16,6 +16,11 @@ export function togglePanel(panels: CallPanelsType, id: CallPanelIdType, isPhone
   const others = isPhone ? [] : visible.filter((other) => other !== id);
   const open = visible.includes(id) ? others : [...others, id];
   return { open, enlarged: open.find((other) => other === panels.enlarged) ?? null };
+}
+
+export function showPanel(panels: CallPanelsType, id: CallPanelIdType, isPhone: boolean): CallPanelsType {
+  const isVisible = getVisiblePanels(panels, isPhone).includes(id);
+  return { ...(isVisible ? panels : togglePanel(panels, id, isPhone)), enlarged: id };
 }
 
 export function toggleSize(panels: CallPanelsType, id: CallPanelIdType): CallPanelsType {

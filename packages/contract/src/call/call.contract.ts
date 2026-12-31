@@ -6,6 +6,7 @@ import {
   callParticipantInputSchema,
   removedParticipantDtoSchema,
   setHandInputSchema,
+  showMaterialInputSchema,
 } from "#src/call/call.schema";
 import { oc } from "#src/shared/base.contract";
 
@@ -43,6 +44,15 @@ export const callContract = {
       tags: ["Call"],
     })
     .input(callParticipantInputSchema)
+    .output(z.void()),
+  showMaterial: oc
+    .route({
+      method: "POST",
+      path: "/lessons/{id}/call/material",
+      summary: "Open a file for everyone in the call",
+      tags: ["Call"],
+    })
+    .input(showMaterialInputSchema)
     .output(z.void()),
   mute: oc
     .route({
