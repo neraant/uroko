@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, use } from "react";
 import { browser } from "react-dom";
 import { boardContentQuery } from "@/module/board/utils/board.transport";
+import type { PendingImageType } from "@/module/board/utils/use-pending-image";
 import { orpc } from "@/shared/orpc/orpc.client";
 
 const BoardEditor = dynamic(
@@ -17,9 +18,10 @@ const BoardEditor = dynamic(
 type BoardProps = {
   id: string;
   panelAction?: ReactNode;
+  pendingImage?: PendingImageType;
 };
 
-export function Board({ id, panelAction }: BoardProps) {
+export function Board({ id, panelAction, pendingImage }: BoardProps) {
   use(browser());
   const queryClient = useQueryClient();
   const { data: board } = useSuspenseQuery(orpc.board.get.queryOptions({ input: { id } }));
@@ -31,6 +33,7 @@ export function Board({ id, panelAction }: BoardProps) {
       board={board}
       content={content}
       panelAction={panelAction}
+      pendingImage={pendingImage}
       onReload={() => queryClient.refetchQueries({ queryKey: orpc.board.key() })}
     />
   );

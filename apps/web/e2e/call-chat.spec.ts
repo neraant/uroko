@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { chatMemberTable, chatTable } from "@workspace/database/schema/chat.schema";
+import { canvas, countPhotoPixels, createPhoto, expectShapes } from "./board-helpers";
 import {
   CALL_LAUNCH_OPTIONS,
   createLesson,
@@ -175,6 +176,65 @@ test("a shown material stays closed to a student who has no access to it", async
   await expect(panel(studentPage, "Shown to all").getByText("you don’t have access to it")).toBeVisible();
   await expect(studentPage.getByText("Exercises.pdf")).toBeHidden();
   await studentPage.screenshot({ path: testInfo.outputPath("no-access.png") });
+});
+
+test("the tutor puts an image from the chat on a whiteboard", async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const { tutor, student, studentCardId, lessonId, lessonUrl } = await createLesson();
+  const chatPath = await createChat({ tutorId: tutor.id, studentId: studentCardId }, [tutor, student]);
+  const permissions = ["clipboard-read", "clipboard-write"];
+  const [tutorPage, studentPage] = await Promise.all([
+    openInNewWindow(browser, { permissions }),
+    openInNewWindow(browser, { permissions }),
+  ]);
+  await openChat(tutorPage, tutor, chatPath);
+  await sendFiles(tutorPage, [await createPhoto(tutorPage)]);
+  const created = await tutorPage.request.post("/api/v1/boards", { data: { name: "Fractions", lessonId } });
+  const { id: boardId } = (await created.json()) as { id: string };
+  await tutorPage.request.patch(`/api/v1/lessons/${lessonId}/boards/${boardId}`, { data: { isOpenToStudents: true } });
+  await tutorPage.goto(`${lessonUrl}/call`);
+  await button(tutorPage, "Join the call").click();
+  await enterCall(studentPage, student.email, lessonUrl);
+
+  await button(studentPage, "Chat 1 unread message").click();
+  await panel(studentPage, "Chat").getByRole("button", { name: "photo.png" }).click();
+  await expect(button(studentPage, "Back to the chat")).toBeVisible();
+  await expect(button(studentPage, "Insert into a whiteboard")).toBeHidden();
+  await button(studentPage, "Whiteboards").click();
+  await panel(studentPage, "Whiteboards").getByRole("button", { name: "Fractions" }).click();
+  await expect(canvas(studentPage)).toBeVisible({ timeout: 30_000 });
+
+  await button(tutorPage, "Chat").click();
+  await panel(tutorPage, "Chat").getByRole("button", { name: "photo.png" }).click();
+  await button(tutorPage, "Insert into a whiteboard").click();
+  await expect(tutorPage.getByText("Choose a whiteboard for the image")).toBeVisible();
+  await tutorPage.screenshot({ path: testInfo.outputPath("choose-board.png") });
+  await tutorPage.route("**/board/addImage", (route) => route.abort());
+  await panel(tutorPage, "Whiteboards").getByRole("button", { name: "Fractions", exact: true }).click();
+  await expect(tutorPage.getByText("No connection. Check your internet and try again.")).toBeVisible({
+    timeout: 30_000,
+  });
+  await tutorPage.unroute("**/board/addImage");
+  await button(tutorPage, "Insert into a whiteboard").click();
+
+  await expect.poll(() => countPhotoPixels(studentPage), { timeout: 15_000 }).toBeGreaterThan(1_000);
+  await expectShapes(studentPage, ["image"]);
+  await expect.poll(() => countPhotoPixels(tutorPage)).toBeGreaterThan(1_000);
+  await tutorPage.screenshot({ path: testInfo.outputPath("image-on-board.png") });
+
+  await tutorPage.goto("/dashboard");
+  await changeLanguage(tutorPage, "Anna Petrova", "ru");
+  await tutorPage.setViewportSize({ width: 390, height: 844 });
+  await tutorPage.goto(`${lessonUrl}/call`);
+  await button(tutorPage, "Войти в звонок").click();
+  await button(tutorPage, "Чат").click();
+  await panel(tutorPage, "Чат").getByRole("button", { name: "photo.png" }).click();
+  await button(tutorPage, "Вставить на доску").click();
+  await expect(tutorPage.getByText("Выберите доску для изображения")).toBeVisible();
+  await tutorPage.screenshot({ path: testInfo.outputPath("choose-board-phone-ru.png") });
+  await panel(tutorPage, "Доски").getByRole("button", { name: "Fractions", exact: true }).click();
+  await expectShapes(studentPage, ["image", "image"]);
+  await tutorPage.screenshot({ path: testInfo.outputPath("image-on-board-phone-ru.png") });
 });
 
 test("the call says when the lesson has no chat yet", async ({ page }) => {

@@ -1,8 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { canvas, draw, expectShapes } from "./board-helpers";
+import { canvas, countPhotoPixels, createPhoto, draw, expectShapes } from "./board-helpers";
 import { changeLanguage, signIn, signUp } from "./helpers";
-
-const PHOTO_COLOR = [200, 30, 90] as const;
 
 const status = (page: Page) => page.getByRole("main").getByRole("status");
 
@@ -10,36 +8,6 @@ async function openBoard(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await expect(canvas(page)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Fractions" })).toBeVisible();
-}
-
-async function countPhotoPixels(page: Page): Promise<number> {
-  return page.locator("canvas.static").evaluate(
-    (element, color) => {
-      const { width, height } = element as HTMLCanvasElement;
-      const pixels = (element as HTMLCanvasElement).getContext("2d")?.getImageData(0, 0, width, height).data ?? [];
-      let count = 0;
-      for (let index = 0; index < pixels.length; index += 4) {
-        if (color.every((value, channel) => Math.abs((pixels[index + channel] ?? 0) - value) < 12)) {
-          count++;
-        }
-      }
-      return count;
-    },
-    [...PHOTO_COLOR, 255],
-  );
-}
-
-async function createPhoto(page: Page) {
-  const base64 = await page.evaluate((color) => {
-    const photo = Object.assign(document.createElement("canvas"), { width: 3000, height: 1500 });
-    const context = photo.getContext("2d");
-    if (context) {
-      context.fillStyle = `rgb(${color.join(" ")})`;
-      context.fillRect(0, 0, photo.width, photo.height);
-    }
-    return photo.toDataURL("image/png").split(",")[1] ?? "";
-  }, PHOTO_COLOR);
-  return { name: "photo.png", mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
 }
 
 test("two people draw together, one loses the connection, and nothing is lost", async ({

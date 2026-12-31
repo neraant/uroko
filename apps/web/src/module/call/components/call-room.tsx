@@ -23,6 +23,7 @@ import { useCallRoom } from "@/module/call/hooks/use-call-room";
 import { useEndCall } from "@/module/call/hooks/use-end-call";
 import { useShownMaterial } from "@/module/call/hooks/use-shown-material";
 import type { CallConnection, CallStateType } from "@/module/call/utils/call.connection";
+import { ShowPanelContext } from "@/module/call/utils/show-panel.context";
 import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -104,41 +105,45 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
   }
 
   return (
-    <CallWorkspace
-      panels={shownPanel ? [...panels, shownPanel] : panels}
-      layout={layout}
-      notices={
-        isConnected && (
-          <CallNotices
-            closesWithoutTutorAt={closesWithoutTutorAt}
-            lessonId={lessonId}
-            state={state}
-            connection={connection}
-            canModerate={canModerate}
-          />
-        )
-      }
-      video={
-        isConnected ? (
-          <>
-            <div role="status" className="sr-only">
-              {t("connected")}
-            </div>
-            <CallStage lessonId={lessonId} participants={state.participants} canModerate={canModerate} />
-          </>
-        ) : (
-          <Connecting text={isEnding ? t("ending") : t("reconnecting")} onLeave={onLeave} />
-        )
-      }
-      controls={
-        isConnected && (
-          <CallControls canEnd={canModerate} you={you} connection={connection} onLeave={leave}>
-            {you?.role === UserRole.Student && <HandToggle lessonId={lessonId} isRaised={you.handRaisedAt !== null} />}
-            {canModerate && <EndCallButton isPending={isEnding} error={endError} onEnd={end} />}
-          </CallControls>
-        )
-      }
-    />
+    <ShowPanelContext value={layout.show}>
+      <CallWorkspace
+        panels={shownPanel ? [...panels, shownPanel] : panels}
+        layout={layout}
+        notices={
+          isConnected && (
+            <CallNotices
+              closesWithoutTutorAt={closesWithoutTutorAt}
+              lessonId={lessonId}
+              state={state}
+              connection={connection}
+              canModerate={canModerate}
+            />
+          )
+        }
+        video={
+          isConnected ? (
+            <>
+              <div role="status" className="sr-only">
+                {t("connected")}
+              </div>
+              <CallStage lessonId={lessonId} participants={state.participants} canModerate={canModerate} />
+            </>
+          ) : (
+            <Connecting text={isEnding ? t("ending") : t("reconnecting")} onLeave={onLeave} />
+          )
+        }
+        controls={
+          isConnected && (
+            <CallControls canEnd={canModerate} you={you} connection={connection} onLeave={leave}>
+              {you?.role === UserRole.Student && (
+                <HandToggle lessonId={lessonId} isRaised={you.handRaisedAt !== null} />
+              )}
+              {canModerate && <EndCallButton isPending={isEnding} error={endError} onEnd={end} />}
+            </CallControls>
+          )
+        }
+      />
+    </ShowPanelContext>
   );
 }
 
