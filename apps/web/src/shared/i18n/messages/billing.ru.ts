@@ -16,6 +16,8 @@ export const billingRu: TranslationType<typeof billingEn> = {
   debts: {
     title: "Долги",
     empty: "Вам никто не должен.",
+    more: "И ещё {count, plural, one {# ученик} few {# ученика} many {# учеников} other {# ученика}}.",
+    openPayments: "Открыть оплату",
     total: "Всего",
     remind: "Отправить напоминание",
     remindName: "Отправить напоминание об оплате: {name}",
@@ -53,7 +55,6 @@ export const billingRu: TranslationType<typeof billingEn> = {
     settled: "Баланс",
     withTutor: "Репетитор: {name}",
     empty: "Здесь появится ваш баланс с каждым репетитором.",
-    open: "Начисления и оплаты",
   },
   account: {
     charges: "Начисления",

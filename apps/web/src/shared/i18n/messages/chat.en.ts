@@ -4,8 +4,6 @@ export const chatEn = {
   list: {
     title: "Chats",
     group: "Group",
-    tutor: "Tutor: {name}",
-    allRead: "Everything is read. Your inbox is as clear as a mountain lake.",
     you: "You: {text}",
     noMessages: "No messages yet",
     unread: "{count, plural, one {# unread message} other {# unread messages}}",
@@ -13,6 +11,13 @@ export const chatEn = {
       title: "Silent as a fish",
       description: "Your conversations will appear here.",
     },
+  },
+  unread: {
+    tutor: "Tutor: {name}",
+    title: "Unread messages",
+    empty: "You’ve read everything.",
+    more: "And {count, plural, one {# more chat} other {# more chats}}.",
+    openChats: "Open chats",
   },
   card: {
     title: "Chat",

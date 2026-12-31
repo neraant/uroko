@@ -1,3 +1,4 @@
+import type { LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
 import type { LessonSummaryType } from "#src/module/lesson/application/port/lesson.port";
 import type { LessonDetailsType } from "#src/module/lesson/domain/lesson-access";
 
@@ -8,6 +9,7 @@ export type AttendedLessonsQueryType = { studentIds: string[]; groupIds: string[
 export type LessonAccessRepositoryType = {
   list(ids: string[]): Promise<LessonDetailsType[]>;
   listNotEndedIds(tutorId: string, now: Date): Promise<string[]>;
+  listStatuses(tutorId: string): Promise<LessonStatusType[]>;
   listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]>;
   findNextScheduled(query: AttendedLessonsQueryType): Promise<LessonSummaryType | null>;
 };

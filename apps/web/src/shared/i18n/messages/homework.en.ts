@@ -40,6 +40,8 @@ export const homeworkEn = {
       title: "Nothing to review",
       description: "Submitted work will line up here, oldest first.",
     },
+    more: "More work is waiting in the queue.",
+    openQueue: "Open the queue",
     submittedAt: "Submitted on {date}",
     markedAt: "You marked it as submitted on {date}",
     started: "Review started",
@@ -97,6 +99,7 @@ export const homeworkEn = {
     late: "Late",
   },
   unfinished: {
+    openAll: "All homework",
     empty: "All done. Time to swim wherever you like.",
     overdue: "Overdue",
   },

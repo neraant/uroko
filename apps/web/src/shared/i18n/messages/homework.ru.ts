@@ -42,6 +42,8 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
       title: "Проверять нечего",
       description: "Сданные работы встанут здесь в очередь, самые давние — первыми.",
     },
+    more: "В очереди ждут и другие работы.",
+    openQueue: "Открыть очередь",
     submittedAt: "Сдано {date}",
     markedAt: "Вы отметили работу сданной {date}",
     started: "Проверка начата",
@@ -99,6 +101,7 @@ export const homeworkRu: TranslationType<typeof homeworkEn> = {
     late: "С опозданием",
   },
   unfinished: {
+    openAll: "Все задания",
     empty: "Всё сделано. Можно плыть куда хочется.",
     overdue: "Просрочено",
   },

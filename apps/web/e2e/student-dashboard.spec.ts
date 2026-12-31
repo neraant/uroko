@@ -97,9 +97,9 @@ test("a student of two tutors sees what needs attention and whose it is", async 
   ]);
 
   const messages = block(mia, "Unread messages").getByRole("listitem");
-  await expect(messages).toHaveText([/Logic club.*Alan Turing.*Bring your notebooks/]);
+  await expect(messages).toHaveText([/Logic club.*Alan Turing.*1 unread message/]);
   await sendMessage(ada, "Mia Novak", "See you on Friday");
-  await expect(messages).toHaveText([/Ada Lovelace.*See you on Friday/, /Logic club/]);
+  await expect(messages).toHaveText([/Ada Lovelace.*1 unread message/, /Logic club/]);
   await shot("dashboard");
 
   await homework.first().getByRole("link").click();
@@ -134,7 +134,7 @@ test("a new student sees calm empty blocks, and a failed block is retried on its
   const mia = await openAs(browser, "student", "Mia Novak");
   await expect(block(mia, "Next lesson")).toContainText("No lessons ahead");
   await expect(block(mia, "Homework to do")).toContainText("All done");
-  await expect(block(mia, "Unread messages")).toContainText("Everything is read");
+  await expect(block(mia, "Unread messages")).toContainText("You’ve read everything");
   await expect(block(mia, "Balance")).toContainText("Your balance with each tutor");
   await mia.screenshot({ path: testInfo.outputPath("empty.png"), fullPage: true });
 

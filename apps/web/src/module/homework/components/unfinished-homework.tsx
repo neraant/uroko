@@ -25,6 +25,7 @@ export function UnfinishedHomework() {
     orpc.homework.listUnfinished.infiniteOptions({
       input: (cursor: string | undefined) => ({ cursor, limit: PAGE_SIZE }),
       initialPageParam: undefined,
+      staleTime: 0,
       getNextPageParam: ({ nextCursor }) => nextCursor,
     }),
   );

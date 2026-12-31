@@ -21,7 +21,7 @@ export function NextLesson({ renderCall }: NextLessonProps) {
   const format = useFormatter();
   const {
     data: { lesson },
-  } = useSuspenseQuery(orpc.lesson.next.queryOptions());
+  } = useSuspenseQuery(orpc.lesson.next.queryOptions({ staleTime: 0 }));
 
   if (!lesson) {
     return (

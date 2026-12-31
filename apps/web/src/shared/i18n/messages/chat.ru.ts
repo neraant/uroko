@@ -6,8 +6,6 @@ export const chatRu: TranslationType<typeof chatEn> = {
   list: {
     title: "Чаты",
     group: "Группа",
-    tutor: "Репетитор: {name}",
-    allRead: "Всё прочитано. Чисто, как в горном озере.",
     you: "Вы: {text}",
     noMessages: "Сообщений пока нет",
     unread:
@@ -16,6 +14,13 @@ export const chatRu: TranslationType<typeof chatEn> = {
       title: "Молчим как рыбы",
       description: "Здесь появятся ваши переписки.",
     },
+  },
+  unread: {
+    tutor: "Репетитор: {name}",
+    title: "Непрочитанные сообщения",
+    empty: "Всё прочитано.",
+    more: "И ещё {count, plural, one {# чат} few {# чата} many {# чатов} other {# чата}}.",
+    openChats: "Открыть чаты",
   },
   card: {
     title: "Чат",

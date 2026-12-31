@@ -1,4 +1,4 @@
-import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
+import { LessonStatus, type LessonStatusType } from "@workspace/contract/lesson/lesson.schema";
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
@@ -39,6 +39,12 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
       .where(and(eq(lessonTable.tutorId, tutorId), eq(status, LessonStatus.Scheduled), gt(endsAt, now)))
       .orderBy(asc(startsAt), asc(id));
     return rows.map((row) => row.id);
+  }
+
+  async listStatuses(tutorId: string): Promise<LessonStatusType[]> {
+    const { status } = lessonTable;
+    const rows = await this.db.selectDistinct({ status }).from(lessonTable).where(eq(lessonTable.tutorId, tutorId));
+    return rows.map((row) => row.status);
   }
 
   async listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]> {

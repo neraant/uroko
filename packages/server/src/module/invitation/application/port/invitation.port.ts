@@ -15,6 +15,7 @@ export type InvitationRepositoryType = {
   findById(id: string): Promise<InvitationType | null>;
   findByTokenHash(tokenHash: string): Promise<InvitationType | null>;
   findLatest(studentId: string): Promise<InvitationType | null>;
+  existsForTutor(tutorId: string): Promise<boolean>;
   countEmailsSince(since: Date, sender: { tutorId: string; studentId?: string }): Promise<number>;
   revokeOpen(studentId: string, now: Date): Promise<void>;
   markAccepted(id: string, now: Date): Promise<void>;
