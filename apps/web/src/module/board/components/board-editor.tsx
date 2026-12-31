@@ -16,6 +16,7 @@ import { BoardStatus } from "@/module/board/components/board-status";
 import { DrawingDialog } from "@/module/board/components/drawing-dialog";
 import { ImageUploads } from "@/module/board/components/image-uploads";
 import { useBoardSync } from "@/module/board/utils/use-board-sync";
+import type { PendingImageType } from "@/module/board/utils/use-pending-image";
 import { useImageUploads } from "@/module/board/utils/use-image-uploads";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 
@@ -44,10 +45,11 @@ type BoardEditorProps = {
   board: BoardDtoType;
   content: Uint8Array;
   panelAction?: ReactNode;
+  pendingImage?: PendingImageType;
   onReload: VoidFunction;
 };
 
-export function BoardEditor({ board, content, panelAction, onReload }: BoardEditorProps) {
+export function BoardEditor({ board, content, panelAction, pendingImage, onReload }: BoardEditorProps) {
   const t = useTranslations("board.card");
   const toErrorMessage = useErrorMessage();
   const [doc] = useState(() => {
@@ -103,9 +105,11 @@ export function BoardEditor({ board, content, panelAction, onReload }: BoardEdit
           )}
         >
           <BoardCanvas
+            boardId={board.id}
             doc={doc}
             cursors={sync.cursors}
             isReadOnly={!board.canDraw || sync.status === "rejected"}
+            pendingImage={pendingImage}
             onUpload={upload}
           />
         </Column>

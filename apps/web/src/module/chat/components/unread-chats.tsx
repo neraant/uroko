@@ -2,11 +2,11 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChatKind } from "@workspace/contract/chat/chat.schema";
-import { Badge } from "@workspace/design-system/components/ui/badge";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useTranslations } from "next-intl";
 import { use } from "react";
 import { browser } from "react-dom";
+import { UnreadCount } from "@/module/chat/components/unread-count";
 import { useLiveChats } from "@/module/chat/hooks/use-live-chats";
 import { LinkRow, LinkRows } from "@/shared/layout/link-rows";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -38,10 +38,7 @@ export function UnreadChats() {
             title={title}
             description={kind === ChatKind.Group && tutorName !== null && t("unread.tutor", { name: tutorName })}
           >
-            <Badge>
-              <span aria-hidden>{unreadCount}</span>
-              <span className="sr-only">{t("list.unread", { count: unreadCount })}</span>
-            </Badge>
+            <UnreadCount count={unreadCount} />
           </LinkRow>
         ))}
       </LinkRows>

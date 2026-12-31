@@ -14,17 +14,20 @@ export function PanelButtons({ panels, visible, onToggle }: PanelButtonsProps) {
   const t = useTranslations("call.panels");
 
   return (
-    <Row role="group" aria-label={t("title")} gap="sm" wrap={false} className="max-md:w-full">
-      {panels.map(({ id, title, icon: Icon }) => (
+    <Row role="group" aria-label={t("title")} gap="sm" wrap={false} className="max-md:w-full max-md:gap-1">
+      {panels.map(({ id, title, icon: Icon, badge }) => (
         <Button
           key={id}
           variant={visible.includes(id) ? "secondary" : "outline"}
           aria-pressed={visible.includes(id)}
           onClick={() => onToggle(id)}
-          className="max-md:h-12 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-0.5 max-md:px-1 max-md:text-xs"
+          className="relative max-md:h-12 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-0.5 max-md:px-0.5 max-md:text-[0.6875rem]"
         >
           <Icon aria-hidden />
-          {title}
+          <span className="max-w-full truncate">{title}</span>
+          {!visible.includes(id) && badge && (
+            <span className="max-md:absolute max-md:top-0.5 max-md:right-0.5">{badge}</span>
+          )}
         </Button>
       ))}
     </Row>

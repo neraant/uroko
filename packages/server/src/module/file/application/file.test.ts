@@ -20,6 +20,7 @@ import {
   DELETE_OBJECTS_JOB,
   DeleteAbandonedFilesUseCase,
 } from "#src/module/file/application/delete-abandoned-files.use-case";
+import { GetFileUseCase } from "#src/module/file/application/get-file.use-case";
 import { OpenFileUseCase } from "#src/module/file/application/open-file.use-case";
 import { ReplaceFilesUseCase } from "#src/module/file/application/replace-files.use-case";
 import type { FileTransactionType } from "#src/module/file/application/port/file.port";
@@ -203,6 +204,15 @@ describe("files", () => {
 
       boardVisitors = [tutor.userId];
       await expect(open(asSelf(student), id)).rejects.toMatchObject({ code: FileErrorCode.NotFound });
+    });
+
+    it("gives the name of a file only to those who can open it", async () => {
+      const getFile = new GetFileUseCase(transaction);
+      const id = await upload(asSelf(tutor));
+      await attach(asSelf(tutor), await createBoard(), id);
+
+      expect(await getFile.execute(asSelf(student), { id })).toMatchObject({ id, name: "notes.txt", size: 5 });
+      await expect(getFile.execute(asSelf(outsider), { id })).rejects.toMatchObject({ code: FileErrorCode.NotFound });
     });
 
     it("does not come back to the sender when the file is detached", async () => {

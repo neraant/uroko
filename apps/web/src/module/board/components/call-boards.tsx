@@ -1,6 +1,7 @@
 "use client";
 
 import { Column } from "@workspace/design-system/components/layout/column";
+import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -10,13 +11,15 @@ import { Board } from "@/module/board/components/board";
 import { LessonBoardList } from "@/module/board/components/lesson-board-list";
 import { LessonBoardSwitches } from "@/module/board/components/lesson-board-switches";
 import { LessonBoards } from "@/module/board/components/lesson-boards";
+import type { PendingImageType } from "@/module/board/utils/use-pending-image";
 import { useLessonBoards } from "@/module/board/utils/use-lesson-boards";
 
 type CallBoardsProps = {
   lessonId: string;
+  pendingImage?: PendingImageType;
 };
 
-export function CallBoards({ lessonId }: CallBoardsProps) {
+export function CallBoards({ lessonId, pendingImage }: CallBoardsProps) {
   use(browser());
   const t = useTranslations("board.lesson");
   const lessonBoards = useLessonBoards(lessonId, { keepWhenHidden: true });
@@ -24,7 +27,24 @@ export function CallBoards({ lessonId }: CallBoardsProps) {
   const opened = lessonBoards.boards.find(({ id }) => id === openedId);
 
   if (!opened) {
-    return <LessonBoardList lessonId={lessonId} {...lessonBoards} onOpen={setOpenedId} />;
+    return (
+      <>
+        {pendingImage && (
+          <Banner
+            role="status"
+            variant="info"
+            title={t("chooseForImage")}
+            className="mb-4"
+            actions={
+              <Button variant="outline" size="sm" onClick={pendingImage.onDone}>
+                {t("cancelImage")}
+              </Button>
+            }
+          />
+        )}
+        <LessonBoardList lessonId={lessonId} {...lessonBoards} onOpen={setOpenedId} />
+      </>
+    );
   }
   return (
     <Column className="-m-4 min-h-0 flex-1 p-2">
@@ -35,6 +55,7 @@ export function CallBoards({ lessonId }: CallBoardsProps) {
         <Board
           key={opened.id}
           id={opened.id}
+          pendingImage={pendingImage}
           panelAction={
             <Button
               variant="ghost"

@@ -11,6 +11,11 @@ type LinkedFileType = Pick<FileDtoType, "id" | "name">;
 
 export type ViewableFileType = LinkedFileType & { kind: Exclude<FileKindType, typeof FileKind.Other> };
 
+export function toViewable({ id, name }: LinkedFileType): ViewableFileType | null {
+  const kind = getFileType(name)?.kind ?? FileKind.Other;
+  return kind === FileKind.Other ? null : { id, name, kind };
+}
+
 type FileLinkProps = PropsWithChildren<{
   file: LinkedFileType;
   onOpen?: (file: ViewableFileType) => void;
@@ -19,9 +24,9 @@ type FileLinkProps = PropsWithChildren<{
 }>;
 
 export function FileLink({ file, onOpen, autoFocus, className, children }: FileLinkProps) {
-  const kind = getFileType(file.name)?.kind ?? FileKind.Other;
+  const viewable = toViewable(file);
 
-  if (kind === FileKind.Other) {
+  if (!viewable) {
     return (
       <a href={getFileDownloadUrl(file.id)} download className={className}>
         {children}
@@ -31,7 +36,7 @@ export function FileLink({ file, onOpen, autoFocus, className, children }: FileL
 
   if (onOpen) {
     return (
-      <button type="button" autoFocus={autoFocus} className={className} onClick={() => onOpen({ ...file, kind })}>
+      <button type="button" autoFocus={autoFocus} className={className} onClick={() => onOpen(viewable)}>
         {children}
       </button>
     );
@@ -42,8 +47,8 @@ export function FileLink({ file, onOpen, autoFocus, className, children }: FileL
       <SheetTrigger className={className}>{children}</SheetTrigger>
       <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-5xl">
         <FileView
-          file={file}
-          kind={kind}
+          file={viewable}
+          kind={viewable.kind}
           title={<SheetTitle className="truncate">{file.name}</SheetTitle>}
           className="[&>header]:pr-14"
         />

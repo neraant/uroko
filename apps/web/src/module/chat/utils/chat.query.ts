@@ -14,4 +14,6 @@ export const materialsQuery = (chatId: string) =>
     getNextPageParam: ({ nextBefore }) => nextBefore,
   });
 
+export const lessonChatQuery = (lessonId: string) => orpc.chat.ofLesson.queryOptions({ input: { id: lessonId } });
+
 export const chatQuery = (chatId: string) => orpc.chat.get.queryOptions({ input: { id: chatId } });

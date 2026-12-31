@@ -104,6 +104,9 @@ export const boardRu: TranslationType<typeof boardEn> = {
     [BoardErrorCode.ImageNotSupported]: "Не удалось открыть изображение. Выберите файл JPEG, PNG, GIF или WebP",
   },
   lesson: {
+    insertImage: "Вставить на доску",
+    chooseForImage: "Выберите доску для изображения",
+    cancelImage: "Не вставлять",
     title: "Доски",
     empty: "Здесь появятся доски, которые откроет преподаватель.",
     emptyTutor: "Добавьте доску. Ученики не увидят её, пока вы её не откроете.",

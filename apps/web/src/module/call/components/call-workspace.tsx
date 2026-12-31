@@ -1,21 +1,21 @@
 import { Row } from "@workspace/design-system/components/layout/row";
-import { useIsMobile } from "@workspace/design-system/hooks/use-mobile";
 import { cn } from "@workspace/design-system/lib/utils";
 import type { LucideIcon } from "lucide-react";
-import { Activity, type ReactNode, useState } from "react";
+import { Activity, type ReactNode } from "react";
 import { CallPanel } from "@/module/call/components/call-panel";
 import { PanelButtons } from "@/module/call/components/panel-buttons";
-import {
-  type CallPanelIdType,
-  CLOSED_PANELS,
-  getVisiblePanels,
-  togglePanel,
-  toggleSize,
-} from "@/module/call/utils/call-panels";
+import type { CallPanelsLayoutType } from "@/module/call/hooks/use-call-panels";
+import type { CallPanelIdType } from "@/module/call/utils/call-panels";
 
-export type CallPanelContentType = { id: CallPanelIdType; title: string; icon: LucideIcon; content: ReactNode };
+export type CallPanelContentType = {
+  id: CallPanelIdType;
+  title: string;
+  icon: LucideIcon;
+  content: ReactNode;
+  badge?: ReactNode;
+};
 
-const ROWS = ["", "md:grid-rows-1", "md:grid-rows-2", "md:grid-rows-3", "md:grid-rows-4"];
+const ROWS = ["", "md:grid-rows-1", "md:grid-rows-2", "md:grid-rows-3", "md:grid-rows-4", "md:grid-rows-5"];
 const MAIN_PLACE = "md:col-start-1 md:row-span-full";
 const SIDE_PLACE = "md:col-start-2";
 
@@ -24,19 +24,11 @@ type CallWorkspaceProps = {
   video: ReactNode;
   controls: ReactNode;
   panels: CallPanelContentType[];
+  layout: CallPanelsLayoutType;
 };
 
-export function CallWorkspace({ notices, video, controls, panels }: CallWorkspaceProps) {
-  const isPhone = useIsMobile();
-  const [state, setState] = useState(CLOSED_PANELS);
-  const [opened, setOpened] = useState<ReadonlySet<CallPanelIdType>>(new Set());
-  const visible = getVisiblePanels(state, isPhone);
-  const enlarged = isPhone ? null : state.enlarged;
-
-  function toggle(id: CallPanelIdType) {
-    setState(togglePanel(state, id, isPhone));
-    setOpened(new Set([...opened, id]));
-  }
+export function CallWorkspace({ notices, video, controls, panels, layout }: CallWorkspaceProps) {
+  const { visible, enlarged, opened } = layout;
 
   return (
     <div className="fixed inset-0 z-10 flex flex-col gap-4 bg-background p-4">
@@ -60,7 +52,7 @@ export function CallWorkspace({ notices, video, controls, panels }: CallWorkspac
               <CallPanel
                 title={title}
                 isEnlarged={enlarged === id}
-                onToggleSize={() => setState(toggleSize(state, id))}
+                onToggleSize={() => layout.toggleSize(id)}
                 className={cn("min-h-0 min-w-0", enlarged === id ? MAIN_PLACE : SIDE_PLACE)}
               >
                 {content}
@@ -69,7 +61,7 @@ export function CallWorkspace({ notices, video, controls, panels }: CallWorkspac
           ))}
       </div>
       <Row justify="center" className="shrink-0">
-        <PanelButtons panels={panels} visible={visible} onToggle={toggle} />
+        <PanelButtons panels={panels} visible={visible} onToggle={layout.toggle} />
         {controls}
       </Row>
     </div>

@@ -12,6 +12,7 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { chatTable } from "@workspace/database/schema/chat.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
+import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
 import { and, eq } from "drizzle-orm";
@@ -112,6 +113,7 @@ describe("chat", () => {
 
   beforeEach(async () => {
     const { db } = app.database;
+    await db.delete(lessonTable);
     await db.delete(groupTable);
     await db.delete(studentTable);
     [miaCard, leoCard] = [randomUUID(), randomUUID()];
@@ -224,6 +226,57 @@ describe("chat", () => {
 
       await send(app.as(tutor), withLeo, "Hello");
       expect(await readOrder()).toEqual([withLeo, withMia]);
+    });
+  });
+
+  describe("the chat of a lesson", () => {
+    async function createLesson(audience: { studentId: string } | { groupId: string }, studentIds: string[]) {
+      const id = randomUUID();
+      const startsAt = new Date();
+      const endsAt = new Date(startsAt.getTime() + 60 * 60_000);
+      const { db } = app.database;
+      await db
+        .insert(lessonTable)
+        .values({ id, tutorId: tutor.userId, startsAt, endsAt, format: "uroko", ...audience });
+      await db
+        .insert(lessonParticipantTable)
+        .values(studentIds.map((studentId) => ({ lessonId: id, studentId, price: 0, currency: "EUR" as const })));
+      return { id };
+    }
+
+    it("is the direct chat for one student and the group chat for a group", async () => {
+      await connect(miaCard, mia);
+      await connect(leoCard, leo);
+      const groupId = await createGroup(miaCard, leoCard);
+      const individual = await createLesson({ studentId: miaCard }, [miaCard]);
+      const group = await createLesson({ groupId }, [miaCard, leoCard]);
+
+      const direct = { chatId: await findChat(mia, ChatKind.Direct) };
+      for (const client of [app.as(tutor), app.as(mia), app.as(admin, tutor)]) {
+        expect(await client.ofLesson(individual)).toEqual(direct);
+        expect(await client.ofLesson(group)).toEqual({ chatId: await findChat(leo, ChatKind.Group) });
+      }
+      expect(await refusal(app.as(leo).ofLesson(individual))).toBe(ChatErrorCode.NotFound);
+      expect(await app.as(leo).ofLesson(group)).toEqual({ chatId: await findChat(leo, ChatKind.Group) });
+    });
+
+    it("is missing until the student has an account", async () => {
+      const lesson = await createLesson({ studentId: miaCard }, [miaCard]);
+      expect(await app.as(tutor).ofLesson(lesson)).toEqual({ chatId: null });
+
+      await connect(miaCard, mia);
+      expect(await app.as(tutor).ofLesson(lesson)).toEqual({ chatId: await findChat(tutor, ChatKind.Direct) });
+    });
+
+    it("is refused to an outsider in the same way as for a missing lesson", async () => {
+      await connect(miaCard, mia);
+      await connect(leoCard, leo);
+      const lesson = await createLesson({ studentId: miaCard }, [miaCard]);
+
+      for (const client of [app.as(leo), app.as(otherTutor), app.as(admin)]) {
+        expect(await refusal(client.ofLesson(lesson))).toBe(ChatErrorCode.NotFound);
+        expect(await refusal(client.ofLesson({ id: randomUUID() }))).toBe(ChatErrorCode.NotFound);
+      }
     });
   });
 

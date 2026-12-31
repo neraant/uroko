@@ -19,5 +19,8 @@ export type CompleteUploadInputType = z.infer<typeof completeUploadInputSchema>;
 export const fileDtoSchema = z.object({ id: z.uuid(), name: z.string(), contentType: z.string(), size: z.int() });
 export type FileDtoType = z.infer<typeof fileDtoSchema>;
 
+export const getFileInputSchema = z.object({ id: z.uuid() });
+export type GetFileInputType = z.infer<typeof getFileInputSchema>;
+
 export const usedSpaceSchema = z.object({ filesBytes: z.int(), recordingsBytes: z.int() });
 export type UsedSpaceType = z.infer<typeof usedSpaceSchema>;

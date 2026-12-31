@@ -101,6 +101,9 @@ export const boardEn = {
     [BoardErrorCode.ImageNotSupported]: "This image could not be opened. Use a JPEG, PNG, GIF or WebP file",
   } satisfies Record<BoardErrorCodeType, string>,
   lesson: {
+    insertImage: "Insert into a whiteboard",
+    chooseForImage: "Choose a whiteboard for the image",
+    cancelImage: "Don’t insert",
     title: "Whiteboards",
     empty: "Whiteboards the tutor opens for you will appear here.",
     emptyTutor: "Add a whiteboard. Students will not see it until you open it to them.",

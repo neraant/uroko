@@ -6,6 +6,7 @@ import { Banner } from "@workspace/design-system/components/ui/banner";
 import { Button } from "@workspace/design-system/components/ui/button";
 import { EmptyState } from "@workspace/design-system/components/ui/empty-state";
 import { Spinner } from "@workspace/design-system/components/ui/spinner";
+import { EyeIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Suspense, useEffect, useEffectEvent } from "react";
 import { CallControls } from "@/module/call/components/call-controls";
@@ -16,9 +17,13 @@ import { EndCallButton } from "@/module/call/components/end-call-button";
 import { HandQueue } from "@/module/call/components/hand-queue";
 import { HandToggle } from "@/module/call/components/hand-toggle";
 import { RemovedParticipants } from "@/module/call/components/removed-participants";
+import { ShownMaterial } from "@/module/call/components/shown-material";
+import { useCallPanels } from "@/module/call/hooks/use-call-panels";
 import { useCallRoom } from "@/module/call/hooks/use-call-room";
 import { useEndCall } from "@/module/call/hooks/use-end-call";
+import { useShownMaterial } from "@/module/call/hooks/use-shown-material";
 import type { CallConnection, CallStateType } from "@/module/call/utils/call.connection";
+import { ShowPanelContext } from "@/module/call/utils/show-panel.context";
 import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -37,6 +42,8 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
   const t = useTranslations("call.room");
   const toErrorMessage = useErrorMessage();
   const { state, connection } = useCallRoom(lessonId, devices);
+  const layout = useCallPanels();
+  const shownFileId = useShownMaterial(lessonId, () => layout.show("shown"));
   const handleEnd = useEffectEvent(onEndedByServer);
   const { end, isEnding, error: endError } = useEndCall(lessonId);
   const reportLeaving = useMutation(orpc.call.leave.mutationOptions());
@@ -75,6 +82,21 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
   const you = isConnected ? state.participants.find(({ isYou }) => isYou) : undefined;
   const canModerate = you?.role === UserRole.Tutor || you?.role === UserRole.Admin;
 
+  const shownPanel: CallPanelContentType | null = shownFileId
+    ? {
+        id: "shown",
+        title: t("shownToAll"),
+        icon: EyeIcon,
+        content: (
+          <SectionErrorBoundary key={shownFileId}>
+            <Suspense fallback={<ShownMaterial.Skeleton />}>
+              <ShownMaterial fileId={shownFileId} />
+            </Suspense>
+          </SectionErrorBoundary>
+        ),
+      }
+    : null;
+
   function leave() {
     if (you?.role === UserRole.Tutor) {
       reportLeaving.mutate({ id: lessonId });
@@ -83,40 +105,45 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
   }
 
   return (
-    <CallWorkspace
-      panels={panels}
-      notices={
-        isConnected && (
-          <CallNotices
-            closesWithoutTutorAt={closesWithoutTutorAt}
-            lessonId={lessonId}
-            state={state}
-            connection={connection}
-            canModerate={canModerate}
-          />
-        )
-      }
-      video={
-        isConnected ? (
-          <>
-            <div role="status" className="sr-only">
-              {t("connected")}
-            </div>
-            <CallStage lessonId={lessonId} participants={state.participants} canModerate={canModerate} />
-          </>
-        ) : (
-          <Connecting text={isEnding ? t("ending") : t("reconnecting")} onLeave={onLeave} />
-        )
-      }
-      controls={
-        isConnected && (
-          <CallControls canEnd={canModerate} you={you} connection={connection} onLeave={leave}>
-            {you?.role === UserRole.Student && <HandToggle lessonId={lessonId} isRaised={you.handRaisedAt !== null} />}
-            {canModerate && <EndCallButton isPending={isEnding} error={endError} onEnd={end} />}
-          </CallControls>
-        )
-      }
-    />
+    <ShowPanelContext value={layout.show}>
+      <CallWorkspace
+        panels={shownPanel ? [...panels, shownPanel] : panels}
+        layout={layout}
+        notices={
+          isConnected && (
+            <CallNotices
+              closesWithoutTutorAt={closesWithoutTutorAt}
+              lessonId={lessonId}
+              state={state}
+              connection={connection}
+              canModerate={canModerate}
+            />
+          )
+        }
+        video={
+          isConnected ? (
+            <>
+              <div role="status" className="sr-only">
+                {t("connected")}
+              </div>
+              <CallStage lessonId={lessonId} participants={state.participants} canModerate={canModerate} />
+            </>
+          ) : (
+            <Connecting text={isEnding ? t("ending") : t("reconnecting")} onLeave={onLeave} />
+          )
+        }
+        controls={
+          isConnected && (
+            <CallControls canEnd={canModerate} you={you} connection={connection} onLeave={leave}>
+              {you?.role === UserRole.Student && (
+                <HandToggle lessonId={lessonId} isRaised={you.handRaisedAt !== null} />
+              )}
+              {canModerate && <EndCallButton isPending={isEnding} error={endError} onEnd={end} />}
+            </CallControls>
+          )
+        }
+      />
+    </ShowPanelContext>
   );
 }
 
