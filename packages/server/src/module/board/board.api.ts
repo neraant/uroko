@@ -3,12 +3,17 @@ import { type DatabaseType, type DbClientType, runAfterCommit, type TransactionT
 import { AddBoardImageUseCase } from "#src/module/board/application/add-board-image.use-case";
 import { BoardAccess } from "#src/module/board/application/board.access";
 import { BoardCompactor } from "#src/module/board/application/board.compactor";
+import { CopyBoardUseCase } from "#src/module/board/application/copy-board.use-case";
 import { CreateBoardUseCase } from "#src/module/board/application/create-board.use-case";
+import { DeleteBoardUseCase } from "#src/module/board/application/delete-board.use-case";
 import { GetBoardUseCase } from "#src/module/board/application/get-board.use-case";
+import { ListBoardsUseCase } from "#src/module/board/application/list-boards.use-case";
 import { ReadBoardUseCase } from "#src/module/board/application/read-board.use-case";
+import { RenameBoardUseCase } from "#src/module/board/application/rename-board.use-case";
 import { SaveBoardChangeUseCase } from "#src/module/board/application/save-board-change.use-case";
 import {
   BoardDrizzleRepository,
+  createBoardCopyTransaction,
   createBoardImageTransaction,
   createBoardTransaction,
 } from "#src/module/board/infrastructure/board.drizzle.repository";
@@ -45,8 +50,12 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
   return {
     api: {},
     router: createBoardRouter({
+      listBoards: new ListBoardsUseCase(boards),
       createBoard: new CreateBoardUseCase(boards),
       getBoard: new GetBoardUseCase(access),
+      renameBoard: new RenameBoardUseCase(boards),
+      copyBoard: new CopyBoardUseCase(createBoardCopyTransaction(db, (tx) => modules().file.api.bindTo(tx))),
+      deleteBoard: new DeleteBoardUseCase(boards, access),
       readBoard: new ReadBoardUseCase(boards, access),
       saveBoardChange: new SaveBoardChangeUseCase(boards, access, compactor, services.realtime, logger),
       addBoardImage: new AddBoardImageUseCase(

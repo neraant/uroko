@@ -65,10 +65,11 @@ type LessonReadsType = Pick<
   "find" | "open" | "openMany" | "listNext" | "listNotEndedIds" | "listStatuses"
 >;
 
-export type LessonApiType = LessonReadsType & {
-  bindTo: (client: DbClientType) => LessonReadsType;
-  setDiscount: SetDiscountUseCase["execute"];
-};
+export type LessonApiType = LessonReadsType &
+  Pick<LessonAccessQuery, "listStarting" | "findNextStart"> & {
+    bindTo: (client: DbClientType) => LessonReadsType;
+    setDiscount: SetDiscountUseCase["execute"];
+  };
 
 export type LessonModuleDepsType = {
   db: DatabaseType;

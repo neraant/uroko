@@ -50,6 +50,24 @@ export const callRu: TranslationType<typeof callEn> = {
     allowSound: "Включить звук",
     muted: "Ваш микрофон выключили",
     mutedDescription: "Включите его снова, когда захотите говорить.",
+    handRaised: "Рука поднята",
+    tutorAway: "Преподаватель вышел из звонка",
+    closesAt: "Звонок закроется в {time}, если преподаватель не вернётся.",
+    ending: "Завершаем звонок…",
+  },
+  hand: {
+    raise: "Поднять руку",
+    lower: "Опустить руку",
+    lowerOf: "Опустить руку: {name}",
+    queue: "Поднятые руки",
+  },
+  end: {
+    action: "Завершить для всех",
+    title: "Завершить звонок для всех?",
+    description:
+      "Все участники выйдут из звонка. Если вы отходите ненадолго, просто выйдите из него: звонок подождёт преподавателя 10 минут.",
+    cancel: "Остаться в звонке",
+    submit: "Завершить звонок",
   },
   moderation: {
     manage: "Управление: {name}",
@@ -61,6 +79,7 @@ export const callRu: TranslationType<typeof callEn> = {
   errors: {
     CALL_NOT_FOUND: "Такого звонка нет, или он вам недоступен.",
     CALL_NOT_MODERATOR: "Это может сделать только преподаватель.",
+    CALL_NOT_STUDENT: "Поднять руку может только ученик.",
     CALL_PARTICIPANT_NOT_FOUND: "Этого ученика больше нет в уроке.",
     CALL_NOT_OPEN: "Сейчас войти в этот звонок нельзя. Вернитесь назад, чтобы узнать причину.",
     CALL_VIDEO_UNAVAILABLE:

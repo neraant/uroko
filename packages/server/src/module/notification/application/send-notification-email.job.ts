@@ -5,6 +5,7 @@ import type {
   UserPortType,
 } from "#src/module/notification/application/port/notification.port";
 import type { RecipientReader } from "#src/module/notification/application/recipient.reader";
+import type { ReminderRelevance } from "#src/module/notification/application/reminder.relevance";
 import { isEmailStillUseful } from "#src/module/notification/domain/email.policy";
 import type { OutboxHandlerType } from "#src/shared/outbox/outbox.port";
 import type { EmailPortType } from "#src/shared/service/email/email.port";
@@ -20,12 +21,13 @@ type SendNotificationEmailDepsType = {
   switches: Pick<EmailSwitchRepositoryType, "listDisabled">;
   recipients: RecipientReader;
   users: UserPortType;
+  relevance: ReminderRelevance;
   email: Pick<EmailPortType, "send">;
   baseUrl: string;
 };
 
 export function createNotificationEmailJob(deps: SendNotificationEmailDepsType): OutboxHandlerType {
-  const { notifications, switches, recipients, users, email, baseUrl } = deps;
+  const { notifications, switches, recipients, users, relevance, email, baseUrl } = deps;
 
   return {
     run: async (job) => {
@@ -39,6 +41,9 @@ export function createNotificationEmailJob(deps: SendNotificationEmailDepsType):
         return;
       }
       if (studentId !== null && !(await recipients.read(userId)).ownStudentIds.includes(studentId)) {
+        return;
+      }
+      if (!(await relevance.check(notification))) {
         return;
       }
       const user = await users.findUser(userId);

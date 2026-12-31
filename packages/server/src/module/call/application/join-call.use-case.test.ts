@@ -12,6 +12,7 @@ import { eq } from "drizzle-orm";
 import { TokenVerifier } from "livekit-server-sdk";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
+import { CallLifecycle } from "#src/module/call/application/call-lifecycle";
 import { GetCallUseCase } from "#src/module/call/application/get-call.use-case";
 import { JoinCallUseCase } from "#src/module/call/application/join-call.use-case";
 import { CallRemovalDrizzleRepository } from "#src/module/call/infrastructure/call-removal.drizzle.repository";
@@ -43,7 +44,16 @@ describe("joining a call", () => {
 
   function createJoinCall(videoPort: VideoPortType): JoinCallUseCase {
     const sessions = new CallSessionDrizzleRepository(database.db);
-    return new JoinCallUseCase({ getCall, sessions, video: videoPort, realtime });
+    const lifecycle = new CallLifecycle({
+      transaction: (work) =>
+        database.db.transaction((tx) =>
+          work({ sessions: new CallSessionDrizzleRepository(tx), outbox: { add: () => Promise.resolve() } }),
+        ),
+      sessions,
+      video: videoPort,
+      realtime,
+    });
+    return new JoinCallUseCase({ getCall, sessions, lifecycle, video: videoPort });
   }
 
   beforeAll(async () => {
