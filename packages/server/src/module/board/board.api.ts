@@ -57,6 +57,7 @@ export function createBoardModule({ db, logger, services, modules }: BoardModule
     events: {
       "student.disconnected": forgetRights,
       "student.archived": forgetRights,
+      "student.restored": forgetRights,
       "group.memberRemoved": forgetRights,
       "lesson.changed": forgetRights,
       "lesson.cancelled": forgetRights,

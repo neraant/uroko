@@ -10,6 +10,7 @@ import {
 } from "#src/module/lesson/domain/lesson.entity";
 import { LessonSeriesErrors } from "#src/module/lesson/domain/lesson-series.error";
 import {
+  getDayAfter,
   getDayBefore,
   getGenerationHorizon,
   getToday,
@@ -89,8 +90,9 @@ export function extendSeries({ series, audience, now, createId }: ExtendSeriesTy
   const { id, tutorId, format, meetUrl, topic, durationMinutes, price } = series;
   if (horizon <= series.generatedUntil) return { series, lessons: [] };
 
+  const today = getToday(now, series.timeZone);
   const lessons = listOccurrenceDates(series.recurrence, horizon)
-    .filter((date) => date > series.generatedUntil)
+    .filter((date) => date > series.generatedUntil && date >= today)
     .map((seriesDate) => ({
       ...createLesson({
         id: createId(),
@@ -138,6 +140,15 @@ export const endSeries = (series: LessonSeriesType, fromDate: string): LessonSer
   ...series,
   recurrence: splitRecurrence(series.recurrence, fromDate).before,
 });
+
+export function stopGenerating(series: LessonSeriesType): LessonSeriesType {
+  const { recurrence, generatedUntil } = series;
+  const { endDate, occurrenceCount } = recurrence;
+  const isGenerated =
+    (endDate !== null && endDate <= generatedUntil) ||
+    (occurrenceCount !== null && listOccurrenceDates(recurrence, generatedUntil).length === occurrenceCount);
+  return isGenerated ? series : endSeries(series, getDayAfter(generatedUntil));
+}
 
 export function changeLesson<TLesson extends EditableLessonType>(
   lesson: TLesson,

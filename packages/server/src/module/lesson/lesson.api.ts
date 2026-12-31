@@ -23,8 +23,9 @@ import { MarkAttendanceUseCase } from "#src/module/lesson/application/mark-atten
 import { MoveLessonUseCase } from "#src/module/lesson/application/move-lesson.use-case";
 import type { LessonPeoplePortType, LessonTransactionType } from "#src/module/lesson/application/port/lesson.port";
 import type { CompleteIfEndedType } from "#src/module/lesson/application/port/lesson-outcome.port";
-import type { SeriesTransactionType } from "#src/module/lesson/application/port/lesson-series.port";
+import type { SeriesContextType, SeriesTransactionType } from "#src/module/lesson/application/port/lesson-series.port";
 import { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
+import { ReleaseStudentUseCase } from "#src/module/lesson/application/release-student.use-case";
 import { SaveMaterialsUseCase } from "#src/module/lesson/application/save-materials.use-case";
 import { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
 import { SetDiscountUseCase } from "#src/module/lesson/application/set-discount.use-case";
@@ -59,11 +60,15 @@ import type { LoggerType } from "#src/shared/log/app.logger";
 import type { AppModuleType } from "#src/shared/module/app.module";
 import type { OutboxPortType } from "#src/shared/outbox/outbox.port";
 
-type LessonReadsType = Pick<LessonAccessQuery, "find" | "open" | "openMany" | "listNext" | "listNotEndedIds">;
+type LessonReadsType = Pick<
+  LessonAccessQuery,
+  "find" | "open" | "openMany" | "listNext" | "listNotEndedIds" | "countUpcoming"
+>;
 
 export type LessonApiType = LessonReadsType & {
   bindTo: (client: DbClientType) => LessonReadsType;
   setDiscount: SetDiscountUseCase["execute"];
+  bindRelease: (tx: TransactionType) => ReleaseStudentUseCase["execute"];
 };
 
 export type LessonModuleDepsType = {
@@ -92,11 +97,21 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       students: modules().student.api.bindTo(client),
       groups: modules().group.api.bindTo(client),
     }));
+  const createGroupSync = (tx: TransactionType) =>
+    new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx), modules().group.api.bindTo(tx));
   const reads = createReads(db);
   const setDiscount = new SetDiscountUseCase(createLessonDiscountTransaction(db, publish));
   const api: LessonApiType = Object.assign(reads, {
     bindTo: createReads,
     setDiscount: setDiscount.execute.bind(setDiscount),
+    bindRelease: (tx: TransactionType) => {
+      const useCase = new ReleaseStudentUseCase({
+        context: { ...bindSeriesContext(tx), series: new LessonSeriesDrizzleRepository(tx) },
+        groups: modules().group.api.bindTo(tx),
+        groupLessons: createGroupSync(tx),
+      });
+      return useCase.execute.bind(useCase);
+    },
   });
 
   const completeIfEndedIn =
@@ -123,7 +138,7 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       }),
     );
 
-  const seriesTransaction: SeriesTransactionType = createSeriesTransaction(db, (tx) => ({
+  const bindSeriesContext = (tx: TransactionType): Omit<SeriesContextType, "series"> => ({
     people: createPeople(tx),
     notifyCreated: ({ userId, studentId, lesson, series }) =>
       modules().notification.api.notify(tx, {
@@ -144,7 +159,8 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
     publish: (event) => publish(tx, event),
     completeIfEnded: completeIfEndedIn(tx),
     outbox: outbox.bindTo(tx),
-  }));
+  });
+  const seriesTransaction: SeriesTransactionType = createSeriesTransaction(db, bindSeriesContext);
 
   const materialsTransaction = createLessonMaterialsTransaction(db, (tx) => ({
     files: modules().file.api.bindTo(tx),
@@ -193,16 +209,14 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       deleteBusySlot: new DeleteBusySlotUseCase(busySlots),
     }),
     events: {
-      "group.memberAdded": ({ groupId, studentId }, tx) =>
-        new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx), modules().group.api.bindTo(tx)).addMember(
-          groupId,
-          studentId,
-        ),
-      "group.memberRemoved": ({ groupId, studentId }, tx) =>
-        new SyncGroupMembersUseCase(new LessonDrizzleRepository(tx), modules().group.api.bindTo(tx)).removeMember(
-          groupId,
-          studentId,
-        ),
+      "group.memberAdded": ({ groupId, studentId }, tx) => createGroupSync(tx).addMember(groupId, studentId),
+      "group.memberRemoved": ({ groupId, studentId }, tx) => createGroupSync(tx).removeMember(groupId, studentId),
+      "student.restored": async ({ studentId }, tx) => {
+        const groupIds = await modules().group.api.bindTo(tx).listGroupIds(studentId);
+        for (const groupId of groupIds.toSorted()) {
+          await createGroupSync(tx).addMember(groupId, studentId);
+        }
+      },
     },
     outbox: {},
     sweep: [

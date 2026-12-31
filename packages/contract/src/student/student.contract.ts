@@ -2,10 +2,12 @@ import { z } from "zod";
 import { oc } from "#src/shared/base.contract";
 import { studentOptionDtoSchema } from "#src/student/student-option.schema";
 import {
+  archiveStudentInputSchema,
   createStudentInputSchema,
   listStudentsInputSchema,
   studentDtoSchema,
   studentPageSchema,
+  upcomingLessonsDtoSchema,
   updateStudentInputSchema,
 } from "#src/student/student.schema";
 
@@ -33,5 +35,22 @@ export const studentContract = {
   update: oc
     .route({ method: "PATCH", path: "/students/{id}", summary: "Change the given fields of a card", tags })
     .input(updateStudentInputSchema)
+    .output(studentDtoSchema),
+  countUpcomingLessons: oc
+    .route({
+      method: "GET",
+      path: "/students/{id}/upcoming-lessons",
+      summary: "Count the lessons a student still has ahead",
+      tags,
+    })
+    .input(z.object({ id: z.uuid() }))
+    .output(upcomingLessonsDtoSchema),
+  archive: oc
+    .route({ method: "POST", path: "/students/{id}/archive", summary: "Move a student to the archive", tags })
+    .input(archiveStudentInputSchema)
+    .output(studentDtoSchema),
+  restore: oc
+    .route({ method: "POST", path: "/students/{id}/restore", summary: "Restore a student from the archive", tags })
+    .input(z.object({ id: z.uuid() }))
     .output(studentDtoSchema),
 };

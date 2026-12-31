@@ -4,6 +4,7 @@ import type {
   LessonAccessRepositoryType,
   LessonModulesPortType,
   NextLessonType,
+  UpcomingCountType,
 } from "#src/module/lesson/application/port/lesson-access.port";
 import type { LessonDetailsType, OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
 
@@ -54,6 +55,10 @@ export class LessonAccessQuery {
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));
+  }
+
+  async countUpcoming(studentId: string): Promise<UpcomingCountType> {
+    return this.lessons.countUpcoming(studentId, new Date());
   }
 
   private async listMemberships(userId: string): Promise<MembershipType[]> {

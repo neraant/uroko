@@ -2,9 +2,12 @@ import type { LessonDetailsType } from "#src/module/lesson/domain/lesson-access"
 
 export type NextLessonType = { id: string; startsAt: Date };
 
+export type UpcomingCountType = { individual: number; group: number };
+
 export type LessonAccessRepositoryType = {
   list(ids: string[]): Promise<LessonDetailsType[]>;
   listNotEndedIds(tutorId: string, now: Date): Promise<string[]>;
+  countUpcoming(studentId: string, after: Date): Promise<UpcomingCountType>;
   listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]>;
 };
 

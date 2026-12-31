@@ -7,6 +7,8 @@ import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { useLocale, useTranslations } from "next-intl";
 import { type PropsWithChildren, type ReactNode, use } from "react";
 import { browser } from "react-dom";
+import { ArchiveStudentDialog } from "@/module/student/components/archive-student-dialog";
+import { ArchivedBanner } from "@/module/student/components/archived-banner";
 import { EditStudentDialog } from "@/module/student/components/edit-student-dialog";
 import { StudentNav } from "@/module/student/components/student-nav";
 import { formatMoney } from "@workspace/contract/shared/money.format";
@@ -30,8 +32,14 @@ export function StudentCard({ id, access, children }: StudentCardProps) {
     <PageContainer
       title={student.name}
       description={[student.subject, student.level].filter(Boolean).join(", ")}
-      actions={<EditStudentDialog student={student} />}
+      actions={
+        <>
+          <EditStudentDialog student={student} />
+          {!student.archivedAt && <ArchiveStudentDialog student={student} />}
+        </>
+      }
     >
+      {student.archivedAt && <ArchivedBanner id={id} archivedAt={student.archivedAt} />}
       {(hasAbout || hasPayer) && (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {hasAbout && (

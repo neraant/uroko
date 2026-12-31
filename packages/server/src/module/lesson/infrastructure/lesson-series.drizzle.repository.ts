@@ -147,7 +147,27 @@ export class LessonSeriesDrizzleRepository implements LessonSeriesRepositoryType
     return lessons.filter((lesson): lesson is SeriesLessonType => lesson.seriesId !== null);
   }
 
-  private async selectLessonsForUpdate(condition: SQL): Promise<EditableLessonType[]> {
+  async listOfStudentForUpdate(studentId: string): Promise<LessonSeriesType[]> {
+    const rows = await this.db
+      .select()
+      .from(lessonSeriesTable)
+      .where(eq(lessonSeriesTable.studentId, studentId))
+      .orderBy(asc(lessonSeriesTable.id))
+      .for("update");
+    return rows.map(toSeries);
+  }
+
+  async listUpcomingOfStudentForUpdate(studentId: string, after: Date): Promise<EditableLessonType[]> {
+    return this.selectLessonsForUpdate(
+      and(
+        eq(lessonTable.studentId, studentId),
+        eq(lessonTable.status, LessonStatus.Scheduled),
+        gt(lessonTable.startsAt, after),
+      ),
+    );
+  }
+
+  private async selectLessonsForUpdate(condition: SQL | undefined): Promise<EditableLessonType[]> {
     const rows = await this.db.select().from(lessonTable).where(condition).orderBy(asc(lessonTable.id)).for("update");
     const participants = await this.db
       .select()

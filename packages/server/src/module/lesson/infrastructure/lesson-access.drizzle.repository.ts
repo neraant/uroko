@@ -2,10 +2,11 @@ import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray } from "drizzle-orm";
 import type {
   LessonAccessRepositoryType,
   NextLessonType,
+  UpcomingCountType,
 } from "#src/module/lesson/application/port/lesson-access.port";
 import type { LessonDetailsType, LessonParticipantDetailsType } from "#src/module/lesson/domain/lesson-access";
 
@@ -53,6 +54,22 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
         ),
       )
       .orderBy(asc(studentId), asc(lessonTable.startsAt), asc(lessonTable.id));
+  }
+
+  async countUpcoming(studentId: string, after: Date): Promise<UpcomingCountType> {
+    const [counted] = await this.db
+      .select({ all: count(), group: count(lessonTable.groupId) })
+      .from(lessonParticipantTable)
+      .innerJoin(lessonTable, eq(lessonTable.id, lessonParticipantTable.lessonId))
+      .where(
+        and(
+          eq(lessonParticipantTable.studentId, studentId),
+          eq(lessonTable.status, LessonStatus.Scheduled),
+          gt(lessonTable.startsAt, after),
+        ),
+      );
+    const { all, group } = counted ?? { all: 0, group: 0 };
+    return { individual: all - group, group };
   }
 
   private async listParticipants(

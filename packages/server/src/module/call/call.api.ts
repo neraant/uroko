@@ -69,6 +69,7 @@ export function createCallModule({ db, services: { video, realtime }, outbox, mo
     events: {
       "student.disconnected": queueStudentCheck,
       "student.archived": queueStudentCheck,
+      "student.restored": queueStudentCheck,
       "group.memberRemoved": queueStudentCheck,
       "user.blocked": queueCheck,
     },

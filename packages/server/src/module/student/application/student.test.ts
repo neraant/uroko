@@ -59,7 +59,9 @@ beforeAll(async () => {
   const { modules } = createTestApp(db);
   createStudent = new CreateStudentUseCase(students, () => modules.profile.api);
   getStudent = new GetStudentUseCase(students);
-  updateStudent = new UpdateStudentUseCase(createStudentTransaction(db, (tx) => modules.billing.api.bindTo(tx)));
+  updateStudent = new UpdateStudentUseCase(
+    createStudentTransaction(db, (tx) => ({ accounts: modules.billing.api.bindTo(tx) })),
+  );
   listStudents = new ListStudentsUseCase(
     students,
     () => modules.lesson.api,
