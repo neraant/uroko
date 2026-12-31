@@ -103,6 +103,7 @@ export class LessonDrizzleRepository implements LessonRepositoryType {
         startsAt: lessonTable.startsAt,
         endsAt: lessonTable.endsAt,
         format: lessonTable.format,
+        meetUrl: lessonTable.meetUrl,
         status: lessonTable.status,
       })
       .from(lessonTable)

@@ -27,6 +27,7 @@ import {
   listLessonsInputSchema,
   nextLessonDtoSchema,
   overlapDtoSchema,
+  setMeetLinkInputSchema,
 } from "#src/lesson/lesson.schema";
 import { oc } from "#src/shared/base.contract";
 
@@ -89,6 +90,10 @@ export const lessonContract = {
   move: oc
     .route({ method: "PUT", path: "/lessons/{id}/time", summary: "Change the time of a lesson or its series", tags })
     .input(moveLessonInputSchema)
+    .output(z.void()),
+  setMeetLink: oc
+    .route({ method: "PUT", path: "/lessons/{id}/meet-link", summary: "Hold a lesson by a Google Meet link", tags })
+    .input(setMeetLinkInputSchema)
     .output(z.void()),
   cancel: oc
     .route({ method: "POST", path: "/lessons/{id}/cancel", summary: "Cancel a lesson or its series", tags })

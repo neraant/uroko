@@ -28,7 +28,8 @@ export function groupUpcoming(lessons: CalendarLessonDtoType[], now: Date, timeZ
   const planned = lessons.filter(({ status }) => status !== LessonStatus.Cancelled);
   const later = planned.filter((lesson) => getDate(lesson) > today);
   const nextCall = planned.find(
-    ({ status, format, endsAt }) => status === LessonStatus.Scheduled && format === LessonFormat.Uroko && endsAt > now,
+    ({ status, format, meetUrl, endsAt }) =>
+      status === LessonStatus.Scheduled && (format === LessonFormat.Uroko || meetUrl !== null) && endsAt > now,
   );
 
   return {

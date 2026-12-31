@@ -4,6 +4,7 @@ import { getUpcomingRange, groupUpcoming } from "@/module/lesson/utils/upcoming-
 
 const WARSAW = "Europe/Warsaw";
 const NOW = new Date("2027-01-15T12:00:00Z");
+const IN_MEET = { format: "meet" as const, meetUrl: "https://meet.google.com/abc-defg-hij" };
 const HOUR_MS = 3_600_000;
 
 const lesson = (id: string, startsAt: string, changes: Partial<CalendarLessonDtoType> = {}): CalendarLessonDtoType => ({
@@ -12,6 +13,7 @@ const lesson = (id: string, startsAt: string, changes: Partial<CalendarLessonDto
   endsAt: new Date(Date.parse(startsAt) + HOUR_MS),
   format: "uroko",
   status: "scheduled",
+  meetUrl: null,
   topic: null,
   name: "Mia",
   isGroup: false,
@@ -86,6 +88,8 @@ describe("the nearest call", () => {
     ["the next one when nothing goes on", [ended, next], "next"],
     ["not a cancelled lesson", [{ ...running, status: "cancelled" as const }, next], "next"],
     ["not a lesson held outside Uroko", [{ ...running, format: "in_person" as const }, next], "next"],
+    ["a lesson in Google Meet with a link", [{ ...running, ...IN_MEET }, next], "running"],
+    ["not a lesson in Google Meet without a link", [{ ...running, format: "meet" as const }, next], "next"],
     ["none when every lesson is over", [ended], null],
   ])("is %s", (_, lessons, id) => {
     expect(groupUpcoming(lessons, NOW, WARSAW).nextCallId).toBe(id);

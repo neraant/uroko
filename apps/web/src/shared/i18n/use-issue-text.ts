@@ -1,3 +1,4 @@
+import { MEET_URL_FORMAT } from "@workspace/contract/lesson/lesson.schema";
 import { useTranslations } from "next-intl";
 import type { z } from "zod";
 
@@ -16,6 +17,9 @@ export function useIssueText(): z.core.$ZodErrorMap {
     }
     if (issue.code === "invalid_format" && issue.format === "email") {
       return t("email");
+    }
+    if (issue.code === "invalid_format" && issue.format === MEET_URL_FORMAT) {
+      return t("meetUrl");
     }
     if (issue.code === "invalid_format" && issue.format === "url") {
       return t("url");

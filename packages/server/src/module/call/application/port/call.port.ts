@@ -27,6 +27,7 @@ export type CallRemovalRepositoryType = {
 };
 
 export type LessonPortType = {
+  find(id: string): Promise<CallLessonType | null>;
   open(
     scope: Pick<ScopeType, "workspace">,
     id: string,

@@ -47,7 +47,7 @@ export type SeriesContextType = {
   outbox: Pick<OutboxPortType, "rescheduleSweep">;
   notifyCreated: (notice: SeriesCreatedNoticeType) => Promise<void>;
   notifyChanged: (notice: LessonChangeNoticeType) => Promise<void>;
-  publish: (event: AppEventType<"lesson.changed" | "lesson.cancelled">) => Promise<void>;
+  publish: (event: AppEventType<"lesson.changed" | "lesson.placeChanged" | "lesson.cancelled">) => Promise<void>;
   completeIfEnded: CompleteIfEndedType;
 };
 

@@ -19,25 +19,25 @@ export type LessonAudienceType =
 
 export type LessonParticipantType = MoneyType & { studentId: string };
 
-export type LessonType = {
+export type PlaceType = { format: LessonFormatType; meetUrl: string | null };
+
+export type LessonType = PlaceType & {
   id: string;
   tutorId: string;
   studentId: string | null;
   groupId: string | null;
   startsAt: Date;
   endsAt: Date;
-  format: LessonFormatType;
   status: LessonStatusType;
   participants: LessonParticipantType[];
 };
 
-type NewLessonType = {
+type NewLessonType = PlaceType & {
   id: string;
   tutorId: string;
   audience: LessonAudienceType;
   startsAt: Date;
   durationMinutes: number;
-  format: LessonFormatType;
   basePrice: MoneyType;
 };
 
@@ -46,6 +46,11 @@ export function assertFitsFormat(format: LessonFormatType, studentCount: number)
     throw LessonErrors.groupTooLarge();
   }
 }
+
+export const fixPlace = ({ format, meetUrl }: PlaceType): PlaceType => ({
+  format,
+  meetUrl: format === LessonFormat.Meet ? meetUrl : null,
+});
 
 export const getEndsAt = (startsAt: Date, durationMinutes: number): Date =>
   new Date(startsAt.getTime() + durationMinutes * MINUTE_MS);
@@ -66,6 +71,7 @@ export function createLesson({ audience, basePrice, durationMinutes, ...lesson }
 
   return {
     ...lesson,
+    ...fixPlace(lesson),
     studentId: audience.studentId,
     groupId: audience.groupId,
     endsAt: getEndsAt(lesson.startsAt, durationMinutes),

@@ -19,6 +19,7 @@ import type { MoveLessonUseCase } from "#src/module/lesson/application/move-less
 import type { ReadCalendarUseCase } from "#src/module/lesson/application/read-calendar.use-case";
 import type { SaveMaterialsUseCase } from "#src/module/lesson/application/save-materials.use-case";
 import type { SaveSummaryUseCase } from "#src/module/lesson/application/save-summary.use-case";
+import type { SetMeetLinkUseCase } from "#src/module/lesson/application/set-meet-link.use-case";
 import type { UpdateBusySlotUseCase } from "#src/module/lesson/application/update-busy-slot.use-case";
 import {
   authedMiddleware,
@@ -39,6 +40,7 @@ type LessonUseCasesType = {
   getDefaults: GetLessonDefaultsUseCase;
   findOverlaps: FindOverlapsUseCase;
   moveLesson: MoveLessonUseCase;
+  setMeetLink: SetMeetLinkUseCase;
   cancelLesson: CancelLessonUseCase;
   correctStatus: CorrectStatusUseCase;
   markAttendance: MarkAttendanceUseCase;
@@ -79,6 +81,9 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
       .use(requireTutor)
       .handler(({ context, input }) => useCases.saveMaterials.execute(context.scope, input)),
     move: os.move.use(requireTutor).handler(({ context, input }) => useCases.moveLesson.execute(context.scope, input)),
+    setMeetLink: os.setMeetLink
+      .use(requireTutor)
+      .handler(({ context, input }) => useCases.setMeetLink.execute(context.scope, input)),
     cancel: os.cancel
       .use(requireTutor)
       .handler(({ context, input }) => useCases.cancelLesson.execute(context.scope, input)),

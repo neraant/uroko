@@ -73,6 +73,7 @@ export const commonEn = {
     tooLong: "Use at most {maximum, plural, one {# character} other {# characters}}",
     email: "Enter a valid email, like name@example.com",
     url: "Enter a full link, like https://example.com",
+    meetUrl: "Paste a Google Meet link, like https://meet.google.com/abc-defg-hij",
     invalid: "Check this value",
   },
   error: {

@@ -8,6 +8,7 @@ import { TextField } from "@workspace/design-system/components/forms/text-field"
 import { TimeField } from "@workspace/design-system/components/forms/time-field";
 import { useTimeZone, useTranslations } from "next-intl";
 import { type UseFormReturn, useWatch } from "react-hook-form";
+import { MeetUrlField } from "@/module/lesson/components/meet-url-field";
 import { OverlapWarning } from "@/module/lesson/components/overlap-warning";
 import type { CreateLessonFormType, createLessonFormSchema } from "@/module/lesson/schema/create-lesson-form.schema";
 import { useDefaultPrice } from "@/module/lesson/utils/use-default-price";
@@ -26,9 +27,9 @@ export function LessonFields({ form: { control, setValue } }: LessonFieldsProps)
   const timeZone = useTimeZone() ?? "UTC";
   const options = useAudienceOptions();
   const getDefaultPrice = useDefaultPrice();
-  const [audience, date, time, durationMinutes] = useWatch({
+  const [audience, date, time, durationMinutes, place] = useWatch({
     control,
-    name: ["audience", "date", "time", "durationMinutes"],
+    name: ["audience", "date", "time", "durationMinutes", "format"],
   });
   const selected = options.find(({ value }) => value === audience);
   const isGroup = Boolean(audience && parseAudienceKey(audience).groupId);
@@ -70,6 +71,7 @@ export function LessonFields({ form: { control, setValue } }: LessonFieldsProps)
         label={t("format")}
         options={Object.values(LessonFormat).map((value) => ({ value, label: t(`formats.${value}`) }))}
       />
+      {place === LessonFormat.Meet && <MeetUrlField control={control} name="meetUrl" />}
     </>
   );
 }

@@ -21,7 +21,9 @@ import { use, useEffect } from "react";
 import { browser } from "react-dom";
 import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
+import { MeetUrlField } from "@/module/lesson/components/meet-url-field";
 import { type EditLessonFormType, editLessonFormSchema } from "@/module/lesson/schema/edit-lesson-form.schema";
+import { toMeetUrl } from "@/module/lesson/schema/meet-url.schema";
 import { useErrorMessage } from "@/shared/error/use-error-message";
 import { useIssueText } from "@/shared/i18n/use-issue-text";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -57,6 +59,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
       durationMinutes,
       price: lesson.price,
       format: lesson.format,
+      meetUrl: lesson.meetUrl ?? "",
       topic: lesson.topic ?? "",
       scope: ChangeScope.Lesson,
       reason: "",
@@ -64,6 +67,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
   });
   const { handleSubmit, setError, formState, control } = form;
   const isTimeChanged = Number(useWatch({ control, name: "durationMinutes" })) !== durationMinutes;
+  const isInMeet = useWatch({ control, name: "format" }) === LessonFormat.Meet;
   const isTopicChanged = Boolean(formState.dirtyFields.topic);
 
   const { mutate, isPending } = useMutation(
@@ -95,6 +99,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
             changes: {
               durationMinutes: values.durationMinutes,
               format: values.format,
+              meetUrl: toMeetUrl(values),
               price: { price: values.price, currency: lesson.currency },
               ...(isTopicChanged && { topic: values.topic.trim() || null }),
             },
@@ -142,6 +147,7 @@ export function EditLessonForm({ id }: EditLessonFormProps) {
             label={t("create.format")}
             options={Object.values(LessonFormat).map((value) => ({ value, label: t(`create.formats.${value}`) }))}
           />
+          {isInMeet && <MeetUrlField control={control} name="meetUrl" />}
           <TextField control={control} name="topic" label={t("create.topic")} />
           <SubmitButton loading={isPending} className="self-start">
             {t("edit.submit")}

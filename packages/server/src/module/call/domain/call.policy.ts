@@ -22,6 +22,7 @@ export type CallLessonType = {
   startsAt: Date;
   endsAt: Date;
   format: LessonFormatType;
+  meetUrl: string | null;
   status: LessonStatusType;
   topic: string | null;
 };
@@ -55,11 +56,15 @@ export function getAnnouncedClosing({ startedAt, tutorAwaySince }: CallSessionTy
 }
 
 export function getCallStatus({ lesson, role, lastSession, isRemoved, now }: CallStateType): CallStatusType {
-  if (lesson.format !== LessonFormat.Uroko) {
-    return CallStatus.Elsewhere;
-  }
   if (lesson.status === LessonStatus.Cancelled) {
     return CallStatus.Cancelled;
+  }
+  if (lesson.format === LessonFormat.InPerson) {
+    return CallStatus.InPerson;
+  }
+  const isOver = lesson.status === LessonStatus.Completed || now >= lesson.endsAt;
+  if (lesson.format === LessonFormat.Meet) {
+    return isOver ? CallStatus.Ended : CallStatus.Meet;
   }
   if (role === UserRole.Student && now < getOpensAt(lesson)) {
     return CallStatus.Early;
@@ -67,7 +72,7 @@ export function getCallStatus({ lesson, role, lastSession, isRemoved, now }: Cal
   if (lastSession && !lastSession.endedAt) {
     return isRemoved ? CallStatus.Removed : CallStatus.Open;
   }
-  if (lesson.status === LessonStatus.Completed || now >= lesson.endsAt) {
+  if (isOver) {
     return CallStatus.Ended;
   }
   if (role === UserRole.Tutor) {

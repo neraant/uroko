@@ -1,5 +1,5 @@
 import type { UserRoleType } from "@workspace/contract/auth/auth.schema";
-import type { CallDtoType, CallInputType } from "@workspace/contract/call/call.schema";
+import { type CallDtoType, type CallInputType, CallStatus } from "@workspace/contract/call/call.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   CallRemovalRepositoryType,
@@ -39,12 +39,15 @@ export class GetCallUseCase {
     const lastSession = await this.sessions.findActiveOrLastEnded(lesson.id);
     const session = lastSession?.endedAt ? null : lastSession;
     const isRemoved = session !== null && (await this.removals.has(session.id, userId));
+    const status = getCallStatus({ lesson, role, lastSession, isRemoved, now: new Date() });
     return {
-      status: getCallStatus({ lesson, role, lastSession, isRemoved, now: new Date() }),
+      status,
       topic: lesson.topic,
       startsAt: lesson.startsAt,
       opensAt: getOpensAt(lesson),
       closesWithoutTutorAt: session && getAnnouncedClosing(session),
+      isTutor: scope.workspace.userId === lesson.tutorId,
+      meetUrl: status === CallStatus.Meet ? lesson.meetUrl : null,
       lesson,
       role,
       session,

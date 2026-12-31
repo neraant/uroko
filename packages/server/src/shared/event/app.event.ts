@@ -7,6 +7,7 @@ type EventDataType = {
   "group.memberAdded": { groupId: string; studentId: string };
   "group.memberRemoved": { groupId: string; studentId: string };
   "lesson.changed": { lessonId: string };
+  "lesson.placeChanged": { lessonId: string };
   "lesson.cancelled": { lessonId: string };
   "lesson.completed": { lessonId: string };
   "lesson.corrected": { lessonId: string };

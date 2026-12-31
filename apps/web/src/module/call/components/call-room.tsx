@@ -15,10 +15,11 @@ import { DeviceProblems } from "@/module/call/components/device-problems";
 import { EndCallButton } from "@/module/call/components/end-call-button";
 import { HandQueue } from "@/module/call/components/hand-queue";
 import { HandToggle } from "@/module/call/components/hand-toggle";
+import { MeetLinkDialog } from "@/module/call/components/meet-link-dialog";
 import { RemovedParticipants } from "@/module/call/components/removed-participants";
 import { useCallRoom } from "@/module/call/hooks/use-call-room";
 import { useEndCall } from "@/module/call/hooks/use-end-call";
-import type { CallConnection, CallStateType } from "@/module/call/utils/call.connection";
+import { type CallConnection, type CallStateType, isVideoUnavailable } from "@/module/call/utils/call.connection";
 import type { CallDevicesType } from "@/module/call/utils/call-devices.type";
 import { SectionErrorBoundary } from "@/shared/error/section-error-boundary";
 import { useErrorMessage } from "@/shared/error/use-error-message";
@@ -28,12 +29,21 @@ type CallRoomProps = {
   lessonId: string;
   devices: CallDevicesType;
   panels: CallPanelContentType[];
+  isLessonTutor: boolean;
   closesWithoutTutorAt: Date | null;
   onLeave: () => void;
   onEndedByServer: () => void;
 };
 
-export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLeave, onEndedByServer }: CallRoomProps) {
+export function CallRoom({
+  lessonId,
+  devices,
+  panels,
+  isLessonTutor,
+  closesWithoutTutorAt,
+  onLeave,
+  onEndedByServer,
+}: CallRoomProps) {
   const t = useTranslations("call.room");
   const toErrorMessage = useErrorMessage();
   const { state, connection } = useCallRoom(lessonId, devices);
@@ -58,6 +68,9 @@ export function CallRoom({ lessonId, devices, panels, closesWithoutTutorAt, onLe
         actions={
           <>
             <Button onClick={() => connection.open()}>{t("rejoin")}</Button>
+            {isLessonTutor && state.status === "failed" && isVideoUnavailable(state.error) && (
+              <MeetLinkDialog lessonId={lessonId} meetUrl={null} action={t("switchToMeet")} />
+            )}
             <Button variant="outline" onClick={onLeave}>
               {t("back")}
             </Button>
