@@ -49,6 +49,7 @@ export class BoardCursors {
     if (tabId === this.tabId) {
       return;
     }
+    const hasUnseenPointer = !this.others.has(tabId) && this.pointer !== null;
     clearTimeout(this.others.get(tabId)?.hideTimer);
     this.others.set(tabId, {
       cursor,
@@ -57,7 +58,7 @@ export class BoardCursors {
       hideTimer: setTimeout(() => this.hide(tabId), SILENCE_MS),
     });
     this.show();
-    if (requestsCursors) {
+    if (requestsCursors || hasUnseenPointer) {
       this.sendOwn({ requestsCursors: false });
     }
   }

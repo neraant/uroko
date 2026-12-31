@@ -118,7 +118,12 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
     {
       studentId,
     }: AppEventType<
-      "student.connected" | "student.disconnected" | "student.archived" | "group.memberAdded" | "group.memberRemoved"
+      | "student.connected"
+      | "student.disconnected"
+      | "student.archived"
+      | "student.restored"
+      | "group.memberAdded"
+      | "group.memberRemoved"
     >,
     tx: TransactionType,
   ) => createMembership(tx).syncStudent(studentId);
@@ -137,6 +142,7 @@ export function createChatModule({ db, services, outbox, modules }: ChatModuleDe
       "student.connected": syncStudent,
       "student.disconnected": syncStudent,
       "student.archived": syncStudent,
+      "student.restored": syncStudent,
       "group.created": ({ groupId }: AppEventType<"group.created">, tx) => createMembership(tx).syncGroup(groupId),
       "group.memberAdded": syncStudent,
       "group.memberRemoved": syncStudent,

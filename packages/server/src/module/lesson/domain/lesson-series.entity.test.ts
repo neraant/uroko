@@ -7,6 +7,7 @@ import {
   extendSeries,
   type LessonSeriesType,
   type SeriesLessonType,
+  stopGenerating,
 } from "#src/module/lesson/domain/lesson-series.entity";
 
 const NOW = new Date("2027-01-03T12:00:00Z");
@@ -68,6 +69,40 @@ describe("extendSeries", () => {
 
     expect(later.lessons.map(({ seriesDate }) => seriesDate)).toEqual(["2028-01-10", "2028-01-17"]);
     expect(extendSeries({ ...later, audience: ALONE, now: NOW, createId: createIds("x") }).lessons).toEqual([]);
+  });
+
+  it("adds no lessons in the past after a long pause", () => {
+    const { series } = generate();
+
+    const { lessons } = extendSeries({
+      series,
+      audience: ALONE,
+      now: new Date("2028-02-01T12:00:00Z"),
+      createId: createIds("later"),
+    });
+
+    expect(lessons[0]?.seriesDate).toBe("2028-02-07");
+  });
+});
+
+describe("stopGenerating", () => {
+  it("ends an endless series after its last created lesson", () => {
+    const { series } = generate();
+
+    const stopped = stopGenerating(series);
+
+    expect(stopped.recurrence.endDate).toBe("2028-01-03");
+    const later = { audience: ALONE, now: new Date("2027-06-01T12:00:00Z"), createId: createIds("later") };
+    expect(extendSeries({ ...later, series: stopped }).lessons).toEqual([]);
+  });
+
+  it.each([
+    ["date", { endDate: "2027-02-01", occurrenceCount: null }],
+    ["number of lessons", { endDate: null, occurrenceCount: 3 }],
+  ])("does not change a series that already ended by its %s", (_name, end) => {
+    const { series } = generate(ALONE, { recurrence: { ...newSeries.recurrence, ...end } });
+
+    expect(stopGenerating(series)).toEqual(series);
   });
 });
 

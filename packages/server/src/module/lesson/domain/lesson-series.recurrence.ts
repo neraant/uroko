@@ -67,6 +67,8 @@ export const getGenerationHorizon = (now: Date, timeZone: string): string =>
 
 export const getDayBefore = (date: string): string => Temporal.PlainDate.from(date).subtract({ days: 1 }).toString();
 
+export const getDayAfter = (date: string): string => Temporal.PlainDate.from(date).add({ days: 1 }).toString();
+
 function findFirstDate({ startDate, isoWeekdays }: RecurrenceType): Temporal.PlainDate {
   const start = Temporal.PlainDate.from(startDate);
   const daysToFirst = Math.min(...isoWeekdays.map((weekday) => (weekday - start.dayOfWeek + 7) % 7));

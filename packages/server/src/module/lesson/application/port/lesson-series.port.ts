@@ -21,6 +21,8 @@ export type LessonSeriesRepositoryType = {
   findLesson(tutorId: string, lessonId: string): Promise<{ seriesId: string | null; seriesDate: string | null } | null>;
   findLessonForUpdate(lessonId: string): Promise<EditableLessonType | null>;
   listLessonsForUpdate(seriesId: string): Promise<SeriesLessonType[]>;
+  listOfStudentForUpdate(studentId: string): Promise<LessonSeriesType[]>;
+  listUpcomingOfStudentForUpdate(studentId: string, after: Date): Promise<EditableLessonType[]>;
   cancelLessons(ids: string[], cancellation: { reason: string | null; isCharged: boolean }): Promise<void>;
   lockGroup(groupId: string): Promise<void>;
 };
