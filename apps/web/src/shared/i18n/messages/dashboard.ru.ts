@@ -24,9 +24,8 @@ export const dashboardRu: TranslationType<typeof dashboardEn> = {
     },
   },
   student: {
-    empty: {
-      title: "В пруду тишина",
-      description: "Здесь появятся ваш ближайший урок, задания и новые сообщения.",
-    },
+    nextLesson: "Ближайший урок",
+    homework: "Нужно сделать",
+    balance: "Баланс",
   },
 };

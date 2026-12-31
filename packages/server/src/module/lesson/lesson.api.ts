@@ -15,6 +15,7 @@ import { ExtendSeriesUseCase } from "#src/module/lesson/application/extend-serie
 import { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
+import { GetNextLessonUseCase } from "#src/module/lesson/application/get-next-lesson.use-case";
 import { GetMaterialsUseCase } from "#src/module/lesson/application/get-materials.use-case";
 import { LessonAccessQuery } from "#src/module/lesson/application/lesson-access.query";
 import { LessonTitleQuery } from "#src/module/lesson/application/lesson-title.query";
@@ -189,6 +190,7 @@ export function createLessonModule({ db, logger, outbox, publish, modules }: Les
       changeLesson: new ChangeLessonUseCase(seriesTransaction),
       listLessons: new ListLessonsUseCase(lessons, titles, getPeople),
       getLesson: new GetLessonUseCase(reads, titles, getPeople),
+      getNextLesson: new GetNextLessonUseCase(reads, getPeople),
       getMaterials: new GetMaterialsUseCase(reads, new LessonMaterialsDrizzleRepository(db), {
         listFiles: (type, ids) => db.transaction((tx) => modules().file.api.bindTo(tx).listFiles(type, ids)),
       }),

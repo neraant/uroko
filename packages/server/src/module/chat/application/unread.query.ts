@@ -39,7 +39,7 @@ export class UnreadQuery {
     const chats = await new VisibleChatsQuery(this.chats, this.directory).list(userId);
     const unread = chats.filter(({ unreadCount }) => unreadCount > 0);
     const titles = await readChatTitles(this.directory, { chats: unread, viewerId: userId });
-    return unread.map(({ id, unreadCount }) => ({ id, name: titles.get(id) ?? "", unreadCount }));
+    return unread.map(({ id, unreadCount }) => ({ id, name: titles.get(id)?.title ?? "", unreadCount }));
   }
 
   private async readWindow({ chatId, userId }: UnreadMessageType): Promise<MessageWindowType | null> {

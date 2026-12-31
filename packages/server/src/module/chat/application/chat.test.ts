@@ -183,6 +183,15 @@ describe("chat", () => {
       expect(await readTitles(mia)).toEqual(["English", "tutor (account)"]);
     });
 
+    it("name the tutor for the student and nobody for the tutor", async () => {
+      await connect(miaCard, mia);
+      await createGroup(miaCard);
+      const readTutors = async (user: ActorType) => (await app.as(user).list()).items.map(({ tutorName }) => tutorName);
+
+      expect(await readTutors(mia)).toEqual([tutor.name, tutor.name]);
+      expect(await readTutors(tutor)).toEqual([null, null]);
+    });
+
     it("of the groups open for a student who connects after joining them", async () => {
       await createGroup(miaCard, leoCard);
 

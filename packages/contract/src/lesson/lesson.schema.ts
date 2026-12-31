@@ -87,6 +87,14 @@ export const lessonListItemDtoSchema = z.object({
 });
 export type LessonListItemDtoType = z.infer<typeof lessonListItemDtoSchema>;
 
+export const nextLessonDtoSchema = z.object({
+  lesson: lessonListItemDtoSchema
+    .omit({ title: true, status: true })
+    .extend({ groupName: z.string().nullable(), tutorName: z.string() })
+    .nullable(),
+});
+export type NextLessonDtoType = z.infer<typeof nextLessonDtoSchema>;
+
 export const lessonPageSchema = createPageSchema(lessonListItemDtoSchema);
 export type LessonPageType = z.infer<typeof lessonPageSchema>;
 

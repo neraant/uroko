@@ -109,6 +109,11 @@ export type GivenHomeworkListItemType = z.infer<typeof givenHomeworkListItemSche
 export const givenHomeworkPageSchema = createPageSchema(givenHomeworkListItemSchema);
 export type GivenHomeworkPageType = z.infer<typeof givenHomeworkPageSchema>;
 
+export const unfinishedHomeworkPageSchema = createPageSchema(
+  givenHomeworkListItemSchema.extend({ isOverdue: z.boolean() }),
+);
+export type UnfinishedHomeworkPageType = z.infer<typeof unfinishedHomeworkPageSchema>;
+
 const workContentDtoSchema = z.object({ text: z.string(), files: z.array(fileDtoSchema) });
 export type WorkContentDtoType = z.infer<typeof workContentDtoSchema>;
 
