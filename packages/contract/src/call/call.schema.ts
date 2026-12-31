@@ -21,6 +21,9 @@ export type CallInputType = z.infer<typeof callInputSchema>;
 export const callParticipantInputSchema = callInputSchema.extend({ userId: z.string().min(1) });
 export type CallParticipantInputType = z.infer<typeof callParticipantInputSchema>;
 
+export const setHandInputSchema = callInputSchema.extend({ isRaised: z.boolean() });
+export type SetHandInputType = z.infer<typeof setHandInputSchema>;
+
 export const removedParticipantDtoSchema = z.object({ userId: z.string(), name: z.string() });
 export type RemovedParticipantDtoType = z.infer<typeof removedParticipantDtoSchema>;
 
@@ -29,11 +32,14 @@ export const callDtoSchema = z.object({
   topic: z.string().nullable(),
   startsAt: z.date(),
   opensAt: z.date(),
+  closesWithoutTutorAt: z.date().nullable(),
 });
 export type CallDtoType = z.infer<typeof callDtoSchema>;
 
-/** The LiveKit attribute that tells everyone in the call who a participant is. */
-export const callAttributesSchema = z.object({ role: z.enum(UserRole) });
+export const callAttributesSchema = z.object({
+  role: z.enum(UserRole),
+  handRaisedAt: z.iso.datetime().optional(),
+});
 export type CallAttributesType = z.infer<typeof callAttributesSchema>;
 
 export const callConnectionSchema = z.object({ serverUrl: z.string(), token: z.string() });

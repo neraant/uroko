@@ -5,6 +5,7 @@ import {
   callInputSchema,
   callParticipantInputSchema,
   removedParticipantDtoSchema,
+  setHandInputSchema,
 } from "#src/call/call.schema";
 import { oc } from "#src/shared/base.contract";
 
@@ -17,6 +18,32 @@ export const callContract = {
     .route({ method: "POST", path: "/lessons/{id}/call/join", summary: "Join the call of a lesson", tags: ["Call"] })
     .input(callInputSchema)
     .output(callConnectionSchema),
+  leave: oc
+    .route({
+      method: "POST",
+      path: "/lessons/{id}/call/leave",
+      summary: "Tell that the tutor has left",
+      tags: ["Call"],
+    })
+    .input(callInputSchema)
+    .output(z.void()),
+  end: oc
+    .route({ method: "POST", path: "/lessons/{id}/call/end", summary: "End the call for everyone", tags: ["Call"] })
+    .input(callInputSchema)
+    .output(z.void()),
+  setHand: oc
+    .route({ method: "PUT", path: "/lessons/{id}/call/hand", summary: "Raise or lower your own hand", tags: ["Call"] })
+    .input(setHandInputSchema)
+    .output(z.void()),
+  lowerHand: oc
+    .route({
+      method: "DELETE",
+      path: "/lessons/{id}/call/participants/{userId}/hand",
+      summary: "Lower the hand of a student in the call",
+      tags: ["Call"],
+    })
+    .input(callParticipantInputSchema)
+    .output(z.void()),
   mute: oc
     .route({
       method: "POST",

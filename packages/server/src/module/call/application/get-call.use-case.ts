@@ -4,11 +4,16 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type {
   CallRemovalRepositoryType,
   CallSessionRepositoryType,
-  CallSessionType,
   LessonPortType,
 } from "#src/module/call/application/port/call.port";
 import { CallErrors } from "#src/module/call/domain/call.error";
-import { type CallLessonType, getCallStatus, getOpensAt } from "#src/module/call/domain/call.policy";
+import {
+  type CallLessonType,
+  type CallSessionType,
+  getAnnouncedClosing,
+  getCallStatus,
+  getOpensAt,
+} from "#src/module/call/domain/call.policy";
 
 type OpenedCallType = CallDtoType & {
   lesson: CallLessonType;
@@ -31,13 +36,15 @@ export class GetCallUseCase {
 
     const { lesson } = opened;
     const { role, userId } = scope.actor;
-    const session = await this.sessions.findActive(lesson.id);
+    const lastSession = await this.sessions.findActiveOrLastEnded(lesson.id);
+    const session = lastSession?.endedAt ? null : lastSession;
     const isRemoved = session !== null && (await this.removals.has(session.id, userId));
     return {
-      status: getCallStatus({ lesson, role, isStarted: session !== null, isRemoved, now: new Date() }),
+      status: getCallStatus({ lesson, role, lastSession, isRemoved, now: new Date() }),
       topic: lesson.topic,
       startsAt: lesson.startsAt,
       opensAt: getOpensAt(lesson),
+      closesWithoutTutorAt: session && getAnnouncedClosing(session),
       lesson,
       role,
       session,

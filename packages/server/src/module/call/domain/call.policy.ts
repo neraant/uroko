@@ -14,6 +14,7 @@ const OPENS_BEFORE_START_MS = 10 * 60_000;
 export const MAX_PARTICIPANTS = 11;
 export const EMPTY_ROOM_TIMEOUT_SECONDS = 600;
 export const TOKEN_LIFETIME_SECONDS = 600;
+const TUTOR_ABSENCE_LIMIT_MS = 10 * 60_000;
 
 export type CallLessonType = {
   id: string;
@@ -25,10 +26,19 @@ export type CallLessonType = {
   topic: string | null;
 };
 
+export type CallSessionType = {
+  id: string;
+  lessonId: string;
+  tutorId: string;
+  startedAt: Date;
+  tutorAwaySince: Date | null;
+  endedAt: Date | null;
+};
+
 type CallStateType = {
   lesson: CallLessonType;
   role: UserRoleType;
-  isStarted: boolean;
+  lastSession: Pick<CallSessionType, "endedAt"> | null;
   isRemoved: boolean;
   now: Date;
 };
@@ -38,7 +48,13 @@ export const getOpensAt = ({ startsAt }: CallLessonType): Date => new Date(start
 export const canModerate = ({ tutorId }: CallLessonType, { userId, role }: WorkspaceType): boolean =>
   role === UserRole.Admin || userId === tutorId;
 
-export function getCallStatus({ lesson, role, isStarted, isRemoved, now }: CallStateType): CallStatusType {
+export const getClosesAt = (tutorAwaySince: Date): Date => new Date(tutorAwaySince.getTime() + TUTOR_ABSENCE_LIMIT_MS);
+
+export function getAnnouncedClosing({ startedAt, tutorAwaySince }: CallSessionType): Date | null {
+  return tutorAwaySince && tutorAwaySince > startedAt ? getClosesAt(tutorAwaySince) : null;
+}
+
+export function getCallStatus({ lesson, role, lastSession, isRemoved, now }: CallStateType): CallStatusType {
   if (lesson.format !== LessonFormat.Uroko) {
     return CallStatus.Elsewhere;
   }
@@ -48,11 +64,15 @@ export function getCallStatus({ lesson, role, isStarted, isRemoved, now }: CallS
   if (role === UserRole.Student && now < getOpensAt(lesson)) {
     return CallStatus.Early;
   }
-  if (isStarted) {
+  if (lastSession && !lastSession.endedAt) {
     return isRemoved ? CallStatus.Removed : CallStatus.Open;
   }
   if (lesson.status === LessonStatus.Completed || now >= lesson.endsAt) {
     return CallStatus.Ended;
   }
-  return role === UserRole.Tutor ? CallStatus.Open : CallStatus.Waiting;
+  if (role === UserRole.Tutor) {
+    return CallStatus.Open;
+  }
+  const wasHeld = Boolean(lastSession?.endedAt && lastSession.endedAt >= lesson.startsAt);
+  return wasHeld ? CallStatus.Ended : CallStatus.Waiting;
 }
