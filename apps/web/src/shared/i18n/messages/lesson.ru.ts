@@ -28,6 +28,18 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
       description: "Запланированные уроки приплывут сюда.",
     },
   },
+  upcoming: {
+    today: {
+      title: "Сегодня",
+      empty: "Сегодня уроков нет. Полный штиль.",
+    },
+    nextDays: {
+      title: "Ближайшие 7 дней",
+      empty: "На ближайшие 7 дней уроков не запланировано.",
+    },
+    tomorrow: "Завтра",
+    openCalendar: "Открыть календарь",
+  },
   busySlot: {
     createTitle: "Личная занятость",
     editTitle: "Изменить занятость",
