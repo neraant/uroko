@@ -2,7 +2,7 @@ import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { Badge } from "@workspace/design-system/components/ui/badge";
 import { UserAvatar } from "@workspace/design-system/components/ui/user-avatar";
 import { cn } from "@workspace/design-system/lib/utils";
-import { MicIcon, MicOffIcon, WifiLowIcon } from "lucide-react";
+import { HandIcon, MicIcon, MicOffIcon, WifiLowIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { TrackSound, TrackVideo } from "@/module/call/components/track-media";
@@ -12,7 +12,7 @@ type ParticipantTileProps = { participant: CallParticipantType; menu: ReactNode 
 
 export function ParticipantTile({ participant, menu }: ParticipantTileProps) {
   const t = useTranslations("call.room");
-  const { name, role, isYou, camera, sounds, isMicrophoneOn, isSpeaking, isConnectionWeak } = participant;
+  const { name, role, isYou, camera, sounds, isMicrophoneOn, isSpeaking, isConnectionWeak, handRaisedAt } = participant;
   const MicrophoneIcon = isMicrophoneOn ? MicIcon : MicOffIcon;
 
   return (
@@ -40,6 +40,12 @@ export function ParticipantTile({ participant, menu }: ParticipantTileProps) {
         {isYou && <Badge variant="secondary">{t("you")}</Badge>}
         {role === UserRole.Tutor && <Badge variant="info">{t("tutor")}</Badge>}
         {role === UserRole.Admin && <Badge variant="warning">{t("admin")}</Badge>}
+        {handRaisedAt && (
+          <Badge variant="info">
+            <HandIcon aria-hidden />
+            {t("handRaised")}
+          </Badge>
+        )}
         {isConnectionWeak && (
           <Badge variant="destructive">
             <WifiLowIcon aria-hidden />

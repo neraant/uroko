@@ -2,11 +2,14 @@ import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Locator, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { createDatabase } from "@workspace/database/client";
 import { accountTable, userTable } from "@workspace/database/schema/auth.schema";
+import { callSessionTable } from "@workspace/database/schema/call.schema";
+import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
+import { outboxTable } from "@workspace/database/schema/outbox.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { getTestDatabaseUrl } from "@workspace/database/testing";
 import { hashPassword } from "better-auth/crypto";
-import { changeLanguage, PASSWORD, signIn, signUp } from "./helpers";
+import { changeLanguage, createUser, PASSWORD, signIn, signUp, withDatabase } from "./helpers";
 import { PDF_FILE, TEXT_FILE } from "./sample-files";
 
 const MINUTE_MS = 60_000;
@@ -19,7 +22,9 @@ test.use({
   },
 });
 
-async function createLesson() {
+type LessonOptionsType = { startsInMinutes?: number; classmate?: { id: string; name: string } };
+
+async function createLesson({ startsInMinutes = 5, classmate }: LessonOptionsType = {}) {
   const { db, close } = createDatabase(getTestDatabaseUrl("app_e2e"));
   const password = await hashPassword(PASSWORD);
 
@@ -35,21 +40,43 @@ async function createLesson() {
     const tutor = await createUser("tutor", "Anna Petrova");
     const student = await createUser("student", "Mia Novak");
     const [studentId, lessonId] = [randomUUID(), randomUUID()];
-    const startsAt = new Date(Date.now() + 5 * MINUTE_MS);
+    const startsAt = new Date(Date.now() + startsInMinutes * MINUTE_MS);
     await db
       .insert(studentTable)
       .values({ id: studentId, tutorId: tutor.id, userId: student.id, name: "Mia Novak", currency: "EUR" });
+    const groupId = classmate ? randomUUID() : null;
+    const classmateId = randomUUID();
+    if (classmate && groupId) {
+      await db.insert(studentTable).values({
+        id: classmateId,
+        tutorId: tutor.id,
+        userId: classmate.id,
+        name: classmate.name,
+        currency: "EUR",
+      });
+      await db
+        .insert(groupTable)
+        .values({ id: groupId, tutorId: tutor.id, name: "English A2", lessonPrice: 0, currency: "EUR" });
+      await db.insert(groupMemberTable).values([
+        { groupId, studentId },
+        { groupId, studentId: classmateId },
+      ]);
+    }
     await db.insert(lessonTable).values({
       id: lessonId,
       tutorId: tutor.id,
-      studentId,
+      studentId: groupId ? null : studentId,
+      groupId,
       startsAt,
       endsAt: new Date(startsAt.getTime() + 60 * MINUTE_MS),
       format: "uroko",
       topic: "Present perfect",
     });
-    await db.insert(lessonParticipantTable).values({ lessonId, studentId, price: 0, currency: "EUR" });
-    return { tutor, student, studentCardId: studentId, lessonUrl: `/lessons/${lessonId}` };
+    const participantIds = classmate ? [studentId, classmateId] : [studentId];
+    await db
+      .insert(lessonParticipantTable)
+      .values(participantIds.map((id) => ({ lessonId, studentId: id, price: 0, currency: "EUR" as const })));
+    return { tutor, student, studentCardId: studentId, lessonId, lessonUrl: `/lessons/${lessonId}` };
   } finally {
     await close();
   }
@@ -81,8 +108,8 @@ async function enterCall(page: Page, email: string, lessonUrl: string): Promise<
   await expect(page.getByRole("group", { name: "Call controls" })).toBeVisible();
 }
 
-async function startCall(browser: Browser) {
-  const lesson = await createLesson();
+async function startCall(browser: Browser, options?: LessonOptionsType) {
+  const lesson = await createLesson(options);
   const tutorContext = await browser.newContext();
   const [tutorPage, studentPage] = await Promise.all([tutorContext.newPage(), browser.newPage()]);
   await enterCall(tutorPage, lesson.tutor.email, lesson.lessonUrl);
@@ -411,4 +438,126 @@ test("a participant returns by themselves after the connection is lost, and the 
   await expect(studentPage.getByRole("button", { name: "Turn on microphone" })).toBeVisible();
   await expectPlaying(tutorPage.getByLabel("Camera: Mia Novak"));
   await expect(findParticipant(tutorPage, "Mia Novak").getByLabel("Microphone is off")).toBeVisible();
+});
+
+test("the tutor ends the call for everyone", async ({ browser }, testInfo) => {
+  const { lessonUrl, tutorPage, studentPage } = await startCall(browser, { startsInMinutes: -1 });
+  await expect(studentPage.getByRole("button", { name: "End for everyone" })).toBeHidden();
+
+  await tutorPage.getByRole("button", { name: "End for everyone" }).click();
+  const dialog = tutorPage.getByRole("alertdialog", { name: "End the call for everyone?" });
+  await expect(dialog).toBeVisible();
+  await tutorPage.screenshot({ path: testInfo.outputPath("end-dialog.png") });
+  await dialog.getByRole("button", { name: "Stay in the call" }).click();
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
+
+  await tutorPage.getByRole("button", { name: "End for everyone" }).click();
+  await tutorPage.route("**/call/end", (route) => route.abort());
+  await dialog.getByRole("button", { name: "End the call" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await tutorPage.unroute("**/call/end");
+  await dialog.getByRole("button", { name: "End the call" }).click();
+
+  await expect(tutorPage).toHaveURL(lessonUrl);
+  await expect(studentPage.getByText("This call is over")).toBeVisible();
+  await expect(joinButton(studentPage)).toBeHidden();
+  await studentPage.screenshot({ path: testInfo.outputPath("ended-student.png"), fullPage: true });
+
+  await tutorPage.goto(`${lessonUrl}/call`);
+  await joinButton(tutorPage).click();
+  await joinButton(studentPage).click();
+  await expect(findParticipant(tutorPage, "Mia Novak")).toBeVisible();
+});
+
+test("students are warned when the tutor leaves, until the tutor returns", async ({ browser }, testInfo) => {
+  const { tutorPage, studentPage } = await startCall(browser);
+  const warning = studentPage.getByText("The tutor has left the call");
+
+  await tutorPage.getByRole("button", { name: "Leave the call" }).click();
+  await expect(warning).toBeVisible();
+  await expect(tutorPage.getByText("if the tutor doesn’t return")).toBeVisible();
+  await studentPage.screenshot({ path: testInfo.outputPath("tutor-away.png"), fullPage: true });
+  await joinButton(tutorPage).click();
+  await expect(warning).toBeHidden();
+  await expect(findParticipant(studentPage, "Anna Petrova")).toBeVisible();
+
+  await tutorPage.goto("/dashboard");
+  await expect(warning).toBeVisible({ timeout: 10_000 });
+});
+
+test("the call closes when the tutor has been away for 10 minutes", async ({ page }) => {
+  const { student, lessonId, lessonUrl } = await createLesson({ startsInMinutes: -20 });
+  const sessionId = randomUUID();
+  await withDatabase((db) =>
+    db.insert(callSessionTable).values({
+      id: sessionId,
+      lessonId,
+      startedAt: new Date(Date.now() - 20 * MINUTE_MS),
+      tutorLeftAt: new Date(Date.now() - 10 * MINUTE_MS),
+    }),
+  );
+  await enterCall(page, student.email, lessonUrl);
+  await expect(page.getByText("The tutor has left the call")).toBeVisible();
+
+  await withDatabase((db) =>
+    db.insert(outboxTable).values({ id: randomUUID(), kind: "call.checkTutor", data: { sessionId } }),
+  );
+
+  await expect(page.getByText("This call is over")).toBeVisible({ timeout: 10_000 });
+  await expect(joinButton(page)).toBeHidden();
+});
+
+test("students raise hands, and the tutor sees the queue and lowers them", async ({ browser }, testInfo) => {
+  test.setTimeout(60_000);
+  const leo = await createUser("student", "Leo Brown");
+  const lesson = await createLesson({ classmate: { id: leo.id, name: "Leo Brown" } });
+  const [tutorPage, miaPage, leoPage] = await Promise.all([
+    browser.newPage(),
+    browser.newPage(),
+    browser.newPage({ viewport: { width: 390, height: 844 } }),
+  ]);
+  for (const [page, { email }] of [
+    [tutorPage, lesson.tutor],
+    [miaPage, lesson.student],
+    [leoPage, leo],
+  ] as const) {
+    await openAs(page, email, `${lesson.lessonUrl}/call`);
+    await page.getByRole("button", { name: "Turn off camera" }).click();
+    await joinButton(page).click();
+    await expect(page.getByRole("group", { name: "Call controls" })).toBeVisible();
+  }
+  const queue = tutorPage.getByRole("region", { name: "Raised hands" });
+  const raise = (page: Page) => page.getByRole("button", { name: "Raise hand" });
+  await expect(raise(tutorPage)).toBeHidden();
+
+  await raise(leoPage).click();
+  await expect(queue.getByRole("listitem")).toHaveText([/1\. Leo Brown/]);
+  await raise(miaPage).click();
+  await expect(queue.getByRole("listitem")).toHaveText([/1\. Leo Brown/, /2\. Mia Novak/]);
+  await expect(findParticipant(miaPage, "Leo Brown")).toContainText("Hand raised");
+  await expect(miaPage.getByRole("region", { name: "Raised hands" })).toBeHidden();
+  await tutorPage.getByRole("button", { name: "Whiteboards", exact: true }).click();
+  await tutorPage.getByRole("button", { name: "Enlarge: Whiteboards" }).click();
+  await expect(queue).toBeInViewport({ ratio: 0.99 });
+  await tutorPage.getByRole("button", { name: "Whiteboards", exact: true }).click();
+  await tutorPage.screenshot({ path: testInfo.outputPath("hands-tutor.png"), fullPage: true });
+  await leoPage.screenshot({ path: testInfo.outputPath("hands-phone.png"), fullPage: true });
+  await tutorPage.setViewportSize({ width: 390, height: 844 });
+  await tutorPage.screenshot({ path: testInfo.outputPath("hands-tutor-phone.png"), fullPage: true });
+
+  await queue.getByRole("button", { name: "Lower hand: Leo Brown" }).click();
+  await expect(queue.getByRole("listitem")).toHaveText([/1\. Mia Novak/]);
+  await expect(raise(leoPage)).toBeVisible();
+  await miaPage.getByRole("button", { name: "Lower hand" }).click();
+  await expect(queue).toBeHidden();
+
+  await tutorPage.setViewportSize({ width: 1280, height: 720 });
+  await tutorPage.goto("/dashboard");
+  await changeLanguage(tutorPage, "Anna Petrova", "ru");
+  await tutorPage.setViewportSize({ width: 390, height: 844 });
+  await tutorPage.goto(`${lesson.lessonUrl}/call`);
+  await tutorPage.getByRole("button", { name: "Войти в звонок" }).click();
+  await raise(leoPage).click();
+  await expect(tutorPage.getByRole("region", { name: "Поднятые руки" })).toContainText("Leo Brown");
+  await tutorPage.screenshot({ path: testInfo.outputPath("hands-tutor-phone-russian.png"), fullPage: true });
 });

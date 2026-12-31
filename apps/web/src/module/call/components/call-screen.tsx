@@ -54,6 +54,7 @@ export function CallScreen({ lessonId, panels }: CallScreenProps) {
         lessonId={lessonId}
         devices={devices}
         panels={panels}
+        closesWithoutTutorAt={call.closesWithoutTutorAt}
         onLeave={() => {
           leave();
           void refetch();
@@ -112,6 +113,9 @@ function Lobby({ lessonId, call, onJoin }: LobbyProps) {
             {t("status.startsAt", { time: format.dateTime(call.startsAt, "dateTime") })}
           </Typography>
           <div role="status">{toStatusText(call)}</div>
+          {call.closesWithoutTutorAt && (
+            <Typography>{t("room.closesAt", { time: format.dateTime(call.closesWithoutTutorAt, "time") })}</Typography>
+          )}
         </Column>
         <Row>
           <BackToLesson lessonId={lessonId} />

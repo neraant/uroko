@@ -40,7 +40,9 @@ export function CallWorkspace({ notices, video, controls, panels }: CallWorkspac
 
   return (
     <div className="fixed inset-0 z-10 flex flex-col gap-4 bg-background p-4">
-      <div className="flex max-h-1/3 shrink-0 flex-col gap-2 overflow-y-auto empty:hidden">{notices}</div>
+      <div className="flex max-h-1/3 shrink-0 flex-col gap-2 overflow-y-auto not-has-[>:not(:empty)]:hidden">
+        {notices}
+      </div>
       <div
         data-split={visible.length > 0 || undefined}
         className={cn(

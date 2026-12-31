@@ -47,6 +47,24 @@ export const callEn = {
     allowSound: "Turn on sound",
     muted: "Your microphone was turned off",
     mutedDescription: "Turn it on again when you want to speak.",
+    handRaised: "Hand raised",
+    tutorAway: "The tutor has left the call",
+    closesAt: "The call closes at {time} if the tutor doesn’t return.",
+    ending: "Ending the call…",
+  },
+  hand: {
+    raise: "Raise hand",
+    lower: "Lower hand",
+    lowerOf: "Lower hand: {name}",
+    queue: "Raised hands",
+  },
+  end: {
+    action: "End for everyone",
+    title: "End the call for everyone?",
+    description:
+      "Everyone will leave the call. If you only step away, leave the call instead: it stays open for 10 minutes and waits for the tutor.",
+    cancel: "Stay in the call",
+    submit: "End the call",
   },
   panels: {
     title: "Lesson panels",
@@ -63,6 +81,7 @@ export const callEn = {
   errors: {
     CALL_NOT_FOUND: "There is no such call, or it isn’t available to you.",
     CALL_NOT_MODERATOR: "Only the tutor can do this.",
+    CALL_NOT_STUDENT: "Only a student can raise a hand.",
     CALL_PARTICIPANT_NOT_FOUND: "This student isn’t in the lesson any more.",
     CALL_NOT_OPEN: "You can’t join this call right now. Go back to see why.",
     CALL_VIDEO_UNAVAILABLE:

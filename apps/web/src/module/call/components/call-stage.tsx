@@ -52,8 +52,11 @@ function getColumns(count: number): string {
   if (count === 2) {
     return "group-data-split/workspace:max-md:grid-cols-2 @xl:grid-cols-2";
   }
-  if (count <= 4) {
-    return "mx-auto max-w-5xl grid-cols-2";
+  if (count === 3) {
+    return "grid-cols-2 @4xl:grid-cols-3";
+  }
+  if (count === 4) {
+    return "mx-auto max-w-4xl grid-cols-2";
   }
   return count <= 9 ? "grid-cols-2 @2xl:grid-cols-3" : "grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4";
 }

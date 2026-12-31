@@ -1,5 +1,5 @@
 import { UserRole } from "@workspace/contract/auth/auth.schema";
-import { boardIdSchema } from "@workspace/contract/board/board.schema";
+import { boardIdSchema, type BoardKindType } from "@workspace/contract/board/board.schema";
 import { LessonStatus } from "@workspace/contract/lesson/lesson.schema";
 import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import type { BoardRepositoryType, LessonPortType } from "#src/module/board/application/port/board.port";
@@ -7,7 +7,7 @@ import { BoardErrors } from "#src/module/board/domain/board.error";
 
 const CACHE_TTL_MS = 5000;
 
-type BoardRightsType = { name: string; canDraw: boolean };
+type BoardRightsType = { kind: BoardKindType; name: string; canDraw: boolean };
 type CacheEntryType = { rights: BoardRightsType; expiresAt: number };
 
 export class BoardAccess {
@@ -72,7 +72,7 @@ export class BoardAccess {
       return null;
     }
     if (board.tutorId === workspace.userId) {
-      return { name: board.name, canDraw: true };
+      return { kind: board.kind, name: board.name, canDraw: true };
     }
     if (workspace.role !== UserRole.Student || board.workId !== null) {
       return null;
@@ -95,6 +95,6 @@ export class BoardAccess {
         (lesson.status === LessonStatus.Scheduled || attachments.get(lesson.id)?.isDrawableAfterLesson),
     );
     const isAllowed = (await this.boards.findCanDraw(id, studentId)) ?? board.isDrawingEnabled;
-    return { name: board.name, canDraw: isDrawingTime && isAllowed };
+    return { kind: board.kind, name: board.name, canDraw: isDrawingTime && isAllowed };
   }
 }
