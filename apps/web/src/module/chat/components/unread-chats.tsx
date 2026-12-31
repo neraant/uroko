@@ -1,6 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { ChatKind } from "@workspace/contract/chat/chat.schema";
 import { Badge } from "@workspace/design-system/components/ui/badge";
 import { Typography } from "@workspace/design-system/components/ui/typography";
 import { useTranslations } from "next-intl";
@@ -30,8 +31,13 @@ export function UnreadChats() {
   return (
     <>
       <LinkRows>
-        {unread.slice(0, SHOWN_CHATS).map(({ id, title, unreadCount }) => (
-          <LinkRow key={id} href={`${routes.chats}/${id}`} title={title}>
+        {unread.slice(0, SHOWN_CHATS).map(({ id, kind, title, tutorName, unreadCount }) => (
+          <LinkRow
+            key={id}
+            href={`${routes.chats}/${id}`}
+            title={title}
+            description={kind === ChatKind.Group && tutorName !== null && t("unread.tutor", { name: tutorName })}
+          >
             <Badge>
               <span aria-hidden>{unreadCount}</span>
               <span className="sr-only">{t("list.unread", { count: unreadCount })}</span>

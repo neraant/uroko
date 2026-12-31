@@ -24,7 +24,8 @@ export class ListChatsUseCase {
       items: visible.map(({ id, groupId, lastMessage, unreadCount }) => ({
         id,
         kind: groupId === null ? ChatKind.Direct : ChatKind.Group,
-        title: titles.get(id) ?? "",
+        title: titles.get(id)?.title ?? "",
+        tutorName: titles.get(id)?.tutorName ?? null,
         lastMessage: lastMessage && {
           isOwn: lastMessage.authorId === workspace.userId,
           text: lastMessage.text,

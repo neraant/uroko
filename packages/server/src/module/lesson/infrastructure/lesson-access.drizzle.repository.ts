@@ -2,8 +2,10 @@ import { LessonStatus, type LessonStatusType } from "@workspace/contract/lesson/
 import { currencySchema } from "@workspace/contract/shared/currency.schema";
 import type { DbClientType } from "@workspace/database/client";
 import { lessonParticipantTable, lessonTable } from "@workspace/database/schema/lesson.schema";
-import { and, asc, eq, gt, inArray, lte, min } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, min, or } from "drizzle-orm";
+import type { LessonSummaryType } from "#src/module/lesson/application/port/lesson.port";
 import type {
+  AttendedLessonsQueryType,
   LessonAccessRepositoryType,
   NextLessonType,
   StartingLessonType,
@@ -89,6 +91,25 @@ export class LessonAccessDrizzleRepository implements LessonAccessRepositoryType
         ),
       )
       .orderBy(asc(studentId), asc(lessonTable.startsAt), asc(lessonTable.id));
+  }
+
+  async findNextScheduled({ studentIds, groupIds, now }: AttendedLessonsQueryType): Promise<LessonSummaryType | null> {
+    const { id, tutorId, studentId, groupId, startsAt, endsAt, topic, format, status } = lessonTable;
+    const [lesson] = await this.db
+      .select({ id, tutorId, studentId, groupId, startsAt, endsAt, topic, format, status })
+      .from(lessonParticipantTable)
+      .innerJoin(lessonTable, eq(id, lessonParticipantTable.lessonId))
+      .where(
+        and(
+          inArray(lessonParticipantTable.studentId, studentIds),
+          or(isNull(groupId), inArray(groupId, groupIds)),
+          eq(status, LessonStatus.Scheduled),
+          gt(endsAt, now),
+        ),
+      )
+      .orderBy(asc(startsAt), asc(id))
+      .limit(1);
+    return lesson ?? null;
   }
 
   private async listParticipants(

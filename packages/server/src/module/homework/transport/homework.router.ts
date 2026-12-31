@@ -16,6 +16,7 @@ import type { UndoMarkUseCase } from "#src/module/homework/application/undo-mark
 import type { WithdrawHomeworkUseCase } from "#src/module/homework/application/withdraw-homework.use-case";
 import type { GetWorkUseCase } from "#src/module/homework/application/get-work.use-case";
 import type { ListToReviewUseCase } from "#src/module/homework/application/list-to-review.use-case";
+import type { ListUnfinishedUseCase } from "#src/module/homework/application/list-unfinished.use-case";
 import type { SaveReviewUseCase } from "#src/module/homework/application/save-review.use-case";
 import type { StartReviewUseCase } from "#src/module/homework/application/start-review.use-case";
 import {
@@ -40,6 +41,7 @@ type HomeworkRouterDepsType = {
   saveToLibrary: SaveToLibraryUseCase;
   deleteHomework: DeleteHomeworkUseCase;
   listMyHomework: ListMyHomeworkUseCase;
+  listUnfinished: ListUnfinishedUseCase;
   getMyHomework: GetMyHomeworkUseCase;
   markSubmitted: MarkSubmittedUseCase;
   saveDraft: SaveDraftUseCase;
@@ -64,6 +66,9 @@ export function createHomeworkRouter(useCases: HomeworkRouterDepsType) {
     delete: tutorOnly.delete.handler(({ input, context }) => useCases.deleteHomework.execute(context.scope, input)),
     listMine: studentOnly.listMine.handler(({ input, context }) =>
       useCases.listMyHomework.execute(context.scope, input),
+    ),
+    listUnfinished: studentOnly.listUnfinished.handler(({ input, context }) =>
+      useCases.listUnfinished.execute(context.scope, input),
     ),
     getMine: studentOnly.getMine.handler(({ input, context }) => useCases.getMyHomework.execute(context.scope, input)),
     saveDraft: studentOnly.saveDraft.handler(({ input, context }) => useCases.saveDraft.execute(context.scope, input)),

@@ -98,6 +98,11 @@ export const homeworkEn = {
     accepted: "Accepted",
     late: "Late",
   },
+  unfinished: {
+    openAll: "All homework",
+    empty: "All done. Time to swim wherever you like.",
+    overdue: "Overdue",
+  },
   mine: {
     from: "From {name}",
     changed: "The tutor changed this homework on {date}",

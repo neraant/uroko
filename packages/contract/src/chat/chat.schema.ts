@@ -85,6 +85,7 @@ export const chatListItemDtoSchema = chatSchema.extend({
     .pick({ isOwn: true, text: true, createdAt: true })
     .extend({ fileNames: z.array(z.string()) })
     .nullable(),
+  tutorName: z.string().nullable().describe("Null in the tutor's own list"),
   unreadCount: z.number().int().min(0),
 });
 export type ChatListItemDtoType = z.infer<typeof chatListItemDtoSchema>;

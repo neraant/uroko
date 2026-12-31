@@ -11,6 +11,7 @@ import type { DeleteBusySlotUseCase } from "#src/module/lesson/application/delet
 import type { FindOverlapsUseCase } from "#src/module/lesson/application/find-overlaps.use-case";
 import type { GetLessonDefaultsUseCase } from "#src/module/lesson/application/get-lesson-defaults.use-case";
 import type { GetLessonUseCase } from "#src/module/lesson/application/get-lesson.use-case";
+import type { GetNextLessonUseCase } from "#src/module/lesson/application/get-next-lesson.use-case";
 import type { GetMaterialsUseCase } from "#src/module/lesson/application/get-materials.use-case";
 import type { ListLessonsUseCase } from "#src/module/lesson/application/list-lessons.use-case";
 import type { MarkAttendanceUseCase } from "#src/module/lesson/application/mark-attendance.use-case";
@@ -32,6 +33,7 @@ type LessonUseCasesType = {
   changeLesson: ChangeLessonUseCase;
   listLessons: ListLessonsUseCase;
   getLesson: GetLessonUseCase;
+  getNextLesson: GetNextLessonUseCase;
   getMaterials: GetMaterialsUseCase;
   saveMaterials: SaveMaterialsUseCase;
   getDefaults: GetLessonDefaultsUseCase;
@@ -49,6 +51,7 @@ type LessonUseCasesType = {
 
 const os = implement(lessonContract).$context<RequestContextType>().use(requestContextMiddleware).use(authedMiddleware);
 const requireTutor = requireWorkspaceRole(UserRole.Tutor);
+const requireStudent = requireWorkspaceRole(UserRole.Student);
 const requireParticipant = requireWorkspaceRole(UserRole.Tutor, UserRole.Student);
 
 export const createLessonRouter = (useCases: LessonUseCasesType) =>
@@ -68,6 +71,7 @@ export const createLessonRouter = (useCases: LessonUseCasesType) =>
     get: os.get
       .use(requireParticipant)
       .handler(({ context, input }) => useCases.getLesson.execute(context.scope, input)),
+    next: os.next.use(requireStudent).handler(({ context }) => useCases.getNextLesson.execute(context.scope)),
     materials: os.materials
       .use(requireParticipant)
       .handler(({ context, input }) => useCases.getMaterials.execute(context.scope, input)),
