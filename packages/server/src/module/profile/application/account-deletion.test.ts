@@ -38,7 +38,7 @@ import { outboxTable } from "@workspace/database/schema/outbox.schema";
 import { profileTable, tutorSettingsTable } from "@workspace/database/schema/profile.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
 import { createTestDatabase } from "@workspace/database/testing";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp } from "#src/app/app.testing";
 import { createLogger } from "#src/shared/log/app.logger";
@@ -258,7 +258,7 @@ describe("account deletion", () => {
       { id: randomUUID(), userId: mia.userId, studentId: miaCard, type: "x", data: {}, uniqueKey: randomUUID() },
     ]);
     await db.insert(tutorSettingsTable).values({ userId: tutorId, currency });
-    return { miaCard, leoCard, lessonId, chatId, messageId, file };
+    return { miaCard, leoCard, groupId, lessonId, groupLessonId, boardId, chatId, messageId, file };
   }
 
   const ownedTables = {
@@ -339,6 +339,27 @@ describe("account deletion", () => {
       { kind: "lessons", count: 2 },
       { kind: "homework", count: 1 },
     ]);
+  });
+
+  it("counts a whiteboard once for a student, only while a lesson opens it to them", async () => {
+    const { db } = database;
+    const { miaCard, groupId, lessonId, groupLessonId, boardId } = await fillWorkspace(tutor);
+    const countBoards = async () =>
+      (await profileAs(mia).getDeletion()).losses.find(({ kind }) => kind === "boards")?.count ?? 0;
+
+    expect(await countBoards()).toBe(0);
+
+    await db.update(lessonBoardTable).set({ isOpenToStudents: true });
+    await db.insert(lessonBoardTable).values({ boardId, lessonId: groupLessonId, isOpenToStudents: true });
+    expect(await countBoards()).toBe(1);
+
+    await db.delete(lessonBoardTable).where(eq(lessonBoardTable.lessonId, lessonId));
+    expect(await countBoards()).toBe(1);
+
+    await db
+      .delete(groupMemberTable)
+      .where(and(eq(groupMemberTable.groupId, groupId), eq(groupMemberTable.studentId, miaCard)));
+    expect(await countBoards()).toBe(0);
   });
 
   it("leaves the card, payments and messages of a deleted student to the tutor", async () => {
