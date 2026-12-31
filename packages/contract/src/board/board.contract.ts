@@ -2,23 +2,48 @@ import { eventIterator } from "@orpc/contract";
 import {
   addBoardImageInputSchema,
   boardDtoSchema,
+  boardIdInputSchema,
+  boardPageSchema,
   boardPartSchema,
+  copyBoardInputSchema,
   createBoardInputSchema,
-  getBoardInputSchema,
+  listBoardsInputSchema,
   readBoardInputSchema,
+  renameBoardInputSchema,
   saveBoardChangeInputSchema,
 } from "#src/board/board.schema";
 import { oc } from "#src/shared/base.contract";
 
 export const boardContract = {
+  list: oc
+    .route({ method: "GET", path: "/boards", summary: "List the library, last changed first", tags: ["Board"] })
+    .input(listBoardsInputSchema)
+    .output(boardPageSchema),
   create: oc
     .route({ method: "POST", path: "/boards", successStatus: 201, summary: "Create a board", tags: ["Board"] })
     .input(createBoardInputSchema)
     .output(boardDtoSchema),
   get: oc
     .route({ method: "GET", path: "/boards/{id}", summary: "Get a board without its content", tags: ["Board"] })
-    .input(getBoardInputSchema)
+    .input(boardIdInputSchema)
     .output(boardDtoSchema),
+  rename: oc
+    .route({ method: "PATCH", path: "/boards/{id}", summary: "Rename a board or a template", tags: ["Board"] })
+    .input(renameBoardInputSchema),
+  copy: oc
+    .route({
+      method: "POST",
+      path: "/boards/{id}/copies",
+      successStatus: 201,
+      summary: "Copy a board or a template with its images",
+      description: "Saves a board as a template and creates a board from a template. The source does not change.",
+      tags: ["Board"],
+    })
+    .input(copyBoardInputSchema)
+    .output(boardDtoSchema),
+  delete: oc
+    .route({ method: "DELETE", path: "/boards/{id}", summary: "Delete a board or a template", tags: ["Board"] })
+    .input(boardIdInputSchema),
   read: oc
     .route({
       method: "GET",
