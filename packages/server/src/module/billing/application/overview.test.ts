@@ -83,6 +83,25 @@ async function pay({ currency = "EUR", ...record }: RecordType & { deletedAt?: D
     .values({ ...record, id: crypto.randomUUID(), currency, paidOn, method: "cash" });
 }
 
+describe("a student's balances", () => {
+  it("are one for each tutor, never added up, and only their own", async () => {
+    await charge({ studentId: MIA, amount: 50_00 }, "2026-03-01T10:00:00Z");
+    await pay({ studentId: FOREIGN, amount: 20_00 }, "2026-03-02");
+    await charge({ studentId: LEO, amount: 40_00, currency: "GBP" }, "2026-03-01T10:00:00Z");
+
+    const accounts = await as(mia).listAccounts();
+
+    expect(accounts).toHaveLength(2);
+    expect(accounts).toEqual(
+      expect.arrayContaining([
+        { studentId: MIA, tutorName: tutor.name, currency: "EUR", balance: -50_00 },
+        { studentId: FOREIGN, tutorName: otherTutor.name, currency: "EUR", balance: 20_00 },
+      ]),
+    );
+    await expect(as(tutor).listAccounts()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
 describe("debts", () => {
   it("lists every student in debt, archived ones too, and never adds up different currencies", async () => {
     await charge({ studentId: MIA, amount: 50_00 }, "2026-03-01T10:00:00Z");

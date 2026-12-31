@@ -11,7 +11,7 @@ import type { ScopeType } from "@workspace/contract/shared/scope.schema";
 import { userTable } from "@workspace/database/schema/auth.schema";
 import { fileTable } from "@workspace/database/schema/file.schema";
 import { groupMemberTable, groupTable } from "@workspace/database/schema/group.schema";
-import { homeworkTable } from "@workspace/database/schema/homework.schema";
+import { homeworkTable, homeworkWorkTable } from "@workspace/database/schema/homework.schema";
 import { lessonTable } from "@workspace/database/schema/lesson.schema";
 import { notificationTable } from "@workspace/database/schema/notification.schema";
 import { studentTable } from "@workspace/database/schema/student.schema";
@@ -276,6 +276,90 @@ describe("homework", () => {
     });
 
     expect((await listMine(leoUser)).map(({ id }) => id)).toEqual([submitted]);
+  });
+
+  describe("unfinished homework of a student", () => {
+    const listUnfinished = (reader: ScopeType, page: { cursor?: string; limit: number } = { limit: 20 }) =>
+      useCases.listUnfinished.execute(reader, page);
+    const readTitles = async (reader = toScope(leoUser)) =>
+      (await listUnfinished(reader)).items.map(({ title }) => title);
+    const createFor = (title: string, dueAt: Date | null) => create({ ...assigned, title, dueAt });
+    const setStatus = (id: string, status: "needs_changes" | "accepted") =>
+      database.db.update(homeworkWorkTable).set({ status }).where(eq(homeworkWorkTable.homeworkId, id));
+
+    it("goes by due date page by page, and homework without a date comes last", async () => {
+      await createFor("No date", null);
+      await createFor("Later", new Date("2099-02-01T00:00:00Z"));
+      await createFor("No date too", null);
+      await passDueDate(await createFor("Overdue", null));
+      await createFor("Sooner", new Date("2099-01-01T00:00:00Z"));
+
+      const titles: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await listUnfinished(toScope(leoUser), { limit: 2, cursor });
+        titles.push(...page.items.map(({ title }) => title));
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+
+      expect(titles.slice(0, 3)).toEqual(["Essay", "Sooner", "Later"]);
+      expect(titles.slice(3).sort()).toEqual(["No date", "No date too"]);
+    });
+
+    it("leaves out drafts, submitted and accepted work and brings back work that needs changes", async () => {
+      await create({ ...draft, title: "Draft" });
+      const id = await createFor("Essay", assigned.dueAt);
+      expect(await readTitles()).toEqual(["Essay"]);
+
+      await submit(id, leoUser);
+      expect(await readTitles()).toEqual([]);
+
+      await setStatus(id, "needs_changes");
+      expect(await readTitles()).toEqual(["Essay"]);
+
+      await setStatus(id, "accepted");
+      expect(await readTitles()).toEqual([]);
+    });
+
+    it("is overdue only while nothing was submitted, not when it was returned after the date", async () => {
+      const id = await create(assigned);
+      const readItem = async () => (await listUnfinished(toScope(leoUser))).items[0];
+      expect(await readItem()).toMatchObject({ isOverdue: false, status: "assigned" });
+
+      await passDueDate(id);
+      expect(await readItem()).toMatchObject({ isOverdue: true });
+
+      await submit(id, leoUser);
+      await setStatus(id, "needs_changes");
+      expect(await readItem()).toMatchObject({ isOverdue: false, status: "needs_changes" });
+    });
+
+    it("names the tutor who gave it when there are several", async () => {
+      await createFor("From the first", new Date("2099-01-01T00:00:00Z"));
+      await useCases.createHomework.execute(toScope(otherTutor), {
+        ...assigned,
+        title: "From the second",
+        studentIds: [FOREIGN],
+      });
+
+      expect((await listUnfinished(toScope(leoUser))).items).toMatchObject([
+        { title: "From the first", tutorName: tutor.name },
+        { title: "From the second", tutorName: otherTutor.name },
+      ]);
+    });
+
+    it("is hidden from other students and from the student once they are archived or disconnected", async () => {
+      await create(assigned);
+      expect(await readTitles(toScope(miaUser))).toEqual([]);
+      expect(await readTitles(toScope(admin, leoUser))).toEqual(["Essay"]);
+
+      const updateLeo = (changes: Partial<typeof studentTable.$inferInsert>) =>
+        database.db.update(studentTable).set(changes).where(eq(studentTable.id, LEO));
+      await updateLeo({ archivedAt: new Date() });
+      expect(await readTitles()).toEqual([]);
+      await updateLeo({ archivedAt: null, disconnectedAt: new Date() });
+      expect(await readTitles()).toEqual([]);
+    });
   });
 
   it("filters by student and lesson", async () => {

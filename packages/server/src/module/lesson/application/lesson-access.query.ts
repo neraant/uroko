@@ -5,6 +5,7 @@ import type {
   LessonModulesPortType,
   NextLessonType,
 } from "#src/module/lesson/application/port/lesson-access.port";
+import type { LessonSummaryType } from "#src/module/lesson/application/port/lesson.port";
 import type { LessonDetailsType, OpenedLessonType } from "#src/module/lesson/domain/lesson-access";
 
 type MembershipType = { id: string; isArchived: boolean; groupIds: string[] };
@@ -54,6 +55,15 @@ export class LessonAccessQuery {
   async listNext(studentIds: string[]): Promise<Map<string, NextLessonType>> {
     const rows = await this.lessons.listNext(studentIds, new Date());
     return new Map(rows.map(({ studentId, ...lesson }) => [studentId, lesson]));
+  }
+
+  async findNextAsStudent({ workspace }: Pick<ScopeType, "workspace">): Promise<LessonSummaryType | null> {
+    const active = (await this.listMemberships(workspace.userId)).filter(({ isArchived }) => !isArchived);
+    return this.lessons.findNextScheduled({
+      studentIds: active.map(({ id }) => id),
+      groupIds: active.flatMap(({ groupIds }) => groupIds),
+      now: new Date(),
+    });
   }
 
   private async listMemberships(userId: string): Promise<MembershipType[]> {

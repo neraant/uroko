@@ -4,6 +4,8 @@ export const chatEn = {
   list: {
     title: "Chats",
     group: "Group",
+    tutor: "Tutor: {name}",
+    allRead: "Everything is read. Your inbox is as clear as a mountain lake.",
     you: "You: {text}",
     noMessages: "No messages yet",
     unread: "{count, plural, one {# unread message} other {# unread messages}}",

@@ -9,9 +9,9 @@ export const dashboardEn = {
     },
   },
   student: {
-    empty: {
-      title: "All quiet in the pond",
-      description: "Your next lesson, homework and new messages will show up here.",
-    },
+    nextLesson: "Next lesson",
+    homework: "Homework to do",
+    messages: "Unread messages",
+    balance: "Balance",
   },
 } as const;

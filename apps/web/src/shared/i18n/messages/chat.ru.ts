@@ -6,6 +6,8 @@ export const chatRu: TranslationType<typeof chatEn> = {
   list: {
     title: "Чаты",
     group: "Группа",
+    tutor: "Репетитор: {name}",
+    allRead: "Всё прочитано. Чисто, как в горном озере.",
     you: "Вы: {text}",
     noMessages: "Сообщений пока нет",
     unread:

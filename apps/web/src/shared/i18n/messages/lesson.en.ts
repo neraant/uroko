@@ -56,6 +56,10 @@ export const lessonEn = {
     series: "This lesson is part of a series.",
     cancelReason: "Why it was cancelled: {reason}",
   },
+  next: {
+    tutor: "Tutor: {name}",
+    empty: "No lessons ahead. When a tutor plans one, it will surface here.",
+  },
   move: {
     open: "Move",
     title: "Move lesson",

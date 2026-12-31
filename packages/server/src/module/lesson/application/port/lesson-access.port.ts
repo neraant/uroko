@@ -1,11 +1,15 @@
+import type { LessonSummaryType } from "#src/module/lesson/application/port/lesson.port";
 import type { LessonDetailsType } from "#src/module/lesson/domain/lesson-access";
 
 export type NextLessonType = { id: string; startsAt: Date };
+
+export type AttendedLessonsQueryType = { studentIds: string[]; groupIds: string[]; now: Date };
 
 export type LessonAccessRepositoryType = {
   list(ids: string[]): Promise<LessonDetailsType[]>;
   listNotEndedIds(tutorId: string, now: Date): Promise<string[]>;
   listNext(studentIds: string[], after: Date): Promise<(NextLessonType & { studentId: string })[]>;
+  findNextScheduled(query: AttendedLessonsQueryType): Promise<LessonSummaryType | null>;
 };
 
 export type LessonModulesPortType = {

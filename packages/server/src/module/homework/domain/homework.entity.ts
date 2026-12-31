@@ -104,6 +104,9 @@ type WorkOwnerType = { userId: string | null; access: "active" | "archived" | "d
 export const isEditable = ({ status }: Pick<HomeworkWorkType, "status">): boolean =>
   status === HomeworkWorkStatus.Assigned || status === HomeworkWorkStatus.NeedsChanges;
 
+export const isOverdue = ({ status }: Pick<HomeworkWorkType, "status">, dueAt: Date | null, now: Date): boolean =>
+  status === HomeworkWorkStatus.Assigned && dueAt !== null && dueAt < now;
+
 export const canWithdraw = ({ status, isReviewStarted }: HomeworkWorkType): boolean =>
   status === HomeworkWorkStatus.Submitted && !isReviewStarted;
 

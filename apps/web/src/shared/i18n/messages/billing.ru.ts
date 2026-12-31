@@ -52,6 +52,8 @@ export const billingRu: TranslationType<typeof billingEn> = {
     prepayment: "Предоплата",
     settled: "Баланс",
     withTutor: "Репетитор: {name}",
+    empty: "Здесь появится ваш баланс с каждым репетитором.",
+    open: "Начисления и оплаты",
   },
   account: {
     charges: "Начисления",

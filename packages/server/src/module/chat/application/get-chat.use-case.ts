@@ -23,7 +23,7 @@ export class GetChatUseCase {
     return {
       id,
       kind: isDirect ? ChatKind.Direct : ChatKind.Group,
-      title: titles.get(id) ?? "",
+      title: titles.get(id)?.title ?? "",
       readPosition: isDirect ? await this.chats.findOthersReadPosition(id, userId) : null,
       canWrite: await canWrite(this.directory, { chat, userId }),
     };
