@@ -12,6 +12,12 @@ export const chatEn = {
       description: "Your conversations will appear here.",
     },
   },
+  unread: {
+    title: "Unread messages",
+    empty: "You’ve read everything.",
+    more: "And {count, plural, one {# more chat} other {# more chats}}.",
+    openChats: "Open chats",
+  },
   card: {
     title: "Chat",
     back: "Back to chats",

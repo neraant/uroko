@@ -62,7 +62,10 @@ export function createInvitationModule({ db, services, config, outbox, publish, 
     );
 
   return {
-    api: { getInvitedRole: (path: string) => getInvitedRole.execute(path) },
+    api: {
+      getInvitedRole: (path: string) => getInvitedRole.execute(path),
+      hasInvited: (tutorId: string) => invitations.existsForTutor(tutorId),
+    },
     router: createInvitationRouter({
       getAccess: new GetStudentAccessUseCase(students, invitations, access),
       invite: new InviteStudentUseCase(transaction, link, access),

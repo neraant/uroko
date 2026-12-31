@@ -32,6 +32,18 @@ export const lessonEn = {
       description: "Planned lessons will swim in here.",
     },
   },
+  upcoming: {
+    today: {
+      title: "Today",
+      empty: "No lessons today. Calm water.",
+    },
+    nextDays: {
+      title: "Next 7 days",
+      empty: "No lessons planned for the next 7 days.",
+    },
+    tomorrow: "Tomorrow",
+    openCalendar: "Open the calendar",
+  },
   busySlot: {
     createTitle: "Busy time",
     editTitle: "Change busy time",
