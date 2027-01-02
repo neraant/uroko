@@ -75,6 +75,13 @@ describe("parseEnv", () => {
     expect(readProblems({ ...LIVE, BETTER_AUTH_URL: "http://localhost:3000" })).toEqual([]);
   });
 
+  it("accepts only the EU as the R2 jurisdiction, and none by default", () => {
+    expect(parseEnv(LIVE)).not.toHaveProperty("R2_JURISDICTION");
+    expect(parseEnv({ ...LIVE, R2_JURISDICTION: "" })).not.toHaveProperty("R2_JURISDICTION");
+    expect(parseEnv({ ...LIVE, R2_JURISDICTION: "eu" })).toHaveProperty("R2_JURISDICTION", "eu");
+    expect(readProblems({ ...LIVE, R2_JURISDICTION: "europe" })).toHaveLength(1);
+  });
+
   it("refuses to turn off the rate limit with live services", () => {
     expect(readProblems({ ...LIVE, AUTH_RATE_LIMIT: "off" })).toEqual([
       "- AUTH_RATE_LIMIT: cannot be turned off with live services",

@@ -179,15 +179,15 @@ Each service is a folder in `packages/server/src/shared/service/`: a port, a dev
 
 `EXTERNAL_SERVICES` picks the adapters for all services at once: `dev` or `live`. Without it `dev` applies in development and `live` applies with `NODE_ENV=production`. With `live` the app checks all variables at start, lists the missing ones and exits. On Vercel the value `dev` is forbidden.
 
-| Port        | Dev adapter                            | Live                   | Variables                                                                |
-| ----------- | -------------------------------------- | ---------------------- | ------------------------------------------------------------------------ |
-| `email`     | `.data/mail` and the `/dev/mail` page  | Brevo                  | `BREVO_API_KEY`, `EMAIL_FROM`                                            |
-| `storage`   | `.data/files`                          | Cloudflare R2          | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` |
-| `realtime`  | inside the process                     | Redis (Upstash)        | `REDIS_URL`                                                              |
-| `video`     | local LiveKit                          | LiveKit Cloud          | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`                   |
-| `google`    | the `/dev/google` page, `.data/google` | Google OAuth, Calendar | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                               |
-| `job`       | polling in the process                 | Inngest                | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                               |
-| `analytics` | `.data/analytics.jsonl`                | PostHog                | `POSTHOG_KEY`, `POSTHOG_HOST`                                            |
+| Port        | Dev adapter                            | Live                   | Variables                                                                                            |
+| ----------- | -------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `email`     | `.data/mail` and the `/dev/mail` page  | Brevo                  | `BREVO_API_KEY`, `EMAIL_FROM`                                                                        |
+| `storage`   | `.data/files`                          | Cloudflare R2          | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, optional `R2_JURISDICTION` |
+| `realtime`  | inside the process                     | Redis (Upstash)        | `REDIS_URL`                                                                                          |
+| `video`     | local LiveKit                          | LiveKit Cloud          | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`                                               |
+| `google`    | the `/dev/google` page, `.data/google` | Google OAuth, Calendar | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                           |
+| `job`       | polling in the process                 | Inngest                | `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`                                                           |
+| `analytics` | `.data/analytics.jsonl`                | PostHog                | `POSTHOG_KEY`, `POSTHOG_HOST`                                                                        |
 
 Besides them: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `SUPPORT_EMAIL`. There are no `NEXT_PUBLIC_*` variables: the server hands out public values, otherwise they freeze at build time.
 

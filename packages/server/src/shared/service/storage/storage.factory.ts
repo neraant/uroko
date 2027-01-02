@@ -7,8 +7,9 @@ type StorageType = StoragePortType & { handleDevRequest?: (request: Request) => 
 
 export function createStorage(env: EnvType): StorageType {
   if (env.EXTERNAL_SERVICES === "live") {
+    const jurisdiction = env.R2_JURISDICTION ? `.${env.R2_JURISDICTION}` : "";
     return createR2Storage({
-      endpoint: `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      endpoint: `https://${env.R2_ACCOUNT_ID}${jurisdiction}.r2.cloudflarestorage.com`,
       accessKeyId: env.R2_ACCESS_KEY_ID,
       secretAccessKey: env.R2_SECRET_ACCESS_KEY,
       bucket: env.R2_BUCKET,

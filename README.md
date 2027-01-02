@@ -49,6 +49,7 @@ The app checks them at start: it lists the variables that are missing or wrong a
 | `SUPPORT_EMAIL`                                                          | with `live`    | Address for user questions                                               |
 | `BREVO_API_KEY`, `EMAIL_FROM`                                            | with `live`    | Email                                                                    |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | with `live`    | Files                                                                    |
+| `R2_JURISDICTION`                                                        | no             | `eu` if the R2 bucket is in the EU jurisdiction                          |
 | `REDIS_URL`                                                              | with `live`    | Realtime updates                                                         |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`                   | with `live`    | Video calls                                                              |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                               | with `live`    | Google sign-in, Calendar, Meet                                           |
@@ -59,7 +60,7 @@ The app checks them at start: it lists the variables that are missing or wrong a
 | `DEV_DATA_DIR`                                                           | no             | Where `dev` services keep files, relative to `apps/web`. Default `.data` |
 | `AUTH_RATE_LIMIT`                                                        | no, tests only | `off` disables the sign-in rate limit. Refused with `live`               |
 
-`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. With `dev`, emails land in the mailbox at [/dev/mail](http://localhost:3000/dev/mail). In production `dev` is refused on Vercel and anywhere `BETTER_AUTH_URL` is not on localhost.
+`EXTERNAL_SERVICES=dev` replaces every external service with a local one, no keys needed. `live` uses the real ones and requires all their variables, except `R2_JURISDICTION`. Without it, `NODE_ENV=production` means `live` and anything else means `dev`. With `dev`, emails land in the mailbox at [/dev/mail](http://localhost:3000/dev/mail). In production `dev` is refused on Vercel and anywhere `BETTER_AUTH_URL` is not on localhost.
 
 Put local values into `.env.local`: Turborepo does not pass most of these variables from the shell to `pnpm dev`.
 
@@ -69,7 +70,7 @@ In the OAuth client add two authorized redirect URIs with the address of the app
 
 ### Files in Cloudflare R2
 
-1. Create a bucket for each environment. Leave public access off and do not choose a jurisdiction: those buckets have another address.
+1. Create a bucket for each environment. Leave public access off. If you specify the European Union jurisdiction, set `R2_JURISDICTION=eu`: those buckets have another address, and without it uploads fail with a CORS error even when the policy is right. The app does not support other jurisdictions.
 2. Create an API token with the "Object Read & Write" permission for this bucket only. It gives the access key ID and the secret.
 3. In the bucket's settings add this CORS policy with the address of the app from `BETTER_AUTH_URL`, without a slash at the end. Browsers upload and read files directly, and without the policy uploads fail.
 
