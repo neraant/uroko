@@ -51,6 +51,28 @@ test("images, PDFs and audio open without leaving the page", async ({ page }, te
   await expect(page).toHaveURL(path);
 });
 
+test("a file opened while its message is being sent stays open", async ({ page }) => {
+  await openNewChat(page);
+  let deliver = () => {};
+  const isDelivered = new Promise<void>((resolve) => (deliver = resolve));
+  await page.route("**/api/rpc/chat/send", async (route) => {
+    await isDelivered;
+    await route.continue();
+  });
+  await sendFiles(page, [PDF_FILE]);
+  await expect(page.getByRole("img", { name: "Sending" })).toBeVisible();
+
+  const pdf = await open(page, "Exercises.pdf");
+  await expect(pdf.getByText("Unit 1. Present Perfect")).toBeVisible();
+  deliver();
+  await expect(page.getByRole("img", { name: "Sent", exact: true, includeHidden: true })).toHaveCount(1);
+  await expect(pdf.getByText("Unit 1. Present Perfect")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(pdf).toBeHidden();
+  await expect(page.getByRole("button", { name: "Exercises.pdf" })).toBeFocused();
+});
+
 test("other files are downloaded, and a damaged one offers a download", async ({ page }, testInfo) => {
   await openNewChat(page);
   await sendFiles(page, [TEXT_FILE, DAMAGED_PDF_FILE]);
