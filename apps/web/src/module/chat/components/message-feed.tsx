@@ -3,17 +3,22 @@ import { ChatKind, type ChatKindType } from "@workspace/contract/chat/chat.schem
 import { UserRole } from "@workspace/contract/auth/auth.schema";
 import { CheckCheckIcon, CheckIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Fragment } from "react";
 import { MessageBubble } from "@/module/chat/components/message-bubble";
+import { OutgoingMessageStatus } from "@/module/chat/components/outgoing-message-status";
+import { UnsentMessageActions } from "@/module/chat/components/unsent-message-actions";
 import { useAuthorName } from "@/module/chat/hooks/use-author-name";
+import type { OutgoingMessageType } from "@/module/chat/hooks/use-unsent-messages";
 
 type MessageFeedProps = {
   messages: MessageDtoType[];
+  outgoing: OutgoingMessageType[];
   kind: ChatKindType;
   readPosition: number | null;
+  onSendAgain: (message: OutgoingMessageType) => void;
+  onDiscard: (message: OutgoingMessageType) => void;
 };
 
-export function MessageFeed({ messages, kind, readPosition }: MessageFeedProps) {
+export function MessageFeed({ messages, outgoing, kind, readPosition, onSendAgain, onDiscard }: MessageFeedProps) {
   const t = useTranslations("chat.message");
   const format = useFormatter();
   const toAuthorName = useAuthorName();
@@ -35,21 +40,43 @@ export function MessageFeed({ messages, kind, readPosition }: MessageFeedProps) 
     );
   }
 
-  return messages.map((message, index) => (
-    <Fragment key={message.id}>
-      {toDay(message) !== toDay(messages[index - 1]) && (
-        <li className="self-center rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground">
-          {toDay(message)}
-        </li>
+  const sentItems = messages.flatMap((message, index) => [
+    toDay(message) !== toDay(messages[index - 1]) && (
+      <li
+        key={`day-${message.id}`}
+        className="self-center rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground"
+      >
+        {toDay(message)}
+      </li>
+    ),
+    <MessageBubble
+      key={message.id}
+      text={message.text}
+      files={message.files}
+      createdAt={message.createdAt}
+      isOwn={message.isOwn}
+      author={getAuthor(message)}
+      status={getStatus(message)}
+    />,
+  ]);
+  const outgoingItems = outgoing.map((message) => (
+    <MessageBubble
+      key={message.messageId}
+      text={message.text}
+      files={message.files}
+      createdAt={message.createdAt}
+      isOwn
+      status={<OutgoingMessageStatus isSending={message.isSending} />}
+    >
+      {!message.isSending && (
+        <UnsentMessageActions
+          errorText={message.errorText}
+          onSendAgain={() => onSendAgain(message)}
+          onDiscard={() => onDiscard(message)}
+        />
       )}
-      <MessageBubble
-        text={message.text}
-        files={message.files}
-        createdAt={message.createdAt}
-        isOwn={message.isOwn}
-        author={getAuthor(message)}
-        status={getStatus(message)}
-      />
-    </Fragment>
+    </MessageBubble>
   ));
+
+  return [...sentItems, ...outgoingItems];
 }

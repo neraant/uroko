@@ -12,7 +12,6 @@ import { type DragEvent, use, useState } from "react";
 import { browser } from "react-dom";
 import { MessageComposer } from "@/module/chat/components/message-composer";
 import { MessageFeed } from "@/module/chat/components/message-feed";
-import { OutgoingMessage } from "@/module/chat/components/outgoing-message";
 import { useLiveChats } from "@/module/chat/hooks/use-live-chats";
 import { useMarkRead } from "@/module/chat/hooks/use-mark-read";
 import { useMessageFiles } from "@/module/chat/hooks/use-message-files";
@@ -98,15 +97,14 @@ export function ChatMessages({ chatId, isActive }: ChatMessagesProps) {
               </Typography>
             </li>
           )}
-          <MessageFeed messages={messages} kind={chat.kind} readPosition={chat.readPosition} />
-          {outgoing.map((message) => (
-            <OutgoingMessage
-              key={message.messageId}
-              message={message}
-              onSendAgain={() => sendAgain(message)}
-              onDiscard={() => discard(message)}
-            />
-          ))}
+          <MessageFeed
+            messages={messages}
+            outgoing={outgoing}
+            kind={chat.kind}
+            readPosition={chat.readPosition}
+            onSendAgain={sendAgain}
+            onDiscard={discard}
+          />
         </Column>
       </div>
       {chat.canWrite ? (
