@@ -1,6 +1,11 @@
 "use client";
 
-import FullCalendar, { type DateClickInfo, type EventClickInfo, useCalendarController } from "@fullcalendar/react";
+import FullCalendar, {
+  type DateClickInfo,
+  type DatesSetInfo,
+  type EventClickInfo,
+  useCalendarController,
+} from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
@@ -18,7 +23,7 @@ import { Tabs, TabsContent } from "@workspace/design-system/components/ui/tabs";
 import { cn } from "@workspace/design-system/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { BusySlotDialog } from "@/module/lesson/components/calendar/busy-slot-dialog";
 import type { BusySlotDraftType } from "@/module/lesson/components/calendar/busy-slot-form";
@@ -60,6 +65,7 @@ export function CalendarView() {
   const [initialView] = useState(
     () => place.view ?? (window.matchMedia(PHONE_QUERY).matches ? ("day" as const) : ("week" as const)),
   );
+  const isOpenedRef = useRef(false);
   const [busyDraft, setBusyDraft] = useState<BusySlotDraftType | null>(null);
   const view = toCalendarView(controller.view?.type) ?? initialView;
 
@@ -83,6 +89,14 @@ export function CalendarView() {
     ...lessons.map((lesson) => toLessonEvent(lesson, texts, isTutor)),
     ...calendar.busySlots.map((slot) => toBusyEvent(slot, texts)),
   ];
+
+  // Next.js drops a navigation in progress when the address is replaced, so opening the calendar must not replace it.
+  function rememberChangedDates({ view: { calendar: api } }: DatesSetInfo) {
+    if (isOpenedRef.current) {
+      rememberDates(api);
+    }
+    isOpenedRef.current = true;
+  }
 
   function openEvent({ event, jsEvent }: EventClickInfo) {
     const busySlot = getBusySlot(event);
@@ -135,7 +149,7 @@ export function CalendarView() {
           plugins={PLUGINS}
           initialView={LIBRARY_VIEW[initialView]}
           initialDate={place.date}
-          datesSet={({ view: { calendar: api } }) => rememberDates(api)}
+          datesSet={rememberChangedDates}
           events={events}
           eventClick={openEvent}
           dateClick={createAt}
