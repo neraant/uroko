@@ -24,6 +24,13 @@ export const lessonEn = {
       group: "Group",
       cancelled: "Cancelled lessons",
     },
+    hints: {
+      close: "Close",
+      events: "Lessons and busy time",
+      timed: "By the hour",
+      openDay: "Open {date}",
+      showMore: "{count, plural, one {Show # more event} other {Show # more events}}",
+    },
     markBusy: "Mark busy time",
     busy: "Busy",
     cancelled: "cancelled",

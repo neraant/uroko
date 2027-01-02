@@ -49,6 +49,7 @@ test("on a phone in Russian the calendar opens on today", async ({ page }, testI
 
   await expect(page.getByRole("tab", { name: "День" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Сегодня" })).toBeDisabled();
+  await expect(page.getByRole("rowheader", { name: "По часам" })).toBeAttached();
   await page.screenshot({ path: testInfo.outputPath("phone-day.png") });
   await page.getByRole("tab", { name: "Месяц" }).click();
   await expect(page.getByRole("columnheader").first()).toContainText("понедельник");

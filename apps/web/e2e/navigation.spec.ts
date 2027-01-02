@@ -67,6 +67,17 @@ test("on a phone the menu opens with a keyboard, leads to a section and closes",
   await page.screenshot({ path: testInfo.outputPath("review.png") });
 });
 
+test("on a phone the open section is visible among the tabs", async ({ page }, testInfo) => {
+  await signUp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const path of ["/settings/profile", "/settings/account", "/homework/review"]) {
+    await page.goto(path);
+    await expect(page.getByRole("main").locator("nav [aria-current=page]")).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath(`${path.split("/")[2]}.png`) });
+  }
+});
+
 test("a student sees only their own sections", async ({ page }, testInfo) => {
   await signInAs(page, "student");
   await expect(page).toHaveURL("/dashboard");

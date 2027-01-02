@@ -158,6 +158,11 @@ export function CalendarView() {
           eventResize={moveEvent}
           locales={[ruLocale]}
           locale={locale}
+          closeHint={t("hints.close")}
+          eventsHint={t("hints.events")}
+          timedText={t("hints.timed")}
+          navLinkHint={(date) => t("hints.openDay", { date })}
+          moreLinkHint={(count) => t("hints.showMore", { count })}
           timeZone={timeZone}
           height="100%"
           borderless

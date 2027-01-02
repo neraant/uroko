@@ -20,6 +20,14 @@ export const lessonRu: TranslationType<typeof lessonEn> = {
       group: "Группа",
       cancelled: "Отменённые уроки",
     },
+    hints: {
+      close: "Закрыть",
+      events: "Уроки и занятость",
+      timed: "По часам",
+      openDay: "Открыть {date}",
+      showMore:
+        "{count, plural, one {Показать ещё # событие} few {Показать ещё # события} other {Показать ещё # событий}}",
+    },
     markBusy: "Отметить занятость",
     busy: "Занято",
     cancelled: "отменён",
