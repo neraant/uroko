@@ -138,7 +138,7 @@ test("a new user confirms the email from the sign-in form and returns to the pag
   await expect(page).toHaveURL("/students?view=archive");
 
   await page.goto("/sign-in?next=%2Fcalendar");
-  await expect(page).toHaveURL(/\/calendar\?view=/);
+  await expect(page).toHaveURL("/calendar");
 });
 
 test("a forgotten password is reset by a link that works once", async ({ page }, testInfo) => {
@@ -163,7 +163,7 @@ test("a forgotten password is reset by a link that works once", async ({ page },
   await page.getByRole("button", { name: "Save the password" }).click();
   await expect(page.getByText("Your password is changed.")).toBeVisible();
   await fillSignIn(page, email, NEW_PASSWORD);
-  await expect(page).toHaveURL(/\/calendar\?view=/);
+  await expect(page).toHaveURL("/calendar");
 
   await signOut(page, name);
   await page.goto(link);

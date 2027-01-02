@@ -165,3 +165,13 @@ test("a tutor moves a lesson by dragging it", async ({ page }, testInfo) => {
   await movedLesson.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("after-drag.png") });
 });
+
+test("a link clicked while the calendar is still opening is followed", async ({ page }) => {
+  await signUp(page);
+
+  for (let visit = 0; visit < 5; visit++) {
+    await page.goto("/calendar");
+    await page.getByRole("link", { name: "New lesson" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "New lesson" })).toBeVisible();
+  }
+});
