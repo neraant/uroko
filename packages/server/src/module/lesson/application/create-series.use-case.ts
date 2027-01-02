@@ -99,11 +99,11 @@ function firstLessonsOf(
   isoWeekdays: number[],
 ): [{ startsAt: Date; endsAt: Date }, ...{ startsAt: Date; endsAt: Date }[]] {
   const firstByWeekday = isoWeekdays
-    .toSorted((a, b) => a - b)
     .flatMap((weekday) => {
       const lesson = lessons.find(({ seriesDate }) => isoWeekday(seriesDate) === weekday);
       return lesson ? [{ startsAt: lesson.startsAt, endsAt: lesson.endsAt }] : [];
-    });
+    })
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const [first, ...rest] = firstByWeekday;
   if (!first) {
     throw new Error("The series has no first lessons");
