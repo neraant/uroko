@@ -37,6 +37,7 @@ const liveEnvSchema = baseEnvSchema.extend({
   R2_ACCESS_KEY_ID: z.string(),
   R2_SECRET_ACCESS_KEY: z.string(),
   R2_BUCKET: z.string(),
+  R2_JURISDICTION: z.literal("eu").optional(),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
   LIVEKIT_URL: secureUrlSchema("wss"),
   LIVEKIT_API_KEY: z.string(),
