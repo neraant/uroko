@@ -26,8 +26,7 @@ export const landingEn = {
     },
     call: {
       title: "Lessons without extra links",
-      description:
-        "Video, whiteboard, chat and materials sit on one screen. Record the lesson if you like. Prefer Google Meet? That works too.",
+      description: "Video, whiteboard, chat and materials sit on one screen. Prefer Google Meet? That works too.",
     },
     calendar: {
       title: "A schedule that keeps up",
@@ -35,11 +34,11 @@ export const landingEn = {
     },
     homework: {
       title: "Homework that doesn’t get lost",
-      description: "Set a task, get the work, leave notes right on it. Late ones are easy to spot.",
+      description: "Set a task, get the work, reply with comments. Late ones are easy to spot.",
     },
     payments: {
       title: "Who paid, who owes",
-      description: "Prices, packages and payments add up to a clear balance for every student.",
+      description: "Lessons and payments add up to a clear balance for every student.",
     },
     more: {
       title: "Also on board:",
@@ -47,7 +46,6 @@ export const landingEn = {
       chats: "Chats with files and materials",
       studentDashboard: "A dashboard for every student",
       reminders: "Lesson and homework reminders",
-      recordings: "Lesson recordings",
     },
   },
   steps: {
@@ -74,7 +72,7 @@ export const landingEn = {
     },
     phone: {
       question: "What can’t be done from a phone?",
-      answer: "Two things need a computer: sharing your screen and recording a lesson. The rest works on a phone.",
+      answer: "Only sharing your screen needs a computer. The rest works on a phone.",
     },
     groups: {
       question: "Can I teach groups?",
@@ -91,7 +89,7 @@ export const landingEn = {
         "No. They pay you the way they always have, and you mark the payment. Uroko counts the balance and shows who owes what.",
     },
     privacy: {
-      question: "Who else can see our chats and recordings?",
+      question: "Who else can see our chats?",
       answer:
         "Other tutors can’t. A Uroko administrator can, to help you and to look into complaints. The privacy policy explains it in detail.",
     },

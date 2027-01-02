@@ -62,7 +62,6 @@ test("a tutor plans a lesson by a Meet link and everyone joins by it", async ({ 
   await page.getByRole("button", { name: "Create lesson" }).click();
 
   await expect(page.getByText("This lesson is held in Google Meet")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recordings" })).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("lesson.png"), fullPage: true });
   const lessonUrl = new URL(page.url()).pathname;
   await expect(await openTab(tutorContext, () => joinLink(page).click())).toHaveURL(LINK);

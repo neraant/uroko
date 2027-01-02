@@ -93,13 +93,11 @@ export const studentEn = {
       lessons: "Lessons",
       homework: "Homework",
       payments: "Payments",
-      files: "Files",
       notes: "Notes",
     },
     empty: {
       lessons: "No lessons with this student yet",
       homework: "No homework for this student yet",
-      files: "No files for this student yet",
     },
   },
   notes: {

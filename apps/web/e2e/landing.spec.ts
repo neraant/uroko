@@ -19,11 +19,13 @@ test.describe("a visitor with a Russian browser", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Вы учите");
     await expect(page.getByRole("link", { name: "Начать" })).toHaveCount(2);
+    await expect(page.getByRole("main")).not.toContainText(/запис|пакет|пометк/i);
     await page.screenshot({ path: testInfo.outputPath("landing-ru.png"), fullPage: true });
 
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL("/en");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("You teach");
+    await expect(page.getByRole("main")).not.toContainText(/record|package|notes right on/i);
     await page.screenshot({ path: testInfo.outputPath("landing-en.png"), fullPage: true });
 
     await page.getByRole("link", { name: "Get started" }).first().click();

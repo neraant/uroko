@@ -9,5 +9,5 @@ export async function GET(): Promise<never> {
   if (!actor) {
     redirect(getLandingUrl(await getLocale()));
   }
-  redirect(actor.role === UserRole.Admin ? routes.admin : routes.dashboard);
+  redirect(actor.role === UserRole.Admin ? routes.settings : routes.dashboard);
 }

@@ -1,6 +1,4 @@
 import type { LocaleType } from "@workspace/contract/shared/locale.schema";
-import { adminEn } from "@/shared/i18n/messages/admin.en";
-import { adminRu } from "@/shared/i18n/messages/admin.ru";
 import { authEn } from "@/shared/i18n/messages/auth.en";
 import { authRu } from "@/shared/i18n/messages/auth.ru";
 import { billingEn } from "@/shared/i18n/messages/billing.en";
@@ -33,14 +31,11 @@ import { notificationEn } from "@/shared/i18n/messages/notification.en";
 import { notificationRu } from "@/shared/i18n/messages/notification.ru";
 import { profileEn } from "@/shared/i18n/messages/profile.en";
 import { profileRu } from "@/shared/i18n/messages/profile.ru";
-import { recordingEn } from "@/shared/i18n/messages/recording.en";
-import { recordingRu } from "@/shared/i18n/messages/recording.ru";
 import { studentEn } from "@/shared/i18n/messages/student.en";
 import { studentRu } from "@/shared/i18n/messages/student.ru";
 
 export const messages = {
   en: {
-    admin: adminEn,
     auth: authEn,
     billing: billingEn,
     board: boardEn,
@@ -57,11 +52,9 @@ export const messages = {
     lesson: lessonEn,
     notification: notificationEn,
     profile: profileEn,
-    recording: recordingEn,
     student: studentEn,
   },
   ru: {
-    admin: adminRu,
     auth: authRu,
     billing: billingRu,
     board: boardRu,
@@ -78,7 +71,6 @@ export const messages = {
     lesson: lessonRu,
     notification: notificationRu,
     profile: profileRu,
-    recording: recordingRu,
     student: studentRu,
   },
 } satisfies Record<LocaleType, object>;
