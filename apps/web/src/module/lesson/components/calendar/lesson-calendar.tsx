@@ -7,7 +7,7 @@ import { CALENDAR_HEIGHT } from "@/module/lesson/utils/calendar-height.const";
 
 const CalendarView = dynamic(
   () => import("@/module/lesson/components/calendar/calendar-view").then((file) => file.CalendarView),
-  { ssr: false, loading: LessonCalendarSkeleton },
+  { loading: LessonCalendarSkeleton },
 );
 
 export function LessonCalendar() {

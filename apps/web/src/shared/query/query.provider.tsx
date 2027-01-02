@@ -37,7 +37,10 @@ function createQueryClient(goToSignIn: (returnPath: string) => void): QueryClien
   return new QueryClient({
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
-    defaultOptions: { queries: { retry: shouldRetry, staleTime: STALE_TIME_MS } },
+    defaultOptions: {
+      queries: { retry: shouldRetry, staleTime: STALE_TIME_MS },
+      mutations: { networkMode: "always" },
+    },
   });
 }
 

@@ -102,3 +102,19 @@ test("a tutor sets the defaults for new lessons", async ({ page }, testInfo) => 
   const saved = await page.request.get("/api/v1/profile/teaching");
   expect(await saved.json()).toEqual({ currency: "PLN", lessonDurationMinutes: 45, lessonPrice: 120_50 });
 });
+
+test("a form saved without internet says so and keeps what was typed", async ({ page, context }, testInfo) => {
+  await signUp(page);
+  await page.goto("/settings/profile");
+  await page.getByLabel("Name").fill("Grace Hopper");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByText("No connection. Check your internet and try again.")).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveValue("Grace Hopper");
+  await page.screenshot({ path: testInfo.outputPath("offline.png") });
+
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Grace Hopper" })).toBeVisible();
+});
