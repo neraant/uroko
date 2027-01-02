@@ -1,5 +1,6 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { Combobox } from "@workspace/design-system/components/ui/combobox";
+import { Skeleton } from "@workspace/design-system/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { type CalendarPlaceType, changePlace } from "@/module/lesson/utils/calendar-place";
 import { orpc } from "@/shared/orpc/orpc.client";
@@ -31,3 +32,9 @@ export function AudienceFilter({ student, group }: AudienceFilterProps) {
     />
   );
 }
+
+function AudienceFilterSkeleton() {
+  return <Skeleton className="h-10 w-full rounded-xl sm:w-64" />;
+}
+
+AudienceFilter.Skeleton = AudienceFilterSkeleton;
