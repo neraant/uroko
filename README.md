@@ -132,7 +132,7 @@ The workflow needs three GitHub Actions secrets:
 
 Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `MIGRATE_ON_BUILD` are set in Vercel. Add every variable marked `with live` above twice, for Production and for Preview, with different values: `vercel env add <name> --environment production`. A new value works from the next deploy.
 
-Staging is behind Vercel Deployment Protection: only people with access to the Vercel project can open it, and webhooks do not get through.
+Vercel Deployment Protection is off, so anyone with the address can open staging, and webhooks from LiveKit and Inngest get through.
 
 ### LiveKit Cloud
 
