@@ -113,12 +113,26 @@ CI runs both on every pull request and on `master`.
 
 ## Deploy
 
-Only the `staging` and `production` branches deploy; `apps/web/vercel.json` turns the others off. Vercel is not set up yet. When it is time:
+A push to `staging` or `production` deploys through [deploy.yml](.github/workflows/deploy.yml); `master` deploys nothing. The repository is not connected to Vercel, and `apps/web/vercel.json` turns off Vercel's own Git deploys in case it ever is.
 
-1. Create both branches from `master` and protect them on GitHub.
-2. Create a Vercel project with the root directory `apps/web`, connect the repository and set the production branch to `production`. `staging` then deploys to the Preview environment.
-3. Create two separate Postgres databases, for example two Neon projects.
-4. Set `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, every variable marked `with live` above and optionally `MIGRATE_ON_BUILD` twice, for Production and for Preview (branch `staging`), with different values. With a shared secret, staging could sign production cookies.
+| Branch       | Vercel environment | Address                          | Database (Neon, Frankfurt) |
+| ------------ | ------------------ | -------------------------------- | -------------------------- |
+| `staging`    | Preview            | https://uroko-staging.vercel.app | `uroko-staging`            |
+| `production` | Production         | https://uroko-app.vercel.app     | `uroko-production`         |
+
+Functions run in Frankfurt (`fra1`). Vercel makes the first deployment of a project the production one, so deploy `production` before `staging`.
+
+The workflow needs three GitHub Actions secrets:
+
+| Secret                      | Value                                                                    |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `UROKO_VERCEL_ACCESS_TOKEN` | Access token from https://vercel.com/account/settings/tokens             |
+| `VERCEL_ORG_ID`             | `orgId` in `.vercel/project.json` after `vercel link` in the root folder |
+| `VERCEL_PROJECT_ID`         | `projectId` in the same file                                             |
+
+Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `MIGRATE_ON_BUILD` are set in Vercel. Add every variable marked `with live` above twice, for Production and for Preview, with different values: `vercel env add <name> --environment production`. A new value works from the next deploy.
+
+Staging is behind Vercel Deployment Protection: only people with access to the Vercel project can open it, and webhooks do not get through.
 
 ### LiveKit Cloud
 
