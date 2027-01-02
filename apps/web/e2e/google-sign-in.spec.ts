@@ -59,7 +59,7 @@ test("a cancelled or refused sign-in explains itself and can be repeated", async
   await expect(page.getByRole("alert").filter({ hasText: "An administrator signs in with" })).toBeVisible();
 
   await continueWithGoogle(page, `ada-${randomUUID()}@example.com`);
-  await expect(page).toHaveURL(/\/calendar\?view=/);
+  await expect(page).toHaveURL("/calendar");
 });
 
 test("Google never leads to another site", async ({ page, baseURL }) => {
