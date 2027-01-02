@@ -13,9 +13,6 @@ export const commonEn = {
     homework: "Homework",
     payments: "Payments",
     settings: "Settings",
-    adminOverview: "Overview",
-    adminUsers: "Users",
-    adminLog: "Admin log",
   },
   settings: {
     title: "Settings",
@@ -25,10 +22,6 @@ export const commonEn = {
     google: "Google",
     storage: "Storage",
     account: "Account",
-  },
-  comingSoon: {
-    title: "Coming soon",
-    description: "We’re still building this screen.",
   },
   audience: {
     label: "Student or group",

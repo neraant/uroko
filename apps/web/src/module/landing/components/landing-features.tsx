@@ -26,7 +26,6 @@ const MORE_FEATURES = [
   { name: "chats", className: "bg-sky-soft text-sky-text" },
   { name: "studentDashboard", className: "bg-sun-soft text-sun-text" },
   { name: "reminders", className: "bg-pink-soft text-pink-text" },
-  { name: "recordings", className: "bg-coral-soft text-coral-text" },
 ] as const;
 
 export function LandingFeatures() {

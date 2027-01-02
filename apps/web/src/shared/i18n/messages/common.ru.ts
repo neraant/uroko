@@ -16,9 +16,6 @@ export const commonRu: TranslationType<typeof commonEn> = {
     homework: "Задания",
     payments: "Оплата",
     settings: "Настройки",
-    adminOverview: "Обзор",
-    adminUsers: "Пользователи",
-    adminLog: "Журнал",
   },
   settings: {
     title: "Настройки",
@@ -28,10 +25,6 @@ export const commonRu: TranslationType<typeof commonEn> = {
     google: "Google",
     storage: "Хранилище",
     account: "Аккаунт",
-  },
-  comingSoon: {
-    title: "Скоро будет",
-    description: "Мы ещё делаем этот экран.",
   },
   audience: {
     label: "Ученик или группа",

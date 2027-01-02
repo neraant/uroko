@@ -74,7 +74,6 @@ test("a tutor plans lessons, is warned about an overlap, and the student sees th
     "Materials",
     "Whiteboards",
     "Homework",
-    "Recordings",
     "Attendance",
     "Payment",
   ]);

@@ -2,13 +2,10 @@ import { UserRole, type UserRoleType } from "@workspace/contract/auth/auth.schem
 import {
   BookOpenIcon,
   CalendarDaysIcon,
-  GaugeIcon,
   HouseIcon,
   MessageCircleIcon,
   PresentationIcon,
-  ScrollTextIcon,
   SettingsIcon,
-  UserRoundCogIcon,
   UserRoundIcon,
   UsersRoundIcon,
   WalletIcon,
@@ -24,12 +21,9 @@ const boards = { href: routes.boards, label: "boards", icon: PresentationIcon } 
 const homework = { href: routes.homework, label: "homework", icon: BookOpenIcon } as const;
 const payments = { href: routes.payments, label: "payments", icon: WalletIcon } as const;
 const settings = { href: routes.settings, label: "settings", icon: SettingsIcon } as const;
-const overview = { href: routes.admin, label: "adminOverview", icon: GaugeIcon } as const;
-const users = { href: routes.adminUsers, label: "adminUsers", icon: UserRoundCogIcon } as const;
-const log = { href: routes.adminLog, label: "adminLog", icon: ScrollTextIcon } as const;
 
 export const NAVIGATION_ITEMS = {
   [UserRole.Tutor]: [dashboard, calendar, students, groups, chats, boards, homework, payments, settings],
   [UserRole.Student]: [dashboard, calendar, homework, chats, payments, settings],
-  [UserRole.Admin]: [overview, users, log, settings],
+  [UserRole.Admin]: [settings],
 } as const satisfies Record<UserRoleType, readonly object[]>;

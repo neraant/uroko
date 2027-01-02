@@ -30,9 +30,6 @@ export const routes = {
   settingsAccount: "/settings/account",
   settingsGoogle: "/settings/google",
   settingsNotifications: "/settings/notifications",
-  admin: "/admin",
-  adminUsers: "/admin/users",
-  adminLog: "/admin/log",
   devGoogle: "/dev/google",
   devMail: "/dev/mail",
 } as const;
