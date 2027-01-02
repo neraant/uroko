@@ -17,6 +17,7 @@ import { createTestApp } from "#src/app/app.testing";
 import { ChangeLessonUseCase } from "#src/module/lesson/application/change-lesson.use-case";
 import { CreateSeriesUseCase } from "#src/module/lesson/application/create-series.use-case";
 import { ExtendSeriesUseCase } from "#src/module/lesson/application/extend-series.use-case";
+import type { SeriesCreatedNoticeType } from "#src/module/lesson/application/port/lesson-series.port";
 import type { SeriesLessonType } from "#src/module/lesson/domain/lesson-series.entity";
 import { toOccurrenceStart } from "#src/module/lesson/domain/lesson-series.recurrence";
 import {
@@ -27,6 +28,7 @@ import { NotFoundError } from "#src/shared/error/app.error";
 import { createLogger } from "#src/shared/log/app.logger";
 
 const tutor: ActorType = { userId: "tutor-1", email: "tutor@example.com", name: "Tutor", role: UserRole.Tutor };
+const student: ActorType = { userId: "student-1", email: "leo@example.com", name: "Leo", role: UserRole.Student };
 const otherTutor: ActorType = { userId: "tutor-2", email: "other@example.com", name: "Other", role: UserRole.Tutor };
 const toScope = (actor: ActorType): ScopeType => ({ actor, workspace: actor });
 
@@ -59,6 +61,7 @@ describe("lesson series", () => {
   let createSeries: CreateSeriesUseCase;
   let changeLesson: ChangeLessonUseCase;
   let extendSeries: ExtendSeriesUseCase;
+  let notices: SeriesCreatedNoticeType[] = [];
 
   beforeAll(async () => {
     database = await createTestDatabase();
@@ -71,7 +74,10 @@ describe("lesson series", () => {
         groups: modules.group.api.bindTo(tx),
       },
       outbox: { rescheduleSweep: () => Promise.resolve() },
-      notifyCreated: () => Promise.resolve(),
+      notifyCreated: (notice) => {
+        notices.push(notice);
+        return Promise.resolve();
+      },
       notifyChanged: () => Promise.resolve(),
       publish: () => Promise.resolve(),
       completeIfEnded: () => Promise.resolve(),
@@ -85,10 +91,10 @@ describe("lesson series", () => {
 
     await db
       .insert(userTable)
-      .values([tutor, otherTutor].map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
+      .values([tutor, otherTutor, student].map(({ userId, email, name, role }) => ({ id: userId, email, name, role })));
     await db.insert(studentTable).values([
       { id: MIA_ID, tutorId: tutor.userId, name: "Mia", currency: EUR },
-      { id: LEO_ID, tutorId: tutor.userId, name: "Leo", currency: EUR },
+      { id: LEO_ID, tutorId: tutor.userId, userId: student.userId, name: "Leo", currency: EUR },
     ]);
     await db
       .insert(groupTable)
@@ -100,6 +106,7 @@ describe("lesson series", () => {
   });
 
   beforeEach(async () => {
+    notices = [];
     await database.db.delete(lessonTable);
     await database.db.delete(lessonSeriesTable);
   });
@@ -141,6 +148,18 @@ describe("lesson series", () => {
         ]),
       );
     }
+  });
+
+  it("tells the student about the first lessons in the order they happen", async () => {
+    const daysToWednesday = [1, 2, 3, 4, 5, 6, 7].find((days) => new Date(toDate(days)).getUTCDay() === 3) ?? 0;
+    await create({
+      audience: { studentId: LEO_ID },
+      isoWeekdays: [1, 3],
+      startDate: toDate(daysToWednesday),
+    });
+
+    const dates = notices[0]?.series?.firstLessons.map(({ startsAt }) => startsAt.toISOString().slice(0, 10));
+    expect(dates).toEqual([toDate(daysToWednesday), toDate(daysToWednesday + 5)]);
   });
 
   it("stores lessons in the tutor's saved time zone", async () => {
