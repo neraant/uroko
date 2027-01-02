@@ -38,10 +38,25 @@ Also incomplete until these tasks are done:
 
 There is none since 2026-12-25, Anton confirmed it on 2026-12-30: e2e and unit tests replace it. Merged without `correctness-review` and `security-review`, or with no record of them: #38, #41 to #50 and everything after. In #28, #29 and #31 only the last changes were not reviewed. If a review is wanted later, start with access rights: files, invitations, chats, calls and payments.
 
+## Removed from the interface
+
+Empty screens and promises of deferred features are gone. The server, the database and the recorder in `apps/web/src/module/recording/capture` stayed. Each task brings its part back, the old code is in the git history of `apps/web` (search for the names below).
+
+| Task          | What to bring back                                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| C06, C09, C07 | `RecordingsSection` on the lesson page, only for a lesson in Uroko. On the landing page: the call card, the "Also on board" list and the FAQ |
+| X01, X02, X03 | `/admin`, `/admin/users`, `/admin/users/[id]`, `/admin/log` behind `requireRole`, their menu items, and `/` leading an admin to `/admin`     |
+| P05           | `/students/[id]/files` and the "Files" tab in `StudentNav`                                                                                   |
+| M03           | Packages in the payments card on the landing page                                                                                            |
+| W04           | Notes on the work in the homework card on the landing page                                                                                   |
+
+The privacy policy and the terms still describe recordings, administrator access, busy time and Meet links from Google: a lawyer checks these texts before launch.
+
 ## Taking a task back
 
 1. Set its status to `todo` and remove its row here.
 2. Add its criteria to a check: a new `V` task or V01 and V02 if they are not done.
-3. Restore what waited for it: D01 shows move requests (L05), A04 also deletes photos, homework boards, recordings and packages (A05, B07, C07, M03).
+3. Bring back its screens and texts, see the table above.
+4. Restore what waited for it: D01 shows move requests (L05), A04 also deletes photos, homework boards, recordings and packages (A05, B07, C07, M03).
 
 A note in another task that mentions a deferred task can be skipped until then.

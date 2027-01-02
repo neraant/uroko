@@ -95,13 +95,11 @@ export const studentRu: TranslationType<typeof studentEn> = {
       lessons: "Уроки",
       homework: "Задания",
       payments: "Оплата",
-      files: "Файлы",
       notes: "Заметки",
     },
     empty: {
       lessons: "Уроков с этим учеником пока нет",
       homework: "Заданий для этого ученика пока нет",
-      files: "Файлов этого ученика пока нет",
     },
   },
   notes: {

@@ -38,7 +38,9 @@ test("a tutor opens every section from the menu", async ({ page }, testInfo) => 
   const { id } = (await response.json()) as { id: string };
   await page.goto(`/students/${id}`);
   await expect(page).toHaveURL(`/students/${id}/lessons`);
-  await page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link", { name: "Payments" }).click();
+  const tabs = page.getByRole("navigation", { name: "Student", exact: true }).getByRole("link");
+  await expect(tabs).toHaveText(["Lessons", "Homework", "Payments", "Notes"]);
+  await tabs.filter({ hasText: "Payments" }).click();
   await expect(page).toHaveURL(`/students/${id}/payments`);
   await expect(page).toHaveTitle("Payments | Uroko");
   await expect(page.getByText("No charges yet")).toBeVisible();
@@ -85,12 +87,11 @@ test("a student sees only their own sections", async ({ page }, testInfo) => {
   }
 });
 
-test("an admin starts in the admin section and can open a tutor's screens", async ({ page }, testInfo) => {
+test("an admin starts in the settings and can open a tutor's screens", async ({ page }, testInfo) => {
   await signInAs(page, "admin");
-  await expect(page).toHaveURL("/admin");
-  await menu(page).getByRole("link", { name: "Users" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Users" })).toBeVisible();
-  await expect(menu(page).locator("[aria-current=page]")).toHaveText("Users");
+  await expect(page).toHaveURL("/settings/profile");
+  await expect(menu(page).getByRole("link")).toHaveText(["Settings"]);
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("admin.png") });
 
   await page.goto("/students");
