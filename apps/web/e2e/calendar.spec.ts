@@ -55,6 +55,32 @@ test("on a phone in Russian the calendar opens on today", async ({ page }, testI
   await page.screenshot({ path: testInfo.outputPath("phone-month.png") });
 });
 
+async function holdRequests(page: Page, url: RegExp): Promise<VoidFunction> {
+  let release: VoidFunction = () => undefined;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return () => release();
+}
+
+test("a menu click made while the calendar is opening is not lost", async ({ page }) => {
+  await signUp(page);
+  const openStudents = await holdRequests(page, /\/students\?_rsc=/);
+  const openCalendar = await holdRequests(page, /\/api\/rpc\/lesson\/calendar/);
+
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  await expect(page).toHaveURL(/\/calendar/);
+  await page.getByRole("link", { name: "Students", exact: true }).click();
+  openCalendar();
+  await expect(page.getByRole("button", { name: "Forward" })).toBeVisible();
+  openStudents();
+
+  await expect(page).toHaveURL("/students");
+  await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
+});
+
 async function addStudent(tutorId: string, userId: string): Promise<string> {
   const id = randomUUID();
   await withDatabase(async (db) => {
@@ -164,14 +190,4 @@ test("a tutor moves a lesson by dragging it", async ({ page }, testInfo) => {
   await expect(movedLesson).not.toHaveText(before);
   await movedLesson.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("after-drag.png") });
-});
-
-test("a link clicked while the calendar is still opening is followed", async ({ page }) => {
-  await signUp(page);
-
-  for (let visit = 0; visit < 5; visit++) {
-    await page.goto("/calendar");
-    await page.getByRole("link", { name: "New lesson" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "New lesson" })).toBeVisible();
-  }
 });

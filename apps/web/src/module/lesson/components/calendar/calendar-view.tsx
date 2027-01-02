@@ -1,8 +1,8 @@
 "use client";
 
 import FullCalendar, {
-  type CalendarApi,
   type DateClickInfo,
+  type DatesSetInfo,
   type EventClickInfo,
   useCalendarController,
 } from "@fullcalendar/react";
@@ -65,8 +65,8 @@ export function CalendarView() {
   const [initialView] = useState(
     () => place.view ?? (window.matchMedia(PHONE_QUERY).matches ? ("day" as const) : ("week" as const)),
   );
+  const isOpenedRef = useRef(false);
   const [busyDraft, setBusyDraft] = useState<BusySlotDraftType | null>(null);
-  const isOpened = useRef(false);
   const view = toCalendarView(controller.view?.type) ?? initialView;
 
   const { data: scope } = useSuspenseQuery(orpc.auth.me.queryOptions());
@@ -90,11 +90,12 @@ export function CalendarView() {
     ...calendar.busySlots.map((slot) => toBusyEvent(slot, texts)),
   ];
 
-  function showDates(api: CalendarApi) {
-    if (isOpened.current) {
+  // Next.js drops a navigation in progress when the address is replaced, so opening the calendar must not replace it.
+  function rememberChangedDates({ view: { calendar: api } }: DatesSetInfo) {
+    if (isOpenedRef.current) {
       rememberDates(api);
     }
-    isOpened.current = true;
+    isOpenedRef.current = true;
   }
 
   function openEvent({ event, jsEvent }: EventClickInfo) {
@@ -148,7 +149,7 @@ export function CalendarView() {
           plugins={PLUGINS}
           initialView={LIBRARY_VIEW[initialView]}
           initialDate={place.date}
-          datesSet={({ view: { calendar: api } }) => showDates(api)}
+          datesSet={rememberChangedDates}
           events={events}
           eventClick={openEvent}
           dateClick={createAt}
